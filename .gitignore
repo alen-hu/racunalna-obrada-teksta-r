@@ -1,55 +1,32 @@
-# History files
-.Rhistory
-.Rapp.history
+# Podaci se ne objavljuju
+data/
 
-# Session Data files
-.RData
-.RDataTmp
-
-# User-specific files
-.Ruserdata
-
-# Example code in package build process
-*-Ex.R
-
-# Output files from R CMD build
-/*.tar.gz
-
-# Output files from R CMD check
-/*.Rcheck/
-
-# RStudio files
-.Rproj.user/
-
-# produced vignettes
-vignettes/*.html
-vignettes/*.pdf
-
-# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
+# Ključevi za pseudonime, lozinke i API ključevi
+keys/
+.Renviron
+.env
 .httr-oauth
 
-# knitr and R markdown default cache directories
+# Povijest i radni prostor R-a
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Ruserdata
+
+# Privremene datoteke Quarta, knitra i R Markdowna
 *_cache/
 /cache/
-
-# Temporary files created by R markdown
+*_files/
+.quarto/
 *.utf8.md
 *.knit.md
 
-# R Environment Variables
-.Renviron
-.env
+# Razvojna okruženja
+.Rproj.user/
+.positron/
+.vscode/
 
-# pkgdown site
-docs/
-
-# translation temp files
-po/*~
-
-# RStudio Connect folder
-rsconnect/
-
-# compiled code 
-src/*.o
-src/*.so
-src/*.dll
+# Sustavske datoteke
+.DS_Store
+Thumbs.db
