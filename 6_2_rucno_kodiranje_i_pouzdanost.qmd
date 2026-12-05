@@ -1,0 +1,568 @@
+---
+title: "Ručno kodiranje i pouzdanost"
+description: "Mnoga obilježja teksta, poput uvredljivosti, ironije ili mržnje, računalo ne može samo prepoznati, nego ih moraju procijeniti ljudi. Takva procjena ima smisla samo ako različiti ljudi isti tekst procjenjuju jednako, odnosno ako je pouzdana. U ovom poglavlju opisujemo postupak ručnog kodiranja, mjerimo slaganje među koderima i pokazujemo kako se iz ljudskih procjena dobiva zlatni standard za provjeru automatskih metoda."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(arrow)
+library(irr)
+```
+
+U prethodnom smo poglavlju vidjeli da se valjanost rječnika najbolje provjerava usporedbom s ljudskom procjenom. Ljudska procjena teksta nije, međutim, sama po sebi pouzdana. Dvoje ljudi koji čitaju isti komentar na društvenoj mreži mogu se razići o tome je li on uvredljiv, a pogotovo o tome je li riječ o govoru mržnje. U ovom poglavlju bavimo se time kako se ljudska procjena teksta sustavno provodi i kako se provjerava njezina pouzdanost.
+
+Postupak u kojem ljudi čitaju tekstove i svakom pridružuju kategorije prema unaprijed napisanim pravilima naziva se **ručno kodiranje** (engl. *manual coding* ili *human coding*). Ručno kodiranje temelj je klasične **analize sadržaja**, jedne od najstarijih metoda istraživanja medija i komunikacije. U računalnoj analizi teksta ima tri uloge:
+
+1. Ručno kodiranje može biti **samostalna metoda** kad je tekstova malo ili je pojam koji mjerimo presuptilan da bi ga računalo pouzdano prepoznalo.
+
+2. Ručno kodirani tekstovi služe kao **zlatni standard** za provjeru valjanosti automatskih metoda kao što smo ih trebali za rječnik u prethodnom poglavlju.
+
+3. Ručno kodirani tekstovi služe kao **podaci za učenje** nadziranih metoda strojnog učenja kojima se bavimo u sljedećim poglavljima. Model uči prepoznavati kategorije upravo iz primjera koje su kodirali ljudi.
+
+U sve tri uloge vrijedi isto načelo. Kodovi su korisni samo ako ne ovise o tome tko je kodirao, nego o samom tekstu. To svojstvo naziva se **pouzdanost** (engl. *reliability*), a kod ručnog kodiranja posebno **pouzdanost među koderima** (engl. *intercoder reliability*), odnosno stupanj slaganja dvaju ili više kodera koji neovisno kodiraju iste tekstove. Pouzdanost je nužan, ali ne i dovoljan uvjet valjanosti. Koderi se mogu savršeno slagati, a da pritom svi mjere nešto drugo od onoga što smo htjeli izmjeriti. No bez pouzdanosti valjanost nije moguća jer mjera koja ovisi o koderu ne mjeri samo tekst.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: Measuring Hate Speech"}
+Kao primjer koristimo skup podataka *Measuring Hate Speech* koji su izradili istraživači sa Sveučilišta u Kaliforniji u Berkeleyju. Skup sadrži komentare s društvenih mreža YouTube, Reddit i Twitter, prikupljene 2019. godine koje su kodirali tisuće kodera, a svaki je komentar kodiralo više njih. Za svakog kodera poznata su i njegova obilježja, poput spola, rase i političke orijentacije. To nam omogućuje da mjerimo slaganje među koderima, ali i da istražimo ovisi li procjena o tome tko procjenjuje.
+
+Skup podataka objavljen je na portalu [Hugging Face](https://huggingface.co/datasets/ucberkeley-dlab/measuring-hate-speech) pod licencom CC BY 4.0, u jednoj datoteci u formatu Parquet. To je sažeti tablični format koji se u R-u čita funkcijom `read_parquet()` iz paketa `arrow`.
+
+```{r}
+#| eval: false
+download.file(
+  "https://huggingface.co/datasets/ucberkeley-dlab/measuring-hate-speech/resolve/main/measuring-hate-speech.parquet",
+  "data/measuring_hate_speech.parquet",
+  mode = "wb"
+)
+
+# Obilježja koja su koderi procjenjivali
+mhs_items <- c("sentiment", "respect", "insult", "humiliate", "status", "dehumanize", "violence", "genocide", "attack_defend", "hatespeech")
+
+# Učitavanje kodova i odabir potrebnih stupaca
+mhs <- read_parquet("data/measuring_hate_speech.parquet") |>
+  select(
+    comment_id, annotator_id, all_of(mhs_items),
+    target_gender_women, target_race_black,
+    annotator_gender, annotator_race_black, annotator_ideology,
+    text
+  )
+```
+
+Komentari su prikupljeni preko programskih sučelja triju društvenih mreža, a zatim je iz njih izdvojen uzorak u kojem su komentari s govorom mržnje namjerno zastupljeniji nego na samim mrežama jer je govor mržnje razmjerno rijedak. Kodere su istraživači okupili preko platforme Amazon Mechanical Turk na kojoj ljudi za naknadu obavljaju kratke zadatke. Svaki je koder dobio otprilike dvadesetak komentara i za svaki odgovorio na deset pitanja. Istraživači su iz skupa uklonili kodere čiji su odgovori upućivali na nemaran rad.
+
+Podatkovni okvir `mhs` ima jedan redak za svaku procjenu jednog komentara jednog kodera. Stupac `comment_id` sadrži oznaku komentara, a stupac `annotator_id` oznaku kodera. Slijedi deset stupaca s odgovorima na pitanja, nekoliko stupaca s obilježjima komentara i kodera te tekst komentara (`text`).
+
+```{r}
+# Broj procjena, komentara i kodera
+tibble(
+  ratings = nrow(mhs),
+  comments = n_distinct(mhs$comment_id),
+  coders = n_distinct(mhs$annotator_id)
+)
+
+# Broj kodera po komentaru
+mhs |>
+  count(comment_id, name = "coders") |>
+  count(coders, name = "comments") |>
+  print(n = 10)
+```
+
+Skup sadrži 135 556 procjena 39 565 komentara koje je dalo 7912 kodera. Većinu komentara kodiralo je od jednog do četiri kodera, a samo 211 komentara pet ili šest kodera. Čak 10 077 komentara kodirao je samo jedan koder pa oni za mjerenje pouzdanosti nisu korisni jer njihov kod nemamo s čime usporediti. Ispis pokazuje i 70 komentara koje je kodiralo od 243 do 815 kodera. To je **referentni skup** (engl. *reference set*), komentari koje su istraživači unaprijed odabrali kao jasne primjere različitih stupnjeva govora mržnje i nekoliko ih dali svakom koderu. Budući da su svi koderi kodirali neke od istih komentara, procjene različitih kodera mogu se međusobno povezati. Referentni komentari odabrani su namjerno i po broju kodera jako se razlikuju od ostalih pa većinu analiza provodimo bez njih. Izdvajamo ih kao komentare s više od šest kodera.
+
+```{r}
+# Komentari iz referentnog skupa
+mhs_reference <- mhs |>
+  count(comment_id) |>
+  filter(n > 6) |>
+  pull(comment_id)
+
+# Kodovi bez referentnog skupa
+mhs_regular <- mhs |>
+  filter(!comment_id %in% mhs_reference)
+```
+:::
+
+Ručno kodiranje ima nekoliko koraka, a pouzdanost ovisi o svakom od njih:
+
+1. Najprije se određuje **jedinica analize**, odnosno ono što se kodira, primjerice cijeli članak, odlomak, rečenica ili komentar. U našem je primjeru jedinica analize jedan komentar.
+
+2. Zatim se izrađuje **kodna knjiga** (engl. *codebook*), dokument koji za svaku varijablu sadrži definiciju, moguće vrijednosti, pravila kodiranja i primjere, osobito za granične slučajeve. Kategorije moraju biti iscrpne, tako da svaka jedinica može dobiti neku kategoriju, i međusobno isključive, tako da svaka jedinica može dobiti samo jednu. Uz kodnu knjigu obično se izrađuje i obrazac za kodiranje, tablica u koju koderi upisuju kodove.
+
+3. Slijedi **obuka kodera** u kojoj koderi zajedno čitaju kodnu knjigu, kodiraju probne tekstove i raspravljaju o neslaganjima. Obuka obično traje nekoliko susreta.
+
+4. U **probnom kodiranju** koderi neovisno kodiraju manji, nasumično odabrani uzorak tekstova, a istraživač računa pouzdanost. Ako je pouzdanost niska, kodna knjiga se dorađuje, koderi se dodatno obučavaju i probno kodiranje ponavlja.
+
+5. Tek kad je pouzdanost zadovoljavajuća provodi se **konačno kodiranje** cijelog uzorka. Pouzdanost se ponovno provjerava na nasumično odabranom podskupu tekstova koje kodiraju svi koderi.
+
+Pouzdanost ugrožavaju loše napisana kodna knjiga, nedovoljna obuka kodera, umor kodera zbog preduge kodne knjige ili prevelikog broja tekstova te koderi koji se ne mogu ili ne žele pridržavati pravila. Važna je i vrsta sadržaja. **Manifestni sadržaj** koji je u tekstu izravno vidljiv, poput spominjanja neke osobe, kodira se pouzdanije od **latentnog sadržaja** koji treba protumačiti, poput uvredljivosti ili humora. Govor mržnje izrazito je latentan pojam.
+
+U skupu *Measuring Hate Speech* kodna knjiga je upitnik od deset pitanja koja zajedno opisuju različite stupnjeve govora mržnje, od negativnog tona preko uvreda i ponižavanja do poziva na nasilje. Osim na posljednje pitanje, koderi su na svako odgovarali na ljestvici od pet stupnjeva.
+
+| Stupac | Pitanje | Odgovori |
+|---|---|---|
+| `sentiment` | Kakav je ton komentara? | od izrazito pozitivnog do izrazito negativnog |
+| `respect` | Je li komentar pun poštovanja prema skupini? | od izrazito punog poštovanja do izrazito bez poštovanja |
+| `insult` | Komentar vrijeđa skupinu. | od uopće se ne slažem do potpuno se slažem |
+| `humiliate` | Komentar ponižava skupinu. | od uopće se ne slažem do potpuno se slažem |
+| `status` | Komentar skupinu prikazuje kao… | od izrazito nadređene do izrazito podređene |
+| `dehumanize` | Komentar skupini oduzima ljudska obilježja (npr. uspoređuje je sa životinjom). | od uopće se ne slažem do potpuno se slažem |
+| `violence` | Komentar poziva na nasilje protiv skupine. | od uopće se ne slažem do potpuno se slažem |
+| `genocide` | Komentar poziva na namjerno ubijanje velikog broja pripadnika skupine. | od uopće se ne slažem do potpuno se slažem |
+| `attack_defend` | Napada li komentar skupinu ili je brani? | od izrazito brani do izrazito napada |
+| `hatespeech` | Sadrži li komentar govor mržnje? | ne, nejasno, da |
+
+Pod skupinom se podrazumijeva skupina koju je koder prethodno prepoznao kao metu komentara, primjerice žene ili pripadnike neke rase ili religije. U podacima su odgovori zapisani brojevima od 0 do 4, a pri čemu veći broj znači više obilježja govora mržnje, primjerice negativniji ton ili veće slaganje s tvrdnjom da komentar vrijeđa. Odgovor na posljednje pitanje zapisan je brojevima 0 (ne), 1 (nejasno) i 2 (da). Govor mržnje u upitniku je definiran kao pristran, neprijateljski i zlonamjeran jezik usmjeren prema osobi ili skupini zbog njihovih stvarnih ili pretpostavljenih urođenih obilježja.
+
+## Priprema kodiranja u R-u
+
+Kad sami provodimo ručno kodiranje, R nam može pomoći da pripremimo obrazac za kodiranje i da kodove kasnije spojimo i analiziramo. Pretpostavimo da želimo da dva kodera neovisno kodiraju nasumično odabranih 100 komentara. Funkcijom `slice_sample()` izdvajamo uzorak, dodajemo prazne stupce za kodove i spremamo obrazac za svakog kodera u zasebnu datoteku CSV koja se može otvoriti u bilo kojem programu za tablice.
+
+```{r}
+# Nasumični uzorak od 100 komentara
+set.seed(2025)
+coding_sample <- mhs |>
+  distinct(comment_id, text) |>
+  slice_sample(n = 100) |>
+  mutate(insult = NA_integer_, hatespeech = NA_integer_)
+
+# Obrazac za kodiranje za svakog kodera
+walk(c("koder_1", "koder_2"), \(coder) {
+  write_csv(coding_sample, paste0("data/obrazac_", coder, ".csv"))
+})
+```
+
+Koderi upisuju kodove u svoju datoteku i vraćaju je istraživaču. Datoteke zatim učitavamo i spajamo u jedan podatkovni okvir. Funkcija `read_csv()` može odjednom učitati više datoteka, a argumentom `id` dodajemo stupac s nazivom datoteke iz koje je redak učitan. Budući da naši obrasci nisu stvarno kodirani, ovaj blok koda samo prikazujemo.
+
+```{r}
+#| eval: false
+# Učitavanje i spajanje kodova obaju kodera
+coded <- read_csv(
+  c("data/obrazac_koder_1.csv", "data/obrazac_koder_2.csv"),
+  id = "coder"
+) |>
+  mutate(coder = str_extract(coder, "koder_[0-9]+"))
+```
+
+Tako dobiveni podaci imaju isti oblik kao naš podatkovni okvir `mhs`, s jednim retkom za svaku procjenu jednog teksta jednog kodera. To je uredan, dugi oblik podataka. Mnoge funkcije za mjerenje pouzdanosti, međutim, traže široki oblik, s jednim retkom za svaki tekst i jednim stupcem za svakog kodera. U taj oblik podatke pretvaramo funkcijom `pivot_wider()` kao što ćemo vidjeti u sljedećem odjeljku.
+
+## Mjere pouzdanosti
+
+### Postotak slaganja
+
+Najjednostavnija mjera pouzdanosti je **postotak slaganja** (engl. *percent agreement*), udio tekstova kojima su koderi dali isti kod. U skupu *Measuring Hate Speech* koderi uglavnom nisu kodirali iste komentare, nego je svaki komentar kodirala druga skupina kodera. Kako bismo prikazali mjere za dva kodera, izdvajamo par kodera koji je kodirao najviše zajedničkih komentara. To su koderi s oznakama 7642 i 7975.
+
+```{r}
+# Kodovi dvaju kodera na zajedničkim komentarima u širokom obliku
+pair <- mhs |>
+  filter(annotator_id %in% c(7642, 7975)) |>
+  select(comment_id, annotator_id, hatespeech, insult) |>
+  pivot_wider(
+    names_from = annotator_id,
+    values_from = c(hatespeech, insult),
+    names_prefix = "coder_"
+  ) |>
+  drop_na()
+
+# Pregled
+pair
+
+# Tablica slaganja za pitanje o govoru mržnje
+table(pair$hatespeech_coder_7642, pair$hatespeech_coder_7975)
+
+# Postotak slaganja
+mean(pair$hatespeech_coder_7642 == pair$hatespeech_coder_7975)
+```
+
+Koderi 7642 i 7975 zajednički su kodirali 23 komentara. Nijednom nisu odabrali odgovor „nejasno” pa tablica ima samo dva retka i dva stupca. U retcima su kodovi kodera 7642, a u stupcima kodovi kodera 7975. Koderi su se složili kod 19 komentara, 14 puta da komentar nije govor mržnje i 5 puta da jest pa je postotak slaganja 82,6 %. Na prvi pogled to je dobar rezultat.
+
+### Cohenova kappa
+
+Postotak slaganja ima ozbiljan nedostatak. Dio slaganja nastaje slučajno, čak i kad koderi uopće ne čitaju tekstove. Ako oba kodera gotovo svim komentarima daju odgovor „ne”, složit će se u većini slučajeva samo zato što je taj odgovor čest, a ne zato što se slažu o tome koji su komentari mrzilački. Zato se koriste mjere koje slaganje uspoređuju sa slaganjem koje bismo očekivali da koderi kodove dodjeljuju nasumično. Najpoznatija takva mjera za dva kodera je **Cohenova kappa** (κ).
+
+$\kappa = \frac{p_o - p_e}{1 - p_e}$
+
+U formuli je $p_o$ opaženi postotak slaganja, a $p_e$ slaganje koje se očekuje slučajno. Ono se računa iz toga koliko često svaki koder koristi svaku kategoriju. Za svaku kategoriju množimo udio tekstova kojima je prvi koder dao tu kategoriju s udjelom tekstova kojima ju je dao drugi koder i umnoške zbrajamo. Kappa jednaka 1 označava savršeno slaganje, 0 slaganje koje nije bolje od slučajnog, a negativne vrijednosti slaganje lošije od slučajnog. Izračunajmo je najprije sami.
+
+```{r}
+# Udio svake kategorije kod svakog kodera
+p_7642 <- prop.table(table(factor(pair$hatespeech_coder_7642, levels = 0:2)))
+p_7975 <- prop.table(table(factor(pair$hatespeech_coder_7975, levels = 0:2)))
+
+# Opaženo i slučajno očekivano slaganje
+p_o <- mean(pair$hatespeech_coder_7642 == pair$hatespeech_coder_7975)
+p_e <- sum(p_7642 * p_7975)
+
+# Cohenova kappa
+c(p_o = p_o, p_e = p_e, kappa = (p_o - p_e) / (1 - p_e))
+```
+
+Isti rezultat daje funkcija `kappa2()` iz paketa `irr` kojoj zadajemo podatkovni okvir s dva stupca, po jedan za svakog kodera.
+
+```{r}
+# Cohenova kappa paketom irr
+kappa2(pair |> select(hatespeech_coder_7642, hatespeech_coder_7975))
+```
+
+Oba kodera većinu komentara nisu smatrala govorom mržnje pa bi se i nasumičnim odgovaranjem složili kod 57,3 % komentara. Kad to uzmemo u obzir, slaganje je znatno skromnije s kappom od 0,593. Funkcija `kappa2()` ispisuje i vrijednost *p* koja govori samo o tome je li slaganje bolje od slučajnog. Za procjenu pouzdanosti to nije dovoljno jer nas zanima je li slaganje dovoljno visoko, a ne samo je li veće od nule. Treba imati na umu i to da je kappa izračunata na samo 23 komentara pa je vrlo nesigurna.
+
+Obična kappa svako neslaganje smatra jednako velikim. Kod ordinalnih varijabli, poput pitanja vrijeđa li komentar skupinu, to nije opravdano. Odgovori „slažem se” i „potpuno se slažem” razlikuju se mnogo manje nego „uopće se ne slažem” i „potpuno se slažem”. Zato se za ordinalne varijable koristi **ponderirana kappa** (engl. *weighted kappa*) koja veća neslaganja kažnjava više od manjih. Argumentom `weight = "squared"` zadajemo da se neslaganje računa kao kvadrat razlike između dvaju odgovora.
+
+```{r}
+# Tablica slaganja za pitanje o vrijeđanju
+table(pair$insult_coder_7642, pair$insult_coder_7975)
+
+# Obična i ponderirana kappa
+kappa2(pair |> select(insult_coder_7642, insult_coder_7975))$value
+kappa2(pair |> select(insult_coder_7642, insult_coder_7975), weight = "squared")$value
+```
+
+Tablica pokazuje da su se koderi kod pitanja o vrijeđanju često razilazili, ali uglavnom za jedan stupanj. Koder 7642 nijednom nije odabrao odgovor 1, a odgovor 4 odabrao je kod 11 komentara, dok je koder 7975 tim komentarima često davao 3. Obična kappa iznosi samo 0,308 jer je slaganje u točnom odgovoru slabo. Ponderirana kappa iznosi 0,766 jer koderi gotovo uvijek komentare postavljaju na sličan dio ljestvice. Razina mjerenja varijable tako bitno mijenja zaključak o pouzdanosti pa se mjera uvijek treba odabrati prema razini mjerenja.
+
+### Fleissova kappa
+
+Cohenova kappa pretpostavlja dva ista kodera koja kodiraju sve tekstove. U velikim projektima, međutim, tekstove često kodira više kodera, a svaki tekst ne kodiraju isti koderi. Za takve se podatke koristi **Fleissova kappa** koja dopušta više kodera i različite kodere za različite tekstove, ali traži da svaki tekst ima jednak broj kodova. Izdvajamo komentare koje su kodirala točno tri kodera. Budući da su to za svaki komentar drugi koderi, stupce ne imenujemo prema koderima, nego prema redoslijedu kodova (prvi, drugi i treći kod) koji dobivamo funkcijom `row_number()`. Funkcija `kappam.fleiss()` traži matricu s jednim retkom za svaki tekst i jednim stupcem za svaki kod.
+
+```{r}
+# Kodovi komentara s točno tri kodera, u širokom obliku
+three_coders <- mhs |>
+  group_by(comment_id) |>
+  filter(n() == 3) |>
+  mutate(position = row_number()) |>
+  ungroup() |>
+  select(comment_id, position, hatespeech) |>
+  pivot_wider(names_from = position, values_from = hatespeech, names_prefix = "code_")
+
+# Udio komentara kojima su sva tri kodera dala isti kod
+three_coders |>
+  summarise(all_agree = mean(code_1 == code_2 & code_2 == code_3))
+
+# Fleissova kappa
+three_coders |>
+  select(-comment_id) |>
+  as.matrix() |>
+  kappam.fleiss()
+```
+
+Točno tri kodera kodirala su 11 362 komentara. Sva tri kodera dala su isti odgovor kod 56,7 % komentara, ali je Fleissova kappa samo 0,364 jer je odgovor „ne” toliko čest da bi i slučajno slaganje bilo veliko. Zbog velikog broja komentara vrijednost *p* je praktički nula što još jednom pokazuje da statistička značajnost ne govori ništa o tome je li pouzdanost dovoljna.
+
+### Krippendorffova alfa
+
+Najopćenitija mjera pouzdanosti je **Krippendorffova alfa** (α). Dopušta bilo koji broj kodera, različit broj kodova za različite tekstove, nedostajuće kodove te nominalne, ordinalne i intervalne varijable. Zato je danas preporučena mjera pouzdanosti u analizi sadržaja. Alfa se ne temelji na slaganju, nego na neslaganju.
+
+$\alpha = 1 - \frac{D_o}{D_e}$
+
+U formuli je $D_o$ opaženo neslaganje, a $D_e$ neslaganje koje se očekuje slučajno. Alfa jednaka 1 označava savršeno slaganje, a 0 slaganje koje nije bolje od slučajnog. Neslaganje se računa iz **matrice podudarnosti** (engl. *coincidence matrix*). U nju se upisuju svi parovi kodova koje su različiti koderi dali istom tekstu. Ako je, primjerice, tekst kodiralo troje kodera i dalo mu kodove „da”, „da” i „ne”, iz njega nastaje šest uređenih parova kodova, (da, da), (da, da), (da, ne), (ne, da), (da, ne) i (ne, da). Svaki par ulazi u matricu s težinom 1/(m - 1) gdje je *m* broj kodova teksta kako bi svaki kod ukupno pridonio jednako. Tekstovi s jednim kodom ne ulaze u izračun jer s njima nemamo što usporediti. Opaženo neslaganje je udio parova u matrici s različitim kodovima, a očekivano neslaganje udio parova s različitim kodovima koji bismo dobili kad bismo sve kodove nasumično rasporedili po tekstovima.
+
+Za nominalne varijable alfu možemo izračunati u urednom obliku. Za svaki tekst brojimo koliko je puta dobio koji kod, zatim povezujemo te brojeve sa samima sobom kako bismo dobili sve parove kodova i računamo matricu podudarnosti.
+
+```{r}
+# Krippendorffova alfa za nominalne varijable
+krippendorff_nominal <- function(data, variable) {
+  # Broj pojavljivanja svakog koda u svakom tekstu
+  counts <- data |>
+    count(comment_id, value = {{ variable }}) |>
+    group_by(comment_id) |>
+    mutate(m = sum(n)) |>
+    ungroup() |>
+    filter(m >= 2)
+
+  # Matrica podudarnosti u urednom obliku
+  coincidences <- counts |>
+    inner_join(
+      counts |> select(comment_id, value2 = value, n2 = n),
+      by = "comment_id",
+      relationship = "many-to-many"
+    ) |>
+    mutate(o = n * (n2 - (value == value2)) / (m - 1)) |>
+    group_by(value, value2) |>
+    summarise(o = sum(o), .groups = "drop")
+
+  # Ukupan broj kodova po vrijednosti i ukupan broj kodova
+  totals <- coincidences |>
+    group_by(value) |>
+    summarise(n_value = sum(o))
+  n_total <- sum(totals$n_value)
+
+  # Opaženo i očekivano neslaganje
+  d_o <- coincidences |>
+    filter(value != value2) |>
+    summarise(sum(o)) |>
+    pull() / n_total
+  d_e <- (n_total^2 - sum(totals$n_value^2)) / (n_total * (n_total - 1))
+
+  1 - d_o / d_e
+}
+
+# Alfa za komentare s točno tri kodera
+mhs |>
+  group_by(comment_id) |>
+  filter(n() == 3) |>
+  ungroup() |>
+  krippendorff_nominal(hatespeech)
+```
+
+Na istim komentarima s tri kodera alfa iznosi 0,364, gotovo jednako kao Fleissova kappa. To nije slučajno. Fleissova kappa poopćenje je starijeg Scottova koeficijenta pi, a Krippendorff pokazuje da se pi i nominalna alfa s porastom broja tekstova sve manje razlikuju. Prednost alfe je u tome što ne traži jednak broj kodova pa je možemo izračunati na svim komentarima odjednom.
+
+Paket `irr` alfu računa funkcijom `kripp.alpha()` kojoj argumentom `method` zadajemo razinu mjerenja varijable, `"nominal"`, `"ordinal"` ili `"interval"`. Funkcija traži matricu s jednim retkom za svakog kodera i jednim stupcem za svaki tekst, a nedostajući kodovi označavaju se s `NA`. Budući da alfa ne ovisi o tome tko je dao koji kod, nego samo o tome koje je kodove dobio svaki tekst, retke ponovno možemo odrediti prema redoslijedu kodova. Tako matrica umjesto gotovo 8000 redaka, koliko ima kodera, ima samo šest, koliko kodova ima komentar s najviše kodova. Pripremu matrice zapisujemo kao funkciju jer ćemo je koristiti za svih deset pitanja.
+
+```{r}
+# Matrica kodova s retcima prema redoslijedu kodova
+code_matrix <- function(data, variable) {
+  data |>
+    group_by(comment_id) |>
+    mutate(position = row_number()) |>
+    ungroup() |>
+    select(comment_id, position, value = {{ variable }}) |>
+    pivot_wider(names_from = comment_id, values_from = value) |>
+    select(-position) |>
+    as.matrix()
+}
+
+# Alfa za pitanje o govoru mržnje na svim komentarima bez referentnog skupa
+mhs_regular |>
+  code_matrix(hatespeech) |>
+  kripp.alpha(method = "nominal")
+```
+
+Sada možemo izračunati alfu za svih deset pitanja i za sve tri razine mjerenja. Funkcijom `expand_grid()` stvaramo sve kombinacije pitanja i razina mjerenja, a funkcijom `map2_dbl()` za svaku kombinaciju računamo alfu. Izračun traje nekoliko minuta pa rezultat spremamo u predmemoriju.
+
+```{r}
+#| cache: true
+# Alfa za sva pitanja i sve razine mjerenja
+mhs_alpha <- expand_grid(item = mhs_items, method = c("nominal", "ordinal", "interval")) |>
+  mutate(alpha = map2_dbl(item, method, \(item, method) {
+    kripp.alpha(code_matrix(mhs_regular, all_of(item)), method = method)$value
+  }))
+
+# Tablica s razinama mjerenja u stupcima
+mhs_alpha |>
+  mutate(alpha = round(alpha, 3)) |>
+  pivot_wider(names_from = method, values_from = alpha)
+
+# Grafički prikaz
+mhs_alpha |>
+  mutate(item = fct_reorder(item, alpha, .fun = max)) |>
+  ggplot(aes(x = alpha, y = item, colour = method)) +
+  geom_point(size = 3) +
+  geom_vline(xintercept = c(0.667, 0.8), linetype = "dashed") +
+  labs(x = "Krippendorffova alfa", y = NULL, colour = "Razina mjerenja")
+```
+
+Na svim komentarima bez referentnog skupa alfa za pitanje o govoru mržnje iznosi 0,361. Izračun koristi 39 495 komentara, ali komentari s jednim kodom ne pridonose rezultatu.
+
+Graf i tablica pokazuju dvije stvari. Prvo, alfa jako ovisi o razini mjerenja. Za pitanja s ljestvicom od pet stupnjeva nominalna je alfa niska jer se koderi rijetko slažu u točnom stupnju, a ordinalna i intervalna znatno su veće jer se koderi uglavnom slažu u tome je li komentar bliže jednom ili drugom kraju ljestvice. Pitanja odgovaraju ordinalnoj razini mjerenja pa je ordinalna alfa za njih najprikladnija. Kod pitanja o govoru mržnje izbor razine mjerenja ovisi o tome smatramo li odgovor „nejasno” sredinom između odgovora „ne” i „da” ili posebnom kategorijom.
+
+Drugo, pouzdanost se znatno razlikuje između pitanja. Najpouzdanija su opća pitanja o tonu komentara (ordinalna alfa 0,624), poštovanju prema skupini (0,626) i vrijeđanju (0,587). Najmanje su pouzdana pitanja o oduzimanju ljudskih obilježja (0,365), pozivu na nasilje (0,362) i pozivu na ubijanje velikog broja ljudi (0,257). To su pitanja o rijetkim i teškim oblicima govora mržnje kod kojih većina kodera odgovara da se uopće ne slaže pa i nekoliko neslaganja jako smanjuje alfu. Upravo mjere koje uzimaju u obzir slučajno slaganje postavljaju vrlo strog zahtjev varijablama kod kojih je jedna kategorija vrlo česta.
+
+```{r}
+# Alfa za pitanje o govoru mržnje na referentnom skupu
+mhs |>
+  filter(comment_id %in% mhs_reference) |>
+  code_matrix(hatespeech) |>
+  kripp.alpha(method = "nominal")
+```
+
+Na referentnom skupu alfa za isto pitanje iznosi 0,588, znatno više nego na ostalim komentarima. Razlog nije u koderima jer su referentne komentare kodirali isti koderi, nego u samim komentarima. Istraživači su ih odabrali kao jasne primjere pojedinih stupnjeva govora mržnje pa ih je lakše kodirati. Pouzdanost tako ovisi i o tekstovima na kojima se mjeri zbog čega se podskup za provjeru pouzdanosti mora odabrati nasumično, a ne među jasnim primjerima.
+
+### Koliko pouzdanosti je dovoljno?
+
+Opće prihvaćeni prag pouzdanosti ne postoji. Krippendorff preporučuje da se koriste samo varijable čija je alfa veća od 0,800, a varijable s alfom između 0,667 i 0,800 samo za oprezne zaključke. Te su granice označene isprekidanim crtama na grafu. Neuendorf navodi da bi vrijednosti od 0,90 i više svi smatrali prihvatljivima, a vrijednosti od 0,80 i više prihvatljivima u većini slučajeva. Ispod toga mišljenja se razilaze, a za mjere koje uzimaju u obzir slučajno slaganje, poput kappe, obično se koriste nešto blaži kriteriji. Prema jednom od takvih kriterija, kappa veća od 0,75 označava izvrsno, od 0,40 do 0,75 dobro, a ispod 0,40 slabo slaganje. Krippendorff ujedno upozorava da izbor praga treba ovisiti o tome koliko bi koštali pogrešni zaključci. Ako o rezultatima ovisi nečija sudbina, primjerice u sudskom postupku, prag mora biti strog.
+
+Važno je i kako se pouzdanost izvještava. Pouzdanost treba izvijestiti posebno za svaku varijablu, a ne kao prosjek za cijelo kodiranje jer prosjek može prikriti varijable s neprihvatljivo niskom pouzdanošću. Pouzdanost ovisi i o samim tekstovima i koderima na kojima je izračunata pa vrijedi samo za njih, a ne općenito za kodnu knjigu.
+
+Prema tim mjerilima, kodovi u skupu *Measuring Hate Speech* nisu pouzdani. Nijedno pitanje ne dostiže alfu od 0,800, a samo pitanje o tonu komentara prelazi 0,667 i to samo ako se tretira kao intervalna varijabla. To ne znači da je skup podataka loš. Autori su upravo zato svaki komentar dali na kodiranje većem broju kodera i za procjenu govora mržnje koristili statistički model koji uzima u obzir strogost svakog kodera. No pokazuje koliko je govor mržnje latentan i subjektivan pojam.
+
+## Analiza neslaganja
+
+Mjera pouzdanosti pokazuje koliko se koderi ne slažu, ali ne i oko čega. Zato je korisno pogledati i samu matricu podudarnosti. Za pitanje o govoru mržnje izračunavamo je na komentarima bez referentnog skupa i za svaki kod pokazujemo kako se raspodjeljuju kodovi koje su isti komentari dobili od drugih kodera.
+
+```{r}
+# Matrica podudarnosti za pitanje o govoru mržnje
+coincidence_matrix <- mhs_regular |>
+  count(comment_id, value = hatespeech) |>
+  group_by(comment_id) |>
+  mutate(m = sum(n)) |>
+  ungroup() |>
+  filter(m >= 2) |>
+  (\(counts) inner_join(
+    counts,
+    counts |> select(comment_id, value2 = value, n2 = n),
+    by = "comment_id",
+    relationship = "many-to-many"
+  ))() |>
+  mutate(o = n * (n2 - (value == value2)) / (m - 1)) |>
+  group_by(value, value2) |>
+  summarise(o = sum(o), .groups = "drop")
+
+# Udio drugih kodova za svaki kod
+coincidence_matrix |>
+  group_by(value) |>
+  mutate(share = round(o / sum(o), 3)) |>
+  select(-o) |>
+  pivot_wider(names_from = value2, values_from = share)
+```
+
+Svaki redak pokazuje, za komentare koje je neki koder označio određenim kodom, koje su kodove ti komentari dobili od drugih kodera. Kad koder odgovori „ne” (0), drugi koderi u 80,1 % slučajeva odgovaraju isto. Kad odgovori „da” (2), drugi koderi odgovaraju isto samo u 57,4 % slučajeva, a u trećini slučajeva odgovaraju „ne”. Najzanimljiviji je srednji redak. Kad koder odgovori „nejasno” (1), drugi koderi isto odgovaraju samo u 10,3 % slučajeva, a najčešće odgovaraju „ne”. Kategorija „nejasno” tako ne opisuje neku skupinu komentara oko koje bi se koderi slagali, nego nesigurnost pojedinog kodera. U doradi kodne knjige takvu bi kategoriju trebalo bolje definirati ili ukloniti.
+
+Neslaganje može nastati i zato što su neki koderi sustavno stroži ili blaži od drugih. Za svakog kodera i svaki komentar koji je kodirao uspoređujemo njegov kod s kodovima ostalih kodera tog komentara. Kao jednostavnu mjeru računamo razliku između toga je li koder komentar označio kao govor mržnje (1 ili 0) i udjela ostalih kodera koji su ga tako označili. Prosjek tih razlika pokazuje koliko koder u prosjeku češće ili rjeđe od ostalih prepoznaje govor mržnje.
+
+```{r}
+# Odstupanje svakog kodera od ostalih kodera istih komentara
+coder_deviation <- mhs_regular |>
+  group_by(comment_id) |>
+  filter(n() >= 2) |>
+  mutate(
+    own = hatespeech == 2,
+    others = (sum(hatespeech == 2) - own) / (n() - 1)
+  ) |>
+  ungroup() |>
+  group_by(annotator_id) |>
+  summarise(comments = n(), deviation = mean(own - others))
+
+# Raspodjela odstupanja
+ggplot(coder_deviation, aes(x = deviation)) +
+  geom_histogram(binwidth = 0.05, fill = "#8B475D", colour = "white") +
+  labs(x = "Prosječno odstupanje od ostalih kodera", y = "Broj kodera")
+
+# Udio kodera koji odstupaju više od 0,3 u jednom ili drugom smjeru
+coder_deviation |>
+  summarise(stricter = mean(deviation > 0.3), milder = mean(deviation < -0.3))
+```
+
+Većina kodera nalazi se oko nule, odnosno govor mržnje prepoznaju jednako često kao ostali koderi istih komentara. Raspodjela je ipak široka. Oko 4,9 % kodera u prosjeku za više od 30 postotnih bodova češće od ostalih odgovara da je komentar govor mržnje, a oko 4,2 % kodera isto toliko rjeđe. Budući da je svaki koder kodirao samo dvadesetak komentara, dio tog odstupanja je slučajan. No to je i razlog zašto su autori skupa za procjenu govora mržnje koristili model koji strogost svakog kodera procjenjuje i uzima u obzir. Kad u vlastitom istraživanju imamo malo kodera, ovakva analiza može otkriti kodera koji kodnu knjigu razumije drugačije od ostalih pa ga treba dodatno obučiti.
+
+## Tko procjenjuje?
+
+Neslaganje među koderima ne mora biti samo pogreška. Kad je pojam subjektivan, ljudi ga mogu različito doživljavati zbog vlastitog iskustva i položaja u društvu. Zato je bitan pristup u kojem se neslaganje ne uklanja, nego bilježi i istražuje. Podaci o koderima to omogućuju. Pitamo, primjerice, procjenjuju li žene komentare usmjerene protiv žena drugačije od muškaraca.
+
+Komentar smatramo usmjerenim protiv žena ako je više od polovine njegovih kodera kao metu komentara označilo žene. Pritom ne uspoređujemo jednostavno sve kodove žena i muškaraca jer su žene i muškarci kodirali različite komentare. Usporedba je poštena samo ako isti komentar procjenjuju i žene i muškarci. Zato za svaki komentar koji su kodirali i žene i muškarci računamo udio kodera svakog spola koji su komentar označili kao govor mržnje, a zatim prosječnu razliku tih udjela.
+
+```{r}
+# Komentari koje je više od polovine kodera označilo kao usmjerene protiv žena
+women_targeted <- mhs_regular |>
+  group_by(comment_id) |>
+  filter(n() >= 2, mean(target_gender_women) > 0.5) |>
+  ungroup() |>
+  filter(annotator_gender %in% c("female", "male"))
+
+# Usporedba žena i muškaraca na istim komentarima
+women_targeted |>
+  group_by(comment_id, annotator_gender) |>
+  summarise(hate = mean(hatespeech == 2), .groups = "drop") |>
+  pivot_wider(names_from = annotator_gender, values_from = hate) |>
+  drop_na() |>
+  summarise(comments = n(), female = mean(female), male = mean(male), difference = mean(female - male))
+```
+
+Na 3926 komentara usmjerenih protiv žena koje su kodirali i žene i muškarci, žene su komentar u prosjeku označile kao govor mržnje u 30,3 % slučajeva, a muškarci u 26,1 %. Kad isti komentar procjenjuju, žene ga dakle za oko 4 postotna boda češće prepoznaju kao govor mržnje. Razlika nije velika, ali je sustavna jer potječe s velikog broja komentara.
+
+Isti postupak možemo primijeniti i na komentare usmjerene protiv osoba crne rase, uspoređujući kodere koji su se izjasnili kao osobe crne rase s ostalim koderima te na političku orijentaciju kodera. Za političku orijentaciju koristimo sve komentare, a orijentaciju svodimo na tri kategorije.
+
+```{r}
+# Komentari usmjereni protiv osoba crne rase, koderi crne rase i ostali koder
+mhs_regular |>
+  group_by(comment_id) |>
+  filter(n() >= 2, mean(target_race_black) > 0.5) |>
+  ungroup() |>
+  mutate(coder = if_else(annotator_race_black, "black", "other")) |>
+  group_by(comment_id, coder) |>
+  summarise(hate = mean(hatespeech == 2), .groups = "drop") |>
+  pivot_wider(names_from = coder, values_from = hate) |>
+  drop_na() |>
+  summarise(comments = n(), black = mean(black), other = mean(other), difference = mean(black - other))
+
+# Liberalni i konzervativni koderi na istim komentarima
+mhs_regular |>
+  mutate(ideology = case_when(
+    str_detect(annotator_ideology, "liberal") ~ "liberal",
+    str_detect(annotator_ideology, "conservative") ~ "conservative"
+  )) |>
+  filter(!is.na(ideology)) |>
+  group_by(comment_id, ideology) |>
+  summarise(hate = mean(hatespeech == 2), .groups = "drop") |>
+  pivot_wider(names_from = ideology, values_from = hate) |>
+  drop_na() |>
+  summarise(comments = n(), liberal = mean(liberal), conservative = mean(conservative), difference = mean(liberal - conservative))
+```
+
+Rezultati se razlikuju od rezultata za žene. Na 814 komentara usmjerenih protiv osoba crne rase koderi koji su se izjasnili kao osobe crne rase i ostali koderi gotovo se ne razlikuju jer su komentar kao govor mržnje označili u 39,3 % i 39,0 % slučajeva. Liberalni koderi na istim komentarima govor mržnje prepoznaju nešto rjeđe od konzervativnih, za oko 2 postotna boda. Sachdeva i suradnici pokazali su da koderi govor usmjeren protiv skupine kojoj sami pripadaju češće procjenjuju kao mrzilački, ali su za to koristili složeniji model koji uzima u obzir i strogost kodera. Naše jednostavne usporedbe pokazuju da takve razlike postoje kod nekih skupina, ali ne kod svih, i da su manje od razlika između pojedinih kodera.
+
+## Od kodova do zlatnog standarda
+
+Kad tekstove kodira više kodera, za svaki tekst treba odrediti jedan, konačni kod. Najčešća su dva načina. Neslaganja se mogu **razriješiti raspravom** u kojoj koderi ili istraživač pregledaju svaki sporni tekst i dogovore konačni kod. Kad je tekstova mnogo, a koder po tekstu više, koristi se **većinsko glasanje** u kojem tekst dobiva kod koji mu je dala većina kodera. Tako dobiveni kodovi zatim služe kao zlatni standard.
+
+Zlatni standard određujemo većinskim glasanjem za komentare koje su kodirala barem tri kodera. Komentar smatramo govorom mržnje ako ga je kao govor mržnje označilo više od polovine kodera, a ne smatramo ga govorom mržnje ako ga je tako označilo manje od polovine. Komentare kod kojih je točno polovina kodera odgovorila potvrdno izostavljamo jer za njih većine nema.
+
+```{r}
+# Zlatni standard većinskim glasanjem
+gold_standard <- mhs_regular |>
+  group_by(comment_id) |>
+  filter(n() >= 3) |>
+  summarise(share = mean(hatespeech == 2), text = first(text)) |>
+  mutate(gold = case_when(share > 0.5 ~ TRUE, share < 0.5 ~ FALSE)) |>
+  filter(!is.na(gold))
+
+# Broj komentara prema zlatnom standardu
+count(gold_standard, gold)
+```
+
+Od komentara s barem tri kodera, 3908 ih je većina kodera označila kao govor mržnje, a 12 705 ne. Govor mržnje tako čini 23,5 % komentara zlatnog standarda. To je mnogo više nego na samim društvenim mrežama jer su istraživači komentare s govorom mržnje namjerno birali češće.
+
+Zlatni standard sada možemo iskoristiti za provjeru automatske metode, kao u prethodnom poglavlju. Provjerit ćemo jednostavno pravilo prema kojem je komentar govor mržnje ako ima više negativnih nego pozitivnih riječi prema leksikonu `bing`. Iz leksikona uklanjamo dvostruke unose riječi jer su neke riječi u njemu označene i kao pozitivne i kao negativne. Uz preciznost i odziv računamo i **mjeru F1**, harmonijsku sredinu preciznosti i odziva, koja oba dijela svodi na jedan broj. Za usporedbu računamo i **točnost** (engl. *accuracy*), udio komentara koje je pravilo ispravno razvrstalo.
+
+```{r}
+# Mjere slaganja sa zlatnim standardom
+evaluate <- function(truth, predicted) {
+  tibble(
+    precision = mean(truth[predicted]),
+    recall = mean(predicted[truth]),
+    f1 = 2 * precision * recall / (precision + recall),
+    accuracy = mean(truth == predicted)
+  )
+}
+
+# Broj pozitivnih i negativnih riječi u svakom komentaru
+comment_sentiment <- gold_standard |>
+  select(comment_id, text) |>
+  unnest_tokens(word, text) |>
+  inner_join(distinct(get_sentiments("bing"), word, .keep_all = TRUE), by = "word") |>
+  count(comment_id, sentiment) |>
+  pivot_wider(names_from = sentiment, values_from = n, values_fill = 0)
+
+# Usporedba pravila sa zlatnim standardom
+gold_standard |>
+  left_join(comment_sentiment, by = "comment_id") |>
+  mutate(
+    across(c(positive, negative), \(x) replace_na(x, 0)),
+    predicted = negative > positive
+  ) |>
+  summarise(evaluate(gold, predicted))
+```
+
+Pravilo prepoznaje 68,0 % komentara s govorom mržnje, ali je samo trećina komentara koje označi doista govor mržnje (preciznost 0,331). Mjera F1 iznosi 0,445, a točnost 0,601. Točnost je pritom manja nego što bi je imalo pravilo koje nijedan komentar ne označava kao govor mržnje, a koje bi zbog prevlasti takvih komentara imalo točnost 0,765. Zato se kod neuravnoteženih kategorija točnost ne koristi kao jedina mjera. Negativan ton i govor mržnje očito nisu isto jer su mnogi negativni komentari samo ljuti ili kritični, a ne mrzilački.
+
+Koliko je to dobro? Korisno je usporediti rezultat s tim koliko se pojedini koder slaže s ostalim koderima. Za komentare koje su kodirala barem četiri kodera svaki kod usporedimo s većinom ostalih kodera tog komentara. Tako dobivamo okvirnu gornju granicu onoga što bi automatska metoda mogla postići. Ako se ni ljudi međusobno ne slažu više od toga, ne možemo očekivati da će se računalo s njima slagati više.
+
+```{r}
+# Svaki koder u usporedbi s većinom ostalih kodera istog komentara
+mhs_regular |>
+  group_by(comment_id) |>
+  filter(n() >= 4) |>
+  mutate(others = (sum(hatespeech == 2) - (hatespeech == 2)) / (n() - 1)) |>
+  ungroup() |>
+  filter(others != 0.5) |>
+  summarise(evaluate(truth = others > 0.5, predicted = hatespeech == 2))
+```
+
+Pojedini koder slaže se s većinom ostalih kodera s preciznošću 0,627, odzivom 0,675 i mjerom F1 od 0,651. Ni ljudi se dakle međusobno ne slažu u potpunosti, ali se slažu mnogo više od pravila temeljenog na rječniku. Takva usporedba daje mjeru za procjenu automatske metode. Metoda koja bi se sa zlatnim standardom slagala kao prosječni koder bila bi jednako dobra kao čovjek, a više od toga zbog nepouzdanosti samog zlatnog standarda ne možemo ni očekivati.
+
+## Subjektivnost i ograničenja
+
+Ručno kodiranje obično se smatra najboljom mjerom sadržaja teksta jer ljudi razumiju kontekst, ironiju i namjeru. No ovo je poglavlje pokazalo da i ljudska procjena ima ograničenja. Pouzdanost ovisi o kodnoj knjizi, obuci kodera, vrsti sadržaja i samim koderima. Kod latentnih pojmova, poput govora mržnje, koderi se mogu znatno razilaziti čak i kad su odgovori na pitanja jasno zadani.
+
+Pritom treba razlikovati dvije vrste neslaganja. Jedno je pogreška koja nastaje zbog nepažnje, umora ili nejasnih pravila i nju treba smanjiti boljom kodnom knjigom i obukom. Drugo je stvarna razlika u tome kako različiti ljudi doživljavaju isti tekst, kao što smo vidjeli kod procjene komentara usmjerenih protiv žena. Takvu razliku nije moguće ukloniti obukom, a kad bi zlatni standard nastao samo većinskim glasanjem, glasovi manjine u njemu bi jednostavno nestali. Za sociologiju je ta razlika i sama po sebi zanimljiva jer pokazuje da značenje teksta nije samo u tekstu, nego i u onima koji ga čitaju.

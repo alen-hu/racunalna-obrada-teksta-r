@@ -1,0 +1,548 @@
+---
+title: "Transformeri i veliki jezični modeli"
+description: "Transformeri svakoj riječi daju vektor koji ovisi o rečenici u kojoj se nalazi, a na istom temelju rade i veliki jezični modeli poput GPT-a, Claudea i Llame. U ovom poglavlju na komentarima s Reddita za koje su ljudi označili koje emocije izražavaju koristimo lokalni jezični model za izračun kontekstualnih ugrađivanja i za kodiranje emocija te provjeravamo slaže li se model s ljudima jednako dobro kao što se ljudi slažu međusobno."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(jsonlite)
+library(ellmer)
+library(ollamar)
+library(irr)
+library(tidymodels)
+library(hardhat)
+library(textrecipes)
+```
+
+U prethodnom poglavlju svaka je riječ imala jedan vektor bez obzira na rečenicu u kojoj se nalazi. Zato je vektor riječi *king* u vijestima miješao kraljeve i Martina Luthera Kinga. Ljudi takve riječi razumiju bez poteškoća jer im značenje određuje kontekst. Modeli o kojima govorimo u ovom poglavlju rade slično. Svakoj riječi daju vektor koji ovisi o riječima oko nje, a te vektore uče iz golemih količina teksta.
+
+Ti se modeli nazivaju **transformeri** (engl. *transformers*) prema arhitekturi koja je u posljednjih desetak godina promijenila obradu prirodnog jezika. Na njoj se temelje i **veliki jezični modeli** (engl. *large language models*, LLM), poput GPT-a, Claudea, Geminija i Llame koji odgovaraju na pitanja, pišu tekstove i slijede upute napisane običnim jezikom. Za društvene znanosti posebno je važno to što takvi modeli mogu kodirati tekstove prema uputama bez skupa za učenje. Primjerice, ChatGPT je u nekoliko zadataka kodiranja tekstova bio točniji od kodera angažiranih preko platformi za mikrozadatke uz tridesetak puta nižu cijenu, a Ziems i suradnici su na 25 zadataka iz društvenih znanosti pronašli da modeli bez prilagodbe ne dostižu najbolje posebno naučene klasifikatore, ali da se s ljudima slažu dovoljno da im mogu pomagati u kodiranju.
+
+U ovom poglavlju najprije ukratko objašnjavamo kako transformeri rade, a zatim ih koristimo na dva načina. Prvo, kontekstualna ugrađivanja koristimo kao značajke za klasifikaciju, kao vektore dokumenata u prethodnom poglavlju. Drugo, veliki jezični model koristimo kao kodera i njegove kodove uspoređujemo s ljudskima mjerama iz poglavlja o ručnom kodiranju i pouzdanosti.
+
+## Kako rade transformeri
+
+Jezični model je model koji predviđa sljedeću riječ na temelju prethodnih. Veliki jezični modeli uče upravo tako, predviđajući sljedeću riječ u golemim količinama teksta, iznova i iznova. Taj se postupak naziva **predtreniranje** (engl. *pretraining*). Ne trebaju im ručno označeni podaci jer je ispravan odgovor uvijek sljedeća riječ u tekstu.
+
+Ključni dio transformera je mehanizam **pažnje** (engl. *attention*). Vektor svake riječi računa se tako da se kombiniraju informacije iz drugih riječi u tekstu, a svakoj od njih model daje težinu prema tome koliko je za tu riječ važna. U rečenici *The king delivered his famous speech in Washington* vektor riječi *king* tako dobiva informacije od riječi *speech* i *Washington* pa se razlikuje od vektora iste riječi u rečenici *The king was crowned in Westminster Abbey*. Transformer ima mnogo slojeva takve pažnje, jedan iznad drugoga pa vektori riječi u višim slojevima sadrže sve više informacija o cijelom tekstu.
+
+Postoje dvije glavne vrste transformera:
+
+1. **Modeli koji generiraju tekst** (engl. *decoder-only*), poput GPT-a i Llame, čitaju tekst slijeva nadesno i predviđaju sljedeću riječ. To su veliki jezični modeli.
+
+2. **Modeli koji kodiraju tekst** (engl. *encoder*), poput modela BERT, gledaju istodobno riječi i lijevo i desno od svake riječi. Uče tako da im se u tekstu sakrije dio riječi, a oni ih moraju pogoditi iz konteksta. Takvi modeli ne pišu tekst, ali daju vrlo dobre kontekstualne vektore riječi i cijelih tekstova. Za klasifikaciju se mogu **prilagoditi** (engl. *fine-tuning*), tako da se na izlaz modela doda mali klasifikator i model se dodatno uči na označenim primjerima.
+
+Modeli ne rade s cijelim riječima, nego s **tokenima**, dijelovima riječi. Česte riječi su jedan token, a rijetke se dijele na više dijelova. Zato model može obraditi i riječ koju nikad nije vidio, što statička ugrađivanja iz prethodnog poglavlja nisu mogla.
+
+Model koji je samo predtreniran dobro nastavlja tekst, ali ne slijedi upute. Zato se dodatno uči na parovima uputa i odgovora, što se naziva **učenje iz uputa** (engl. *instruction tuning*), a zatim i na ljudskim procjenama o tome koji je odgovor bolji. Tek tako nastaju modeli s kojima se može razgovarati. Ni tada nisu pouzdani. Mogu napisati netočne tvrdnje koje zvuče uvjerljivo, što se naziva **izmišljanje** (engl. *hallucination*), ili odgovore koji su štetni ili nekorisni.
+
+Jezični model sljedeću riječ bira prema vjerojatnostima koje joj pridaje. Parametar **temperatura** (engl. *temperature*) određuje koliko je taj izbor nasumičan. Niska temperatura izbor približava uvijek najvjerojatnijoj riječi, a visoka daje raznolikije, ali i manje predvidljive odgovore. Za kodiranje tekstova zato se koristi temperatura 0.
+
+## Lokalni jezični model
+
+Velikim jezičnim modelima može se pristupiti na dva načina. Prvi su usluge tvrtki poput OpenAI-ja, Anthropica ili Googlea kojima se tekstovi šalju preko programskog sučelja i plaća se prema količini teksta. Drugi su **otvoreni modeli** (engl. *open-weight models*) čije su težine javno objavljene pa se mogu pokretati na vlastitom računalu. Za znanstveno je kodiranje preporučeno koristiti otvoreni modeli. Njihova se inačica ne mijenja bez znanja istraživača pa su rezultati ponovljivi, a tekstovi ne napuštaju računalo što je važno kad se radi s osjetljivim podacima, primjerice s intervjuima. Lokalni modeli su, s druge strane, manji i slabiji od najboljih komercijalnih modela, a na računalu bez snažne grafičke kartice rade sporo.
+
+U ovom poglavlju koristimo program **Ollama** koji preuzima i pokreće otvorene modele na vlastitom računalu i dva modela. Model `qwen2.5:7b` ima sedam milijardi parametara i koristimo ga za kodiranje. Model `nomic-embed-text` je model koji kodira tekst i koristimo ga za kontekstualna ugrađivanja.
+
+::: {.callout-tip title="Instalacija Ollame i modela"}
+Ollamu instaliramo prema uputama na stranici [ollama.com](https://ollama.com). Na Linuxu je dovoljna jedna naredba u terminalu, a za Windows i macOS postoji uobičajeni instalacijski program. Nakon instalacije Ollama radi u pozadini, a modele preuzimamo naredbama u terminalu.
+
+```bash
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+```
+
+Prvi model ima oko 4,7 GB, a drugi oko 270 MB. Za model `qwen2.5:7b` računalo treba imati barem 8 GB, a bolje 16 GB radne memorije. Naredba `ollama list` ispisuje preuzete modele s oznakom inačice, koju je dobro navesti u radu.
+:::
+
+Iz R-a modelima pristupamo s dva paketa. Paket `ellmer` nudi jednako sučelje za lokalne modele i za komercijalne usluge pa se isti kod može koristiti i s njima uz promjenu jedne funkcije. Paket `ollamar` koristimo za ugrađivanja. Uz njih koristimo paket `irr` za mjere pouzdanosti, kao u poglavlju o ručnom kodiranju, i `tidymodels` za klasifikaciju.
+
+Najprije modelu postavljamo jedno pitanje kako bismo vidjeli kako izgleda razgovor s njim. Funkcija `chat_ollama()` stvara razgovor s lokalnim modelom, a argumentom `params` zadajemo temperaturu 0 i početnu vrijednost generatora slučajnih brojeva (`seed`). Metoda `$chat()` šalje poruku i vraća odgovor.
+
+```{r}
+#| eval: false
+chat <- chat_ollama(
+  model = "qwen2.5:7b",
+  params = params(temperature = 0, seed = 1234)
+)
+
+chat$chat("Which basic emotion does this comment express? Answer with one word. Comment: 'I can't believe they cancelled the show, I'm so upset!'")
+```
+
+Model odgovara *Upset*. Odgovor ima smisla, ali nije ni jedna od osnovnih emocija, iako smo za njih pitali. Kad modelu samo postavimo pitanje, on odgovara slobodno pa njegove odgovore ne možemo izravno uspoređivati s kodovima. Za kodiranje mu zato moramo zadati točno određene kategorije i oblik odgovora, kao što ćemo vidjeti u nastavku.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: GoEmotions"}
+Kao primjer koristimo skup GoEmotions koji su izradili istraživači iz Googlea. Skup sadrži oko 58 000 komentara s Reddita objavljenih do siječnja 2019. Autori su iz njega uklonili zajednice s mnogo vulgarnog i uvredljivog sadržaja te su uravnotežili pozitivne, negativne i neutralne komentare. Svaki je komentar pročitalo troje ili petero od ukupno 82 kodera koji su označili koje od 27 emocija komentar izražava ili da je neutralan, a pri čemu su mogli označiti i više emocija. Svi su koderi bili izvorni govornici engleskog iz Indije što može utjecati na njihove procjene.
+
+Kako bi zadatak bio jednostavniji, 27 emocija svodimo na šest osnovnih emocija prema Ekmanu i neutralno, kako su to predložili i autori skupa. To su ljutnja, gađenje, strah, radost, tuga i iznenađenje. Primjerice, iritacija i neodobravanje pripadaju ljutnji, a zahvalnost, ponos i optimizam radosti.
+
+Skup je objavljen pod licencom CC BY 4.0. Pojedinačni kodovi svih kodera nalaze se u tri CSV datoteke, a preslikavanje 27 emocija u osnovne emocije u datoteci JSON u repozitoriju skupa na GitHubu.
+
+```{r}
+#| eval: false
+dir.create("data/goemotions", recursive = TRUE, showWarnings = FALSE)
+
+base <- "https://storage.googleapis.com/gresearch/goemotions/data/full_dataset/"
+for (i in 1:3) {
+  download.file(
+    paste0(base, "goemotions_", i, ".csv"),
+    sprintf("data/goemotions/goemotions_%d.csv", i),
+    mode = "wb"
+  )
+}
+
+download.file(
+  "https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/ekman_mapping.json",
+  "data/goemotions/ekman_mapping.json"
+)
+```
+
+Svaki redak datoteka je jedan kod jednog kodera za jedan komentar. Uz tekst komentara (`text`), njegovu oznaku (`id`) i oznaku kodera (`rater_id`), za svaku od 28 kategorija postoji stupac s vrijednošću 1 ako ju je koder označio. Stupac `example_very_unclear` označava kodove u kojima je koder komentar ocijenio kao vrlo nejasan pa takve kodove izostavljamo. U podacima su i korisnička imena autora komentara koja ne koristimo.
+
+```{r}
+#| cache: true
+# Pojedinačni kodovi
+ratings_raw <- list.files("data/goemotions", "^goemotions_[0-9]\\.csv$", full.names = TRUE) |>
+  map(\(f) read_csv(f, show_col_types = FALSE)) |>
+  list_rbind() |>
+  filter(!example_very_unclear)
+
+# Preslikavanje 27 emocija u osnovne emocije
+ekman_map <- read_json("data/goemotions/ekman_mapping.json") |>
+  map(unlist) |>
+  enframe(name = "ekman", value = "emotion") |>
+  unnest(emotion)
+
+ekman_map |>
+  summarise(emotions = paste(emotion, collapse = ", "), .by = ekman)
+```
+
+Kodove pretvaramo u dugi oblik s jednim retkom za svaku kombinaciju komentara, kodera i osnovne emocije. Osnovna emocija označena je ako je koder označio barem jednu od emocija koje joj pripadaju. Kategorija *neutral* nije u datoteci s preslikavanjem pa joj naziv zadajemo funkcijom `coalesce()`.
+
+```{r}
+#| cache: true
+emotions <- c("anger", "disgust", "fear", "joy", "sadness", "surprise", "neutral")
+
+# Osnovne emocije za svaki kod
+ratings <- ratings_raw |>
+  select(id, rater_id, admiration:neutral) |>
+  pivot_longer(-c(id, rater_id), names_to = "emotion", values_to = "value") |>
+  left_join(ekman_map, by = "emotion") |>
+  mutate(ekman = coalesce(ekman, "neutral")) |>
+  summarise(value = max(value), .by = c(id, rater_id, ekman))
+
+# Tekstovi komentara i broj kodera
+comments <- ratings_raw |>
+  summarise(text = first(text), raters = n(), .by = id)
+
+nrow(comments)
+count(comments, raters)
+```
+
+Imamo 58 009 komentara. Većinu, njih 37 145, kodirala su tri kodera, a 16 171 komentar pet kodera. Autori su svaki komentar najprije dali trima koderima, a još dvojici samo kad se nijedna dva od prva tri kodera nisu složila ni oko jedne emocije. Komentare s manje od tri kodera, kojih je malo, u nastavku izostavljamo.
+
+Za svaki komentar i svaku emociju računamo udio kodera koji su je označili. Emocija je prema **većini kodera** prisutna ako ju je označilo više od polovine kodera. Za usporedbu s modelom trebamo komentare kojima je većina kodera pridala točno jednu emociju kako bi bilo jasno koji je ispravan odgovor.
+
+```{r}
+# Udio kodera koji su označili svaku emociju
+majority <- ratings |>
+  semi_join(filter(comments, raters >= 3), by = "id") |>
+  summarise(share = mean(value), .by = c(id, ekman)) |>
+  mutate(majority = share > 0.5)
+
+# Komentari s točno jednom emocijom koju je označila većina
+single_label <- majority |>
+  filter(majority) |>
+  add_count(id) |>
+  filter(n == 1) |>
+  select(id, label = ekman) |>
+  left_join(comments, by = "id")
+
+count(single_label, label, sort = TRUE)
+```
+
+Točno jednu emociju koju je označila većina kodera ima 46 244 komentara. Za ostale se većina nije složila ni oko jedne emocije ili je označila dvije.
+
+Radost je daleko najčešća, a strah i gađenje rijetki. Kad bismo uzorak izabrali sasvim nasumično, rijetkih emocija u njemu bi bilo premalo za usporedbu. Zato biramo **stratificirani uzorak** sa 70 komentara za svaku od sedam kategorija, ukupno 490 komentara. Treba imati na umu da je u takvom uzorku udio rijetkih emocija mnogo veći nego u svim komentarima.
+
+```{r}
+# Uzorak od 70 komentara za svaku kategoriju
+set.seed(1234)
+llm_sample <- single_label |>
+  slice_sample(n = 70, by = label)
+
+nrow(llm_sample)
+```
+
+Prije nego što pogledamo model, moramo znati koliko se slažu sami ljudi. Ako se ni koderi međusobno ne slažu, ne možemo očekivati da će se model s njima slagati više. Za svaku emociju računamo Krippendorffovu alfu na isti način kao u poglavlju o ručnom kodiranju s matricom u kojoj su retci redoslijed kodova u komentaru, a stupci komentari. Svaka emocija je zasebna dvovrijednosna varijabla, označena ili ne.
+
+```{r}
+# Kodovi kodera za komentare iz uzorka
+sample_ratings <- ratings |>
+  semi_join(llm_sample, by = "id")
+
+# Krippendorffova alfa za jednu emociju
+alpha_emotion <- function(data, emotion) {
+  data |>
+    filter(ekman == emotion) |>
+    mutate(position = row_number(), .by = id) |>
+    select(id, position, value) |>
+    pivot_wider(names_from = id, values_from = value) |>
+    select(-position) |>
+    as.matrix() |>
+    kripp.alpha(method = "nominal") |>
+    pluck("value")
+}
+
+human_alpha <- tibble(emotion = emotions) |>
+  mutate(alpha = map_dbl(emotion, \(e) alpha_emotion(sample_ratings, e)))
+
+human_alpha
+```
+
+Koderi se slažu slabo. Alfa je najveća za strah (0,66), a za ostale emocije između 0,34 i 0,50. Najmanja je za neutralno (0,28) i ljutnju (0,34). Prema mjerilima iz poglavlja o ručnom kodiranju, nijedna emocija ne bi bila dovoljno pouzdana za samostalnu analizu. To ne znači da su koderi radili loše, nego da je prepoznavanje emocija u kratkim komentarima bez konteksta teško i subjektivno. Ista rečenica može se čitati kao ljutita, ironična ili neutralna.
+:::
+
+## Kontekstualna ugrađivanja
+
+### Ugrađivanja rečenica
+
+Model `nomic-embed-text` svakom tekstu daje jedan vektor od 768 brojeva koji sažima kontekstualne vektore svih njegovih tokena. Najprije pogledajmo kako ugrađivanja razlikuju značenja iste riječi. Uzimamo četiri rečenice, dvije o kraljevima i dvije o Martinu Lutheru Kingu, i računamo kosinusnu sličnost svakog para. Funkcija `embed()` iz paketa `ollamar` vraća matricu s jednim stupcem za svaki tekst. Model `nomic-embed-text` traži da se tekstu doda prefiks koji opisuje zadatak, a za usporedbu sličnosti to je `clustering: `.
+
+```{r}
+#| eval: false
+sentences <- c(
+  "The king was crowned in Westminster Abbey.",
+  "The queen and the king greeted the crowd from the palace balcony.",
+  "King delivered his famous speech in Washington.",
+  "The civil rights leader marched with King in Selma."
+)
+
+sentence_vectors <- embed("nomic-embed-text", paste0("clustering: ", sentences))
+
+saveRDS(sentence_vectors, "data/goemotions/sentence_vectors.rds")
+```
+
+Ugrađivanja računamo jednom i spremamo ih u datoteku, kao i sve ostale rezultate modela u ovom poglavlju. Tako se poglavlje može ponovno izvršiti bez Ollame, a rezultati ostaju isti.
+
+```{r}
+sentence_vectors <- readRDS("data/goemotions/sentence_vectors.rds")
+
+# Kosinusna sličnost svih parova rečenica, vektori su već normalizirani
+round(crossprod(sentence_vectors), 2)
+```
+
+Ispis je matrica kosinusnih sličnosti u kojoj su retci i stupci četiri rečenice redom. Dvije rečenice o kraljevima međusobno imaju sličnost 0,81, a dvije rečenice o Martinu Lutheru Kingu također 0,81. Sličnosti rečenica iz različitih skupina su manje, od 0,70 do 0,79. Model dakle razlikuje dva značenja riječi *king*, iako rečenice o Kingu i o kraljevima nisu potpuno odvojene. Vektor rečenice ne opisuje samo jednu riječ, nego cijelu rečenicu, uključujući njezinu strukturu i druge riječi. Zato su sve četiri rečenice, kratke izjave o osobi koja nešto radi, međusobno prilično slične.
+
+### Ugrađivanja kao značajke
+
+Kontekstualna ugrađivanja možemo koristiti kao značajke za klasifikaciju, kao vektore dokumenata u prethodnom poglavlju. Uzimamo novi stratificirani uzorak od 400 komentara za svaku kategoriju, bez komentara iz uzorka za model, i računamo njihova ugrađivanja. Za gađenje je ostalo samo 386 komentara pa uzimamo sve, a uzorak ukupno ima 2786 komentara. Prefiks za klasifikaciju je `classification: `. Tekstove modelu šaljemo u skupinama od 100, a izračun traje nekoliko minuta.
+
+```{r}
+# Uzorak za klasifikaciju, bez komentara iz uzorka za model
+set.seed(1234)
+embedding_sample <- single_label |>
+  anti_join(llm_sample, by = "id") |>
+  slice_sample(n = 400, by = label)
+```
+
+```{r}
+#| eval: false
+
+# Ugrađivanja u skupinama od 100 komentara
+batches <- split(embedding_sample$text, ceiling(seq_along(embedding_sample$text) / 100))
+comment_vectors <- map(batches, \(texts) embed("nomic-embed-text", paste0("classification: ", texts))) |>
+  reduce(cbind) |>
+  t()
+
+saveRDS(comment_vectors, "data/goemotions/comment_vectors.rds")
+```
+
+Zatim uspoređujemo dva modela, kao u prethodnom poglavlju. Prvi kao značajke koristi tf-idf 2000 najčešćih riječi, a drugi 768 dimenzija kontekstualnih ugrađivanja. Oba su lasso multinomne logističke regresije s parametrom `penalty` odabranim unakrsnom validacijom.
+
+```{r}
+#| cache: true
+comment_vectors <- readRDS("data/goemotions/comment_vectors.rds")
+
+embedding_data <- as_tibble(comment_vectors, .name_repair = \(x) paste0("dim_", seq_along(x))) |>
+  bind_cols(select(embedding_sample, id, text, label)) |>
+  mutate(label = factor(label))
+
+# Podjela podataka
+set.seed(1234)
+embedding_split <- initial_split(embedding_data, strata = label)
+embedding_train <- training(embedding_split)
+embedding_folds <- vfold_cv(embedding_train, v = 5, strata = label)
+
+lasso_spec <- multinom_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet")
+lasso_grid <- grid_regular(penalty(range = c(-4, -1)), levels = 10)
+
+# Model s tf-idf
+tfidf_recipe <- recipe(label ~ text, data = embedding_train) |>
+  step_tokenize(text) |>
+  step_stopwords(text) |>
+  step_tokenfilter(text, max_tokens = 2000) |>
+  step_tfidf(text)
+
+tfidf_results <- workflow() |>
+  add_recipe(tfidf_recipe, blueprint = default_recipe_blueprint(composition = "dgCMatrix")) |>
+  add_model(lasso_spec) |>
+  tune_grid(embedding_folds, grid = lasso_grid, metrics = metric_set(accuracy))
+
+# Model s kontekstualnim ugrađivanjima
+embedding_recipe <- recipe(label ~ ., data = select(embedding_train, label, starts_with("dim_")))
+
+embedding_results <- workflow(embedding_recipe, lasso_spec) |>
+  tune_grid(embedding_folds, grid = lasso_grid, metrics = metric_set(accuracy))
+
+bind_rows(
+  `tf-idf, 2000 riječi` = show_best(tfidf_results, metric = "accuracy", n = 1),
+  `ugrađivanja, 768 dimenzija` = show_best(embedding_results, metric = "accuracy", n = 1),
+  .id = "features"
+) |>
+  select(features, penalty, accuracy = mean, std_err)
+```
+
+Model s kontekstualnim ugrađivanjima točno razvrstava 59,3 % komentara, a model s tf-idf 49,3 %. Kako je uzorak gotovo uravnotežen, pogađanje bi bilo točno u oko 14 % slučajeva. Kontekstualna ugrađivanja su dakle znatno bolja, a razlika je mnogo veća od standardnih pogrešaka. Komentari su kratki, a emocija se često izražava riječima i izrazima koji su rijetki ili ovise o kontekstu pa ih tf-idf teško povezuje, a ugrađivanja mogu. Obje točnosti su ipak razmjerno niske, a što ne iznenađuje s obzirom na to koliko se i ljudi razilaze.
+
+## Jezični model kao koder
+
+### Kodna knjiga kao upute
+
+Törnberg predlaže devet koraka za kodiranje velikim jezičnim modelima. Među njima su izbor prikladnog modela, sustavan postupak kodiranja, kodna knjiga napisana kao upute modelu, validacija, pažljivo oblikovanje uputa, navođenje postavki modela te provjera koliko se odgovori mijenjaju. Kodnu knjigu treba pisati jasno i nedvosmisleno s izravnim uputama, a upute modelu i upute ljudskim koderima trebaju biti što sličnije.
+
+Upute modelu dijele se na dva dijela. **Sustavne upute** (engl. *system prompt*) opisuju zadatak i vrijede za cijeli razgovor, a **korisnička poruka** sadrži tekst koji treba kodirati. U sustavnim uputama definiramo svaku emociju prema opisima koje su dobili koderi skupa GoEmotions, sažetima za osnovne emocije.
+
+```{r}
+system_prompt <- "You are an expert annotator of emotions in social media comments.
+Read the Reddit comment and indicate which emotions the writer expresses.
+Mark every emotion that is clearly expressed. Mark neutral only if no emotion is expressed.
+
+Emotions:
+- anger: anger, annoyance, irritation or disapproval
+- disgust: revulsion or strong disapproval of something unpleasant or offensive
+- fear: fear, worry, anxiety or nervousness
+- joy: happiness, amusement, approval, excitement, gratitude, love, optimism, relief, pride, admiration, desire or caring
+- sadness: sadness, disappointment, embarrassment, grief or remorse
+- surprise: surprise, realization, confusion or curiosity
+- neutral: no emotion is expressed"
+```
+
+### Strukturirani odgovori
+
+Kako bi odgovori bili usporedivi s kodovima, modelu zadajemo oblik odgovora. Törnberg preporučuje da se odgovor traži u formatu JSON s unaprijed zadanim mogućnostima. Paket `ellmer` to omogućuje **strukturiranim odgovorima**. Funkcijom `type_object()` opisujemo objekt koji model mora vratiti s jednom logičkom vrijednošću (`type_boolean()`) za svaku emociju. Model tada ne može odgovoriti riječju *Upset*, nego samo oznakom za svaku od sedam kategorija. Kao i koderi skupa GoEmotions, može označiti više emocija.
+
+```{r}
+emotion_type <- type_object(
+  anger = type_boolean("Does the comment express anger?"),
+  disgust = type_boolean("Does the comment express disgust?"),
+  fear = type_boolean("Does the comment express fear?"),
+  joy = type_boolean("Does the comment express joy?"),
+  sadness = type_boolean("Does the comment express sadness?"),
+  surprise = type_boolean("Does the comment express surprise?"),
+  neutral = type_boolean("Is the comment neutral, without emotion?")
+)
+```
+
+Funkcija `code_comment()` kodira jedan komentar. Za svaki komentar stvara novi razgovor jer bi inače model vidio i sve prethodne komentare i svoje odgovore na njih, a što bi utjecalo na kodiranje. Metoda `$chat_structured()` šalje komentar i vraća odgovor kao popis logičkih vrijednosti. Ako model ne vrati ispravan odgovor, funkcija `possibly()` umjesto greške vraća prazan popis kako se kodiranje ne bi prekinulo.
+
+```{r}
+code_comment <- function(text, prompt = system_prompt, model = "qwen2.5:7b") {
+  chat <- chat_ollama(
+    model = model,
+    system_prompt = prompt,
+    params = params(temperature = 0, seed = 1234),
+    echo = "none"
+  )
+  chat$chat_structured(text, type = emotion_type)
+}
+safe_code_comment <- possibly(code_comment, otherwise = list())
+```
+
+### Kodiranje uzorka
+
+Kodiranje 490 komentara na računalu bez grafičke kartice traje oko sat vremena. Zato kodove nakon svakog komentara spremamo u datoteku. Ako se kodiranje prekine, ponovnim pokretanjem nastavlja se od komentara koji još nisu kodirani. Funkcija `code_sample()` to radi za bilo koji uzorak i bilo koje upute pa ćemo je koristiti još dvaput.
+
+```{r}
+code_sample <- function(data, file, prompt = system_prompt) {
+  codes <- if (file.exists(file)) readRDS(file) else tibble(id = character())
+  todo <- filter(data, !id %in% codes$id)
+  for (i in seq_len(nrow(todo))) {
+    answer <- safe_code_comment(todo$text[i], prompt = prompt)
+    codes <- bind_rows(codes, as_tibble(answer) |> mutate(id = todo$id[i]))
+    saveRDS(codes, file)
+  }
+  codes
+}
+```
+
+```{r}
+#| eval: false
+code_sample(llm_sample, "data/goemotions/llm_codes.rds")
+```
+
+```{r}
+llm_codes <- readRDS("data/goemotions/llm_codes.rds")
+
+# Broj kodiranih komentara i komentara bez ispravnog odgovora
+nrow(llm_codes)
+llm_codes |>
+  filter(if_any(any_of(emotions), is.na)) |>
+  nrow()
+
+# Broj emocija koje je model označio u svakom komentaru
+llm_codes |>
+  mutate(n_emotions = rowSums(pick(all_of(emotions)))) |>
+  count(n_emotions)
+```
+
+Model je dao ispravan odgovor za svih 490 komentara. Najčešće je označio jednu emociju (328 komentara), u 149 komentara dvije, a samo u jednom komentaru nijednu.
+
+## Validacija
+
+### Model i većina kodera
+
+Uspješnost jezičnih modela ovisi o skupu podataka i vrsti zadatka pa je validacija nužna u svakom istraživanju. Najprije uspoređujemo kodove modela s većinom kodera. Za svaku emociju računamo preciznost, odziv i mjeru F1, kao u poglavlju o ručnom kodiranju.
+
+```{r}
+# Kodovi modela u dugom obliku
+llm_long <- llm_codes |>
+  pivot_longer(all_of(emotions), names_to = "ekman", values_to = "llm") |>
+  filter(!is.na(llm))
+
+# Usporedba s većinom kodera
+llm_vs_majority <- majority |>
+  inner_join(llm_long, by = c("id", "ekman")) |>
+  summarise(
+    precision = mean(majority[llm]),
+    recall = mean(llm[majority]),
+    f1 = 2 * precision * recall / (precision + recall),
+    .by = ekman
+  )
+
+llm_vs_majority
+```
+
+Uspješnost modela jako se razlikuje između emocija. Najbolje prepoznaje strah (F1 0,78) i radost (0,70), a najlošije neutralno (0,32), iznenađenje (0,37) i ljutnju (0,39). Razlozi su različiti. Ljutnju je model označio u 185 komentara, a većina kodera samo u 70 pa ima dobar odziv, ali slabu preciznost. Ljutnju je često prepoznao i u komentarima s gađenjem i u neutralnim komentarima. Model dakle neodobravanje i kritiku čita kao ljutnju strože od kodera. Iznenađenje je označio samo u 33 komentara pa ga češće propušta. Neutralno je označio u 145 komentara, uključujući mnoge u kojima je većina kodera prepoznala iznenađenje ili tugu. Kad je izraz emocije blag, model i koderi povlače granicu između emocije i neutralnog na različitim mjestima.
+
+### Model kao jedan od kodera
+
+Usporedba s većinom ima jednu slabost. Većina kodera nije „istina”, nego također procjena, a i pojedini koderi s njom se ne slažu uvijek. Ljudske kodove ne treba smatrati neupitnom istinom. Poštenije je pitanje slaže li se model s pojedinim koderima jednako dobro kao što se koderi slažu međusobno. Za svaku emociju zato računamo Cohenovu kappu na svim parovima kodova istog komentara. Najprije za parove dvaju kodera, a zatim za parove modela i kodera.
+
+```{r}
+# Cohenova kappa iz svih parova dvaju kodova
+pooled_kappa <- function(x, y) {
+  p_o <- mean(x == y)
+  p_e <- mean(x) * mean(y) + (1 - mean(x)) * (1 - mean(y))
+  (p_o - p_e) / (1 - p_e)
+}
+
+# Parovi kodera za isti komentar i emociju
+human_pairs <- sample_ratings |>
+  inner_join(sample_ratings, by = c("id", "ekman"), relationship = "many-to-many") |>
+  filter(rater_id.x < rater_id.y)
+
+# Parovi modela i kodera
+llm_pairs <- sample_ratings |>
+  inner_join(llm_long, by = c("id", "ekman"))
+
+agreement <- human_pairs |>
+  summarise(human_human = pooled_kappa(value.x, value.y), .by = ekman) |>
+  left_join(
+    llm_pairs |> summarise(llm_human = pooled_kappa(llm, value == 1), .by = ekman),
+    by = "ekman"
+  )
+
+agreement
+
+agreement |>
+  pivot_longer(-ekman, names_to = "pair", values_to = "kappa") |>
+  mutate(pair = if_else(pair == "human_human", "Koder i koder", "Model i koder")) |>
+  ggplot(aes(x = kappa, y = fct_reorder(ekman, kappa), colour = pair)) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = c("grey50", "#8B475D")) +
+  labs(x = "Cohenova kappa", y = NULL, colour = NULL)
+```
+
+Za radost i strah model se s pojedinim koderima slaže čak malo bolje nego koderi međusobno, s kappom od 0,52 prema 0,48 za radost i 0,68 prema 0,63 za strah. Za ostale emocije slaže se lošije. Najveće su razlike za iznenađenje (0,24 prema 0,42) i neutralno (0,15 prema 0,25). Mali otvoreni model tako za neke emocije može zamijeniti jednog ljudskog kodera, a za druge ne može. To je u skladu sa zaključkom Ziemsa i suradnika da se modeli s ljudima slažu dovoljno da im pomažu u kodiranju, ali ne uvijek dovoljno da ih zamijene.
+
+### Osjetljivost na upute
+
+Odgovori jezičnih modela mogu ovisiti o naizgled malim promjenama uputa. Törnberg zato preporučuje da se provjeri koliko su odgovori stabilni kad se upute preoblikuju, primjerice Krippendorffovom alfom. Prvih 20 komentara iz svake kategorije kodiramo ponovno, s kraćim uputama bez definicija emocija.
+
+```{r}
+short_prompt <- "Read the Reddit comment and indicate which emotions the writer expresses: anger, disgust, fear, joy, sadness, surprise, or neutral if no emotion is expressed."
+
+prompt_sample <- llm_sample |>
+  slice_head(n = 20, by = label)
+```
+
+```{r}
+#| eval: false
+code_sample(prompt_sample, "data/goemotions/llm_codes_short.rds", prompt = short_prompt)
+```
+
+```{r}
+llm_codes_short <- readRDS("data/goemotions/llm_codes_short.rds")
+
+# Slaganje dviju inačica uputa za svaku emociju
+prompt_agreement <- llm_codes |>
+  pivot_longer(all_of(emotions), names_to = "ekman", values_to = "full") |>
+  inner_join(
+    llm_codes_short |> pivot_longer(all_of(emotions), names_to = "ekman", values_to = "short"),
+    by = c("id", "ekman")
+  ) |>
+  filter(!is.na(full), !is.na(short))
+
+prompt_agreement |>
+  summarise(
+    agreement = mean(full == short),
+    alpha = kripp.alpha(rbind(as.numeric(full), as.numeric(short)), method = "nominal")$value,
+    .by = ekman
+  )
+```
+
+Dvije inačice uputa daju isti odgovor za 79 % do 99 % komentara, ovisno o emociji. Alfa između dvije inačice je visoka za strah (0,92), tugu (0,78) i radost (0,75), ali niska za iznenađenje (0,44) i ljutnju (0,51). Upravo su to emocije za koje se model najmanje slaže s koderima. Odgovori su dakle najosjetljiviji na upute tamo gdje je i sam pojam najmanje jasan pa definicije u uputama ondje imaju najveći utjecaj.
+
+### Ponovljivost
+
+S temperaturom 0 i zadanom početnom vrijednošću model bi za isti komentar trebao uvijek dati isti odgovor. Provjeravamo to tako da prvih 50 komentara iz uzorka kodiramo još jednom, s istim uputama.
+
+```{r}
+#| eval: false
+code_sample(slice_head(llm_sample, n = 50), "data/goemotions/llm_codes_repeat.rds")
+```
+
+```{r}
+llm_codes_repeat <- readRDS("data/goemotions/llm_codes_repeat.rds")
+
+# Udio komentara s potpuno istim odgovorom
+llm_codes |>
+  inner_join(llm_codes_repeat, by = "id", suffix = c("_1", "_2")) |>
+  summarise(identical = mean(
+    anger_1 == anger_2 & disgust_1 == disgust_2 & fear_1 == fear_2 &
+      joy_1 == joy_2 & sadness_1 == sadness_2 & surprise_1 == surprise_2 &
+      neutral_1 == neutral_2,
+    na.rm = TRUE
+  ))
+```
+
+Model je za svih 50 komentara dao potpuno isti odgovor kao pri prvom kodiranju. S lokalnim modelom, temperaturom 0 i zadanom početnom vrijednošću kodiranje je dakle ponovljivo.
+
+## Ograničenja
+
+Veliki jezični modeli su moćan alat za analizu teksta, ali ovo je poglavlje pokazalo i njihova ograničenja.
+
+Prvo, rezultati ovise o modelu, uputama i zadatku. Isti model može dobro kodirati jednu emociju, a loše drugu, a promjena uputa može promijeniti dio odgovora. Zato se rezultati jednog istraživanja ne mogu prenijeti na drugo bez nove validacije, a validacija na ljudskim kodovima nužna je u svakom istraživanju.
+
+Drugo, jezični modeli su netransparentni. Ne znamo točno na kojim su tekstovima učeni ni zašto daju određeni odgovor. Ako su podaci koje kodiramo bili u njihovim podacima za učenje, rezultati validacije mogu biti previše optimistični. Skup GoEmotions javno je dostupan od 2020. pa je moguće da su ga neki modeli vidjeli.
+
+Treće, ponovljivost nije zajamčena. Lokalni modeli s temperaturom 0 daju vrlo stabilne odgovore, ali komercijalni modeli se mijenjaju i povlače pa isti kod za godinu dana može dati drukčije rezultate ili uopće neće raditi. Zato u radu treba navesti točan model i inačicu, upute i postavke.
+
+Četvrto, jezični modeli nasljeđuju pristranosti iz tekstova na kojima su učeni, kao i ugrađivanja iz prethodnog poglavlja, a mogu i izmišljati. Kod kodiranja s unaprijed zadanim kategorijama izmišljanje je manji problem nego kod slobodnih odgovora, ali pristranosti mogu sustavno utjecati na kodove, primjerice ako model emocije u tekstovima nekih skupina tumači drukčije.
+
+Na kraju, jezični model nije zamjena za ljudsko razumijevanje, nego pomoć u njemu. Ziems i suradnici zaključuju da modeli mogu biti korisni članovi timova za kodiranje, ali da im je uspješnost često preniska da bi potpuno zamijenili ljude. Kad je pojam koji mjerimo subjektivan, poput emocija, i ljudi se međusobno razilaze. Tada ni slaganje modela s ljudima ne može biti potpuno, a razlike između ljudi i modela mogu reći nešto i o samom pojmu.

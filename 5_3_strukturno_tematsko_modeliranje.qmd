@@ -1,0 +1,535 @@
+---
+title: "Strukturno tematsko modeliranje"
+description: "Tekstove ne pišu apstraktni autori, nego ljudi koji pripadaju strankama, imaju spol, dob i položaj te pišu u određenom vremenu. Strukturni tematski model uključuje takve podatke o tekstovima u samu procjenu tema. Tako možemo istražiti govore li različite skupine o različitim temama, ali i govore li o istoj temi različitim riječima."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(textstem)
+library(quanteda)
+library(stm)
+```
+
+U prethodnom smo poglavlju vidjeli da tematski model iz samih riječi može otkriti o čemu govore tekstovi. Podatke o tekstovima, poput datuma objave, koristili smo tek nakon procjene modela kako bismo opisali rezultate. U društvenim znanostima, međutim, često nas najviše zanima upravo veza između tema i obilježja onih koji tekstove pišu. Govore li žene i muškarci u parlamentu o različitim temama? Govore li vladajući i oporba o istoj temi istim riječima? Kako se zastupljenost tema mijenja kroz vrijeme?
+
+**Strukturni tematski model** (engl. *structural topic model*, **STM**) proširuje latentnu Dirichletovu alokaciju tako da podatke o dokumentima koje nazivamo **kovarijatama** (engl. *covariates*) uključuje u samu procjenu tema. Kovarijate mogu u modelu imati dvije uloge:
+
+1. **Kovarijate prevalencije** (engl. *prevalence covariates*) utječu na to koliko se o kojoj temi govori. Primjerice, model može procijeniti da laburisti više od konzervativaca govore o socijalnoj pomoći, a žene više od muškaraca o obitelji.
+
+2. **Kovarijate sadržaja** (engl. *content covariates*) utječu na to kojim se riječima o temi govori. Ista tema tada u različitim skupinama ima različite riječi. Primjerice, jedna stranka o javnoj potrošnji može govoriti riječima *investment* i *taxpayer*, a druga riječima *cuts* i *austerity*.
+
+STM se od LDA razlikuje i po tome što dopušta da teme budu međusobno povezane. LDA pretpostavlja da je zastupljenost jedne teme u dokumentu neovisna o zastupljenosti drugih, a STM procjenjuje koje se teme češće pojavljuju zajedno. Za procjenu modela i njegovu analizu koristimo paket `stm`.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: govore zastupnika u britanskom parlamentu"}
+Kao primjer koristimo govore zastupnika u britanskom Donjem domu od 2015. do sredine 2022. godine. To je razdoblje u kojem su se u Ujedinjenom Kraljevstvu održala tri izbora, referendum o izlasku iz Europske unije i dugotrajni pregovori o Brexitu, pandemija bolesti COVID-19 i početak rata u Ukrajini. Za svaki govor znamo tko ga je održao, iz koje je stranke govornik, kojeg je spola i kada je govor održan.
+
+Govore preuzimamo iz zbirke [ParlaMint 5.0](https://clarin.si/repository/xmlui/handle/11356/2004) koja sadrži zapisnike rasprava u 29 europskih parlamenata s podacima o govornicima. Zbirka je objavljena u repozitoriju CLARIN.SI pod licencom CC BY 4.0 koja dopušta upotrebu uz navođenje izvora. Britanski dio zbirke nalazi se u datoteci `ParlaMint-GB.tgz` od oko 520 MB. Preuzimamo je i raspakiravamo u mapu `data`. Budući da je datoteka velika, funkcijom `options()` produljujemo vrijeme koje R čeka na preuzimanje.
+
+```{r}
+#| eval: false
+# Duže vrijeme čekanja jer je datoteka velika
+options(timeout = 3600)
+
+download.file(
+  "https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2004/ParlaMint-GB.tgz",
+  "data/ParlaMint-GB.tgz",
+  mode = "wb"
+)
+
+# Raspakiravanje u mapu data
+untar("data/ParlaMint-GB.tgz", exdir = "data")
+```
+
+Datoteke su prevelike da bi se objavile zajedno s kodom na GitHubu pa ih držimo samo na vlastitom računalu.
+
+Raspakirana zbirka sadrži zapise u formatu TEI XML i u obliku običnog teksta. Mi koristimo obični tekst. Za svaki sastanak Donjeg ili Gornjeg doma postoje dvije datoteke. U tekstnoj datoteci svaki je govor jedan redak s oznakom govora i tekstom odvojenima tabulatorom. U metapodatkovnoj datoteci (`-meta.tsv`) nalaze se podaci o svakom govoru, među ostalim datum, stranka, ime i spol govornika te područje politike kojem govor pripada. Datoteke smo povezali prema oznaci govora.
+
+Zadržali smo samo govore u Donjem domu čije su članove izabrali birači i to samo govore zastupnika dviju najvećih stranaka, Konzervativne (*Conservative*, `CON`) i Laburističke (*Labour*, `LAB`). Izostavili smo izjave predsjedavajućeg koje su uglavnom proceduralne i govore kraće od 100 riječi, poput kratkih pitanja i upadica, jer premalo govore o temi. Tako je ostalo 136.256 govora. Procjena modela na svim govorima trajala bi vrlo dugo pa smo nasumično izabrali po 2500 govora iz svake godine.
+
+```{r}
+# Metapodatkovne datoteke sastanaka Donjeg doma
+commons_meta_files <- list.files(
+  "data/ParlaMint-GB.txt",
+  pattern = "commons-meta\\.tsv$",
+  recursive = TRUE,
+  full.names = TRUE
+)
+
+# Učitavanje govora i metapodataka za svaki sastanak
+parlamint <- map(commons_meta_files, \(meta_file) {
+  meta <- read_tsv(
+    meta_file,
+    quote = "",
+    col_types = cols(.default = "c"),
+    show_col_types = FALSE
+  )
+  lines <- read_lines(str_replace(meta_file, "-meta\\.tsv$", ".txt"))
+  text <- tibble(
+    ID = str_extract(lines, "^[^\t]+"),
+    text = str_remove(lines, "^[^\t]+\t")
+  )
+  inner_join(meta, text, by = "ID")
+}) |>
+  list_rbind()
+
+# Govori konzervativnih i laburističkih zastupnika s barem 100 riječi
+parlamint_speeches <- parlamint |>
+  filter(
+    Speaker_role == "Regular",
+    Speaker_MP == "MP",
+    Speaker_party %in% c("CON", "LAB")
+  ) |>
+  mutate(words = str_count(text, "\\S+")) |>
+  filter(words >= 100)
+
+# Uzorak od 2500 govora po godini
+set.seed(2025)
+speeches <- parlamint_speeches |>
+  group_by(year = str_sub(Date, 1, 4)) |>
+  slice_sample(n = 2500) |>
+  ungroup() |>
+  transmute(
+    id = ID,
+    date = as.Date(Date),
+    year = year(date),
+    # Vrijeme u godinama, s decimalama
+    time = decimal_date(date),
+    party = factor(Speaker_party, levels = c("CON", "LAB")),
+    gender = factor(Speaker_gender, levels = c("M", "F")),
+    speaker = Speaker_ID,
+    cap_topic = Topic,
+    words,
+    # Ujednačavanje apostrofa, navodnika i crtica
+    text = text |>
+      str_replace_all("[‘’]", "'") |>
+      str_replace_all("[“”]", '"') |>
+      str_replace_all("[–—]", " - ")
+  )
+
+# Pregled govora
+speeches
+
+# Broj govora po godini i stranci
+speeches |>
+  count(year, party) |>
+  pivot_wider(names_from = party, values_from = n)
+
+# Broj govora po stranci i spolu
+speeches |>
+  count(party, gender)
+```
+
+Uzorak ima 20.000 govora, po 2500 iz svake godine od 2015. do 2022. Godina 2022. završava u srpnju pa su njezini govori sažeti u kraće razdoblje. Konzervativci su cijelo razdoblje bili na vlasti i imali više zastupnika pa drže dvije trećine govora. Zastupnice drže 30 % govora, i to 24 % konzervativnih i 42 % laburističkih govora. Stranka i spol, dakle, nisu neovisni pa ih treba uključiti u isti model kako bi se njihovi učinci mogli razdvojiti. Stupac `time` sadrži datum govora izražen u godinama s decimalama, primjerice 2019,5 za sredinu 2019. godine, jer model vrijeme mora dobiti kao broj.
+
+Govore tokeniziramo, uklanjamo zaustavne riječi i brojeve te lematiziramo riječi. Parlamentarni govor ima, kao i znanstveni sažeci, vlastiti ustaljeni rječnik. Zastupnici se jedni drugima obraćaju s *hon. Friend* ili *hon. Gentleman*, a govore počinju i završavaju ustaljenim izrazima. Zato provjeravamo koje se riječi pojavljuju u najviše govora.
+
+```{r}
+# Tokenizacija, uklanjanje zaustavnih riječi i brojeva te lematizacija
+speech_words <- speeches |>
+  select(id, text) |>
+  unnest_tokens(word, text) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]")) |>
+  mutate(lemma = lemmatize_words(word))
+
+# Broj govora u kojima se pojavljuje svaka lema
+speech_words |>
+  distinct(id, lemma) |>
+  count(lemma, sort = TRUE) |>
+  print(n = 30)
+```
+
+Najčešća je lema *hon*, skraćenica od *honourable*, koja se pojavljuje u 13.758 od 20.000 govora. Među najčešćima su i *friend*, *house*, *debate*, *question* i *agree*, kojima se zastupnici obraćaju jedni drugima i upućuju na raspravu te glagoli poput *ensure*, *continue* i *hope*. Takve riječi govore o tome kako se u parlamentu govori, a ne o čemu se govori pa ih dodajemo na popis zaustavnih riječi. Riječi *government*, *minister* i *secretary* zadržavamo jer govornici njima upućuju na vladu, a to je i samo po sebi politički sadržaj. Zadržavamo samo leme koje se pojavljuju u barem 50 govora.
+
+```{r}
+# Parlamentarne zaustavne riječi
+parliament_words <- c("hon", "honourable", "friend", "gentleman", "lady", "member", "speaker", "house", "debate", "question", "agree", "raise", "speak", "hear", "talk", "matter", "time", "day", "week", "ensure", "include", "continue", "hope", "bring", "forward", "set", "colleague", "order")
+
+# Uklanjanje parlamentarnih zaustavnih riječi
+speech_words <- speech_words |>
+  filter(!lemma %in% parliament_words)
+
+# Leme koje se pojavljuju u barem 50 govora
+speech_common_lemmas <- speech_words |>
+  distinct(id, lemma) |>
+  count(lemma) |>
+  filter(n >= 50)
+```
+
+Funkcija `stm()` kao ulaz prima matricu dokumenata i pojmova u formatu paketa `quanteda` koju stvaramo funkcijom `cast_dfm()`. Uz nju je potreban i podatkovni okvir s kovarijatama u kojem svaki redak odgovara jednom dokumentu istim redoslijedom kao u matrici. To je važno jer funkcija `stm()` retke matrice i podatkovnog okvira povezuje samo prema redoslijedu, a ne prema oznakama. Zato podatkovni okvir s kovarijatama stvaramo iz oznaka dokumenata u matrici koje dobivamo funkcijom `docnames()`.
+
+```{r}
+# Matrica dokumenata i pojmova
+speech_dfm <- speech_words |>
+  semi_join(speech_common_lemmas, by = "lemma") |>
+  count(id, lemma) |>
+  cast_dfm(document = id, term = lemma, value = n)
+
+# Kovarijate istim redoslijedom kao dokumenti u matrici
+speech_meta <- tibble(id = docnames(speech_dfm)) |>
+  left_join(speeches |> select(-text), by = "id")
+
+# Pregled
+speech_dfm
+```
+
+Matrica ima 20.000 dokumenata i 3897 pojmova, a 98,2 % njezinih ćelija jednako je nuli. Govori su mnogo dulji od novinskih sažetaka iz prethodnog poglavlja pa je matrica manje rijetka.
+:::
+
+## Izbor broja tema
+
+Paket `stm` sadrži funkciju `searchK()` koja procjenjuje modele s različitim brojem tema i za svaki računa nekoliko pokazatelja kvalitete. Za razliku od funkcije `stm()`, ona traži dokumente u posebnom formatu paketa `stm` u koji matricu pretvaramo funkcijom `convert()` iz paketa `quanteda`. Najvažnija su četiri pokazatelja:
+
+- **Vjerojatnost izdvojenih dokumenata** (engl. *held-out likelihood*) - slično kao perpleksnost u prethodnom poglavlju, pokazuje koliko dobro model predviđa riječi koje nije vidio, pri čemu je veća vrijednost bolja.
+
+- **Reziduali** (engl. *residuals*) - pokazuju koliko varijabilnosti u podacima model ne objašnjava, pri čemu je manja vrijednost bolja.
+
+- **Semantička koherentnost** (engl. *semantic coherence*) - pokazuje koliko se često najvjerojatnije riječi teme pojavljuju zajedno u istim dokumentima, pri čemu veća vrijednost znači da riječi teme zajedno čine smislenu cjelinu.
+
+- **Isključivost** (engl. *exclusivity*) - pokazuje koliko su najvjerojatnije riječi teme svojstvene samo toj temi, pri čemu veća vrijednost znači da se teme jasnije razlikuju.
+
+Semantička koherentnost i isključivost obično su suprotstavljene. S manje tema svaka tema obuhvaća više riječi koje se često pojavljuju zajedno pa je koherentnost veća, ali su teme općenitije i manje isključive. S više tema vrijedi obrnuto. Zato se traži broj tema pri kojem su oba pokazatelja razmjerno visoka. Funkciji `searchK()` zadajemo isti oblik modela kakav ćemo procijeniti s brojem tema od 10 do 30. Procjena pet modela na svih 20.000 govora trajala bi dugo i zahtijevala mnogo radne memorije. Zato pokazatelje računamo na nasumičnom uzorku od 5000 govora. Funkcijom `dfm_trim()` iz matrice uzorka uklanjamo leme koje se u uzorku ne pojavljuju, a kovarijate uzorka izdvajamo istim rednim brojevima dokumenata. Procjena i dalje traje desetak minuta pa i ovom bloku dodajemo opciju `#| cache: true`.
+
+```{r}
+#| cache: true
+# Nasumični uzorak od 5000 govora
+set.seed(2025)
+k_docs <- sample(ndoc(speech_dfm), 5000)
+k_dfm <- dfm_trim(speech_dfm[k_docs, ], min_termfreq = 1)
+
+# Matrica uzorka u formatu paketa stm
+k_input <- convert(k_dfm, to = "stm")
+
+# Modeli s različitim brojem tema
+speech_k <- searchK(
+  k_input$documents,
+  k_input$vocab,
+  K = c(10, 15, 20, 25, 30),
+  prevalence = ~ party * s(time) + gender,
+  data = speech_meta[k_docs, ],
+  init.type = "Spectral",
+  seed = 2025,
+  verbose = FALSE
+)
+
+# Pokazatelji kvalitete
+speech_k$results |>
+  select(K, heldout, residual, semcoh, exclus)
+
+# Grafički prikaz pokazatelja
+speech_k$results |>
+  select(K, heldout, residual, semcoh, exclus) |>
+  mutate(across(everything(), as.numeric)) |>
+  pivot_longer(-K, names_to = "measure", values_to = "value") |>
+  mutate(measure = recode(
+    measure,
+    heldout = "Vjerojatnost izdvojenih dokumenata",
+    residual = "Reziduali",
+    semcoh = "Semantička koherentnost",
+    exclus = "Isključivost"
+  )) |>
+  ggplot(aes(x = K, y = value)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~measure, scales = "free_y") +
+  labs(x = "Broj tema", y = NULL)
+```
+
+Pokazatelji se s brojem tema mijenjaju u istom smjeru, bez jasnog vrha. Vjerojatnost izdvojenih dokumenata i isključivost s brojem tema stalno rastu, a reziduali stalno padaju pa prema njima više tema uvijek znači bolji model. Semantička koherentnost, naprotiv, s brojem tema pada, isprva sporo, s -74 za deset tema na -81 za dvadeset, a zatim brže, na -88 za 25 i -90 za 30 tema. Takav je rezultat čest. Pokazatelji rijetko daju jedan točan odgovor, nego pokazuju gdje se nalaze kompromisi. Odabiremo 20 tema, jer se do tog broja koherentnost smanjuje razmjerno malo, a nakon njega naglo, dok ostali pokazatelji s dodatnim temama napreduju sve sporije.
+
+## Procjena modela
+
+Model procjenjujemo funkcijom `stm()`. Argumentom `K` zadajemo broj tema, a argumentom `prevalence` formulu koja opisuje o čemu ovisi zastupljenost tema. Formula `~ party * s(time) + gender` znači da zastupljenost tema ovisi o stranci, vremenu i spolu. Funkcija `s()` dopušta da se zastupljenost teme kroz vrijeme mijenja po glatkoj krivulji, a ne samo po pravcu. Znak `*` između stranke i vremena označava **interakciju**, odnosno dopušta da se zastupljenost teme kroz vrijeme mijenja različito u dvjema strankama. Argument `init.type = "Spectral"` određuje način odabira početnih vrijednosti koji uvijek daje isti rezultat. Procjena traje nekoliko minuta.
+
+```{r}
+#| cache: true
+# Strukturni tematski model s 20 tema
+speech_stm <- stm(
+  speech_dfm,
+  K = 20,
+  prevalence = ~ party * s(time) + gender,
+  data = speech_meta,
+  init.type = "Spectral",
+  seed = 2025,
+  verbose = FALSE
+)
+```
+
+### Tumačenje tema
+
+Funkcija `labelTopics()` za svaku temu ispisuje četiri vrste riječi. Riječi `Highest Prob` su najvjerojatnije riječi teme, `FREX` riječi koje kombiniraju vjerojatnost s isključivošću, `Lift` riječi koje su gotovo isključivo vezane uz temu pa su često rijetke, a `Score` riječi prema još jednoj mjeri isključivosti. Za tumačenje su obično najkorisnije riječi FREX.
+
+```{r}
+# Najvjerojatnije i najisključivije riječi u svakoj temi
+labelTopics(speech_stm, n = 7)
+```
+
+Većina tema lako se prepoznaje već po riječima FREX. Teme 1, 13, 14 i 20 govore o obrazovanju, policiji i pravosuđu, zdravstvu i obrani, tema 9 o Europskoj uniji i Brexitu (*eu*, *ireland*, *referendum*, a među riječima Lift *backstop*, *stormont* i *frictionless*), a tema 15 o vanjskoj politici (*syria*, *ukraine*, *russia*). Tema 12 govori o stanovanju i sigurnosti zgrada, a riječi Lift *grenfell* i *clad* upućuju na požar nebodera Grenfell Tower 2017. godine i obloge zgrada koje su ga omogućile. Tema 11 na prvi pogled opisuje izjave vlade (*minister*, *secretary*, *statement*), ali riječi Lift *quarantine*, *lockdown* i *trace* pokazuju da su to najčešće bile izjave o pandemiji. Riječ *wale* nastala je od imena Walesa (*Wales*) koje je lematizator protumačio kao množinu riječi *whale*. Teme 6 i 19 najteže je protumačiti iz riječi.
+
+Kao i u prethodnom poglavlju, temu je najbolje provjeriti čitanjem tekstova u kojima najviše prevladava. Paket `stm` za to ima funkciju `findThoughts()` kojoj zadajemo model, tekstove istim redoslijedom kao dokumente u modelu, teme i broj tekstova. Kako bi ispis bio pregledan, funkcijom `str_trunc()` skraćujemo tekstove na prvih 250 znakova. Pogledajmo dvije teme koje je najteže protumačiti iz riječi.
+
+```{r}
+# Tekstovi govora istim redoslijedom kao u modelu
+speech_texts <- speeches$text[match(speech_meta$id, speeches$id)]
+
+# Tri najtipičnija govora za teme 6 i 19
+findThoughts(speech_stm, texts = str_trunc(speech_texts, 250), topics = c(6, 19), n = 3)
+```
+
+Najtipičniji govori teme 6 nisu vezani uz jedno područje politike. U njima zastupnici iznose osobna iskustva i iskustva svojih birača, primjerice čitaju pismo birača koji je pokušavao obnoviti putovnicu, i govore svakodnevnim, emocionalnim jezikom (*people*, *happen*, *wrong*, *feel*). Tema 19 opisuje parlamentarnu kurtoaziju, zahvale i čestitke drugim zastupnicima na raspravi ili prvom govoru (engl. *maiden speech*). Obje teme, dakle, ne opisuju područje politike, nego način govora, kao što smo u prethodnom poglavlju vidjeli kod teme sastavljene od poziva na pretplatu.
+
+Na temelju riječi i najtipičnijih govora svakoj temi dajemo kratak naziv. Nazive spremamo u vektor kako bismo ih mogli koristiti na grafovima.
+
+```{r}
+# Nazivi tema
+topic_labels <- c("1 Obrazovanje", "2 Rad i socijalna davanja", "3 Pravo i ljudska prava", "4 Promet", "5 Zakonodavni postupak", "6 Osobna iskustva", "7 Javna potrošnja", "8 Žene i ravnopravnost", "9 EU i Brexit", "10 Okoliš i prostor", "11 Pandemija i izjave vlade", "12 Stanovanje i sigurnost zgrada", "13 Policija i pravosuđe", "14 Zdravstvo", "15 Vanjska politika", "16 Gospodarstvo i porezi", "17 Lokalna uprava", "18 Industrija i energija", "19 Parlamentarne pohvale", "20 Obrana")
+```
+
+Koliko je koja tema zastupljena u cijeloj zbirci prikazujemo funkcijom `plot()` s argumentom `type = "summary"`. Graf za svaku temu prikazuje njezin prosječni udio u svim govorima.
+
+```{r}
+#| fig-height: 7
+# Prosječna zastupljenost tema
+plot(
+  speech_stm,
+  type = "summary",
+  custom.labels = topic_labels,
+  topic.names = "",
+  main = "",
+  xlab = "Prosječni udio teme"
+)
+```
+
+Najzastupljenije su upravo teme koje ne opisuju područje politike. Teme o osobnim iskustvima (9 %) i parlamentarnim pohvalama (8,4 %) zajedno čine šestinu svih govora. Od tema koje opisuju područje politike najzastupljenije su tema o pandemiji i izjavama vlade (8,2 %) i tema o EU-u i Brexitu (8,1 %), a najmanje teme o okolišu i prostoru (2,7 %) i obrani (2,3 %).
+
+Model nismo procijenili na temelju podataka o području politike iz metapodataka zbirke pa ih možemo koristiti kao vanjsku provjeru kao što smo u prethodnom poglavlju koristili rubrike. Udjeli tema u svakom dokumentu nalaze se u elementu `theta` u matrici s jednim retkom za svaki dokument i jednim stupcem za svaku temu. Za svaki govor funkcijom `which.max()` izdvajamo temu s najvećim udjelom, a zatim za svaku temu tražimo područje politike kojem najčešće pripadaju govori u kojima ona prevladava.
+
+```{r}
+# Područje politike u kojem najčešće prevladava svaka tema
+tibble(
+  topic = apply(speech_stm$theta, 1, which.max),
+  cap_topic = speech_meta$cap_topic
+) |>
+  count(topic, cap_topic) |>
+  group_by(topic) |>
+  mutate(share = n / sum(n)) |>
+  slice_max(n, n = 1) |>
+  ungroup() |>
+  print(n = 20)
+```
+
+Teme o konkretnim područjima politike dobro odgovaraju podacima o području politike. Od govora u kojima prevladava tema o zdravstvu, 88 % pripada području zdravstva, a od govora u kojima prevladava tema o policiji i pravosuđu 83 % pripada području prava i kriminala. Isto vrijedi za obranu (79 %), obrazovanje (77 %) i promet (69 %). Teme koje opisuju način govora, poput teme 6 i teme 19, ne odgovaraju nijednom području pa je kod njih najčešće područje zastupljeno s manje od 20 %. Tema 11 najčešće pripada području zdravstva, a što potvrđuje da je riječ o izjavama o pandemiji.
+
+## Kovarijate prevalencije
+
+Učinak kovarijata na zastupljenost tema procjenjujemo funkcijom `estimateEffect()`. Ona za svaku temu procjenjuje regresijski model u kojem je zavisna varijabla udio teme u dokumentu, a nezavisne varijable kovarijate. Pritom uzima u obzir i nesigurnost u procjeni samih udjela tema. Funkciji zadajemo formulu u kojoj su s lijeve strane teme, a s desne kovarijate, zatim model i podatkovni okvir s kovarijatama. Za usporedbu stranaka i spolova procjenjujemo model bez interakcije jer nas zanima prosječna razlika u cijelom razdoblju.
+
+```{r}
+# Učinak stranke, spola i vremena na zastupljenost svih tema
+speech_effect <- estimateEffect(
+  1:20 ~ party + gender + s(time),
+  speech_stm,
+  metadata = speech_meta
+)
+```
+
+### Razlike između stranaka i spolova
+
+Razliku u zastupljenosti tema između dviju skupina prikazujemo funkcijom `plot()` s argumentom `method = "difference"`. Argumentom `covariate` zadajemo kovarijatu, a argumentima `cov.value1` i `cov.value2` skupine koje uspoređujemo. Graf za svaku temu prikazuje procijenjenu razliku u udjelu teme s intervalom pouzdanosti od 95 %. Argumentom `xlim` proširujemo os x kako bi nazivi tema stali na graf.
+
+```{r}
+#| fig-height: 7
+# Razlika u zastupljenosti tema između laburista i konzervativaca
+plot(
+  speech_effect,
+  covariate = "party",
+  method = "difference",
+  cov.value1 = "LAB",
+  cov.value2 = "CON",
+  topics = 1:20,
+  labeltype = "custom",
+  custom.labels = topic_labels,
+  main = "laburisti - konzervativci",
+  xlab = "Razlika u udjelu teme",
+  xlim = c(-0.05, 0.04)
+)
+```
+
+Točke desno od isprekidane crte označavaju teme o kojima više govore laburisti, a točke lijevo teme o kojima više govore konzervativci. Laburisti mnogo više od konzervativaca govore o javnoj potrošnji (udio teme veći je za 2,6 postotnih bodova), radu i socijalnim davanjima (2,5 boda) te pandemiji i izjavama vlade (2,4 boda). To su upravo teme kojima oporba kritizira vladu, zahtijeva objašnjenja i upozorava na posljedice štednje. Konzervativci više govore o EU-u i Brexitu, policiji i pravosuđu, zakonodavnom postupku i prometu. Razlike su izražene u postotnim bodovima jer se odnose na udio teme u govoru. Razlika od 2,6 boda kod teme koja u prosjeku čini 5,5 % govora velika je razlika.
+
+```{r}
+#| fig-height: 7
+# Razlika u zastupljenosti tema između zastupnica i zastupnika
+plot(
+  speech_effect,
+  covariate = "gender",
+  method = "difference",
+  cov.value1 = "F",
+  cov.value2 = "M",
+  topics = 1:20,
+  labeltype = "custom",
+  custom.labels = topic_labels,
+  main = "zastupnice - zastupnici",
+  xlab = "Razlika u udjelu teme",
+  xlim = c(-0.05, 0.045)
+)
+```
+
+Razlike između zastupnica i zastupnika još su izraženije. Zastupnice mnogo više govore o temi žena i ravnopravnosti (udio veći za 3,2 postotna boda), a zatim o zdravstvu, policiji i pravosuđu, obrazovanju te radu i socijalnim davanjima. Zastupnici više govore o EU-u i Brexitu (2,1 bod), obrani, gospodarstvu i porezima, pravu te vanjskoj politici. Budući da su stranka i vrijeme u istom modelu te razlike nisu posljedica toga što je među laburistima više žena. Raspodjela odgovara rodnoj podjeli političkih područja u kojoj se žene češće bave socijalnim politikama, a muškarci gospodarstvom, vanjskom politikom i obranom.
+
+### Teme kroz vrijeme
+
+Učinak neprekidne kovarijate prikazujemo argumentom `method = "continuous"`. Graf tada prikazuje procijenjeni udio teme za svaku vrijednost kovarijate uz interval pouzdanosti. Prikazujemo četiri teme koje su obilježile razdoblje.
+
+```{r}
+#| fig-height: 7
+# Udio odabranih tema kroz vrijeme
+plot(
+  speech_effect,
+  covariate = "time",
+  method = "continuous",
+  topics = c(9, 11, 14, 15),
+  labeltype = "custom",
+  custom.labels = topic_labels[c(9, 11, 14, 15)],
+  xlab = "Godina",
+  ylab = "Procijenjeni udio teme",
+  printlegend = TRUE
+)
+```
+
+Grafovi pokazuju kako su veliki događaji oblikovali parlamentarne rasprave. Tema o EU-u i Brexitu početkom 2015. čini oko 4 % govora, raste nakon referenduma 2016. i doseže vrh početkom 2019., u vrijeme glasanja o sporazumu o izlasku, kad čini 16 % govora. Nakon izlaska iz EU-a početkom 2020. naglo pada. Tema o pandemiji i izjavama vlade najzastupljenija je krajem 2020., a tema o zdravstvu u proljeće 2021. Tema o vanjskoj politici dugo se ne mijenja, a zatim naglo raste početkom 2022., nakon ruske invazije na Ukrajinu kad doseže 10 %. Nagli pad te krivulje na samom kraju razdoblja treba tumačiti oprezno jer se glatka krivulja na rubu razdoblja, gdje je malo podataka, često ponaša nepouzdano.
+
+### Interakcija stranke i vremena
+
+Ponekad nas zanima i mijenja li se razlika između skupina kroz vrijeme. Za to koristimo formulu s interakcijom kakva je i u samom modelu. Argumentom `moderator` zadajemo kovarijatu prema kojoj crtamo zasebne krivulje, a argumentom `moderator.value` njezinu vrijednost. Krivulje za dvije stranke crtamo jednu preko druge, a pri čemu argumentom `add = TRUE` drugu krivulju dodajemo na postojeći graf. Raspon osi y zadajemo argumentom `ylim` već na prvom grafu kako bi na njemu bilo mjesta i za drugu krivulju.
+
+```{r}
+# Učinak vremena s interakcijom stranke i vremena
+speech_effect_int <- estimateEffect(
+  c(7, 9) ~ party * s(time) + gender,
+  speech_stm,
+  metadata = speech_meta
+)
+
+# Udio teme o javnoj potrošnji kroz vrijeme u dvjema strankama
+plot(
+  speech_effect_int,
+  covariate = "time",
+  method = "continuous",
+  topics = 7,
+  moderator = "party",
+  moderator.value = "CON",
+  linecol = "#1F77B4",
+  printlegend = FALSE,
+  ylim = c(0.02, 0.12),
+  xlab = "Godina",
+  ylab = "Procijenjeni udio teme",
+  main = topic_labels[7]
+)
+plot(
+  speech_effect_int,
+  covariate = "time",
+  method = "continuous",
+  topics = 7,
+  moderator = "party",
+  moderator.value = "LAB",
+  linecol = "#D62728",
+  printlegend = FALSE,
+  add = TRUE
+)
+legend("topright", legend = c("Konzervativci", "Laburisti"), col = c("#1F77B4", "#D62728"), lwd = 2)
+```
+
+Laburisti kroz cijelo razdoblje više od konzervativaca govore o javnoj potrošnji, ali se razlika mijenja. Najmanja je 2020. godine, kad su obje stranke podržavale veliku javnu potrošnju za borbu protiv pandemije, a zatim se ponovno povećava. Krivulja laburista na samom kraju razdoblja naglo raste, ali je interval pouzdanosti ondje vrlo širok, pa tu procjenu, kao i kod vanjske politike, treba tumačiti oprezno. Takvo se pitanje ne može postaviti samo s glavnim učincima stranke i vremena jer bi model tada pretpostavljao da je razlika između stranaka u svakom trenutku jednaka.
+
+## Kovarijate sadržaja
+
+Dosad smo pretpostavljali da se o svakoj temi u svim govorima govori istim riječima. Argumentom `content` modelu dopuštamo da riječi teme ovise o kovarijati. Zadajemo stranku pa model za svaku temu procjenjuje zajedničke riječi i odstupanja od njih u svakoj stranci. Kovarijata sadržaja mora biti kategorijska. Model s kovarijatom sadržaja procjenjuje se dulje, petnaestak minuta.
+
+```{r}
+#| cache: true
+# Strukturni tematski model sa strankom kao kovarijatom sadržaja
+speech_stm_content <- stm(
+  speech_dfm,
+  K = 20,
+  prevalence = ~ party * s(time) + gender,
+  content = ~ party,
+  data = speech_meta,
+  init.type = "Spectral",
+  seed = 2025,
+  verbose = FALSE
+)
+```
+
+Teme ovog modela nisu nužno iste kao teme prethodnog, iako su procijenjene na istim govorima pa ih treba ponovno pregledati. Funkcija `sageLabels()` za svaku temu ispisuje riječi zajedničke objema strankama i riječi svojstvene svakoj stranci. Ispis je vrlo dug pa iz njega izdvajamo riječi FREX za dvije teme.
+
+```{r}
+# Riječi tema po strankama
+speech_sage <- sageLabels(speech_stm_content, n = 8)
+
+# Riječi FREX za teme 2 i 7, zajedničke i po strankama
+map(c(2, 7), \(topic) {
+  tibble(
+    topic = topic,
+    shared = paste(speech_sage$marginal$frex[topic, ], collapse = ", "),
+    CON = paste(speech_sage$cov.betas[[1]]$frexlabels[topic, ], collapse = ", "),
+    LAB = paste(speech_sage$cov.betas[[2]]$frexlabels[topic, ], collapse = ", ")
+  )
+}) |>
+  list_rbind() |>
+  pivot_longer(-topic, names_to = "words_of", values_to = "words") |>
+  print(width = Inf)
+```
+
+Teme o radu i socijalnim davanjima i o javnoj potrošnji imaju i u ovom modelu brojeve 2 i 7. Iste teme stranke opisuju vrlo različitim riječima. U temi o radu i socijalnim davanjima konzervativci govore o radnicima, obitelji, skrbi o djeci i njegovateljima (*worker*, *family*, *childcare*, *carer*), a laburisti o siromaštvu, univerzalnoj kreditnoj pomoći (*universal credit*), plaćama i hrani koja se odnosi na banke hrane (*poverty*, *credit*, *wage*, *food*). U temi o javnoj potrošnji konzervativci govore o tome koliko novca vlada ulaže (*fund*, *money*, *million*, *billion*) i o poreznim obveznicima (*taxpayer*), a laburisti o rezovima i štednji (*cut*, *austerity*) i o torijevcima (*tory*) kako se neformalno nazivaju konzervativci. Ista tema, dakle, nije isto i za vladu i za oporbu. Vlada o potrošnji govori kao o ulaganju, a oporba kao o rezovima.
+
+Razlike u riječima jedne teme između dvije skupine najpreglednije prikazuje graf s argumentom `type = "perspectives"`. Riječi su na grafu smještene vodoravno prema tome koliko su svojstvene jednoj ili drugoj stranci, a veličina slova pokazuje koliko su česte u temi.
+
+```{r}
+#| fig-height: 6
+# Riječi teme o javnoj potrošnji kod konzervativaca i laburista
+plot(
+  speech_stm_content,
+  type = "perspectives",
+  topics = 7,
+  covarlevels = c("CON", "LAB"),
+  plabels = c("Konzervativci", "Laburisti"),
+  n = 30
+)
+```
+
+Graf pokazuje istu razliku. Riječi *money*, *million*, *fund* i *spend* nalaze se na strani konzervativaca, a riječ *cut* na strani laburista. Riječi u sredini grafa, poput *government*, *budget* i *service*, stranke koriste podjednako. Upravo takvu razliku u uokvirivanju (engl. *framing*) iste teme LDA ne može otkriti jer svakoj temi daje iste riječi u svim dokumentima.
+
+## Korelacije tema
+
+Budući da STM dopušta da teme budu povezane, možemo provjeriti koje se teme češće pojavljuju zajedno u istim govorima. Funkcija `topicCorr()` računa korelacije udjela tema u dokumentima i označava kao povezane one parove tema čija je korelacija veća od zadanog praga (`cutoff`). Rezultat prikazujemo mrežom u kojoj su teme čvorovi, a povezane teme spojene su bridovima.
+
+```{r}
+#| fig-height: 7
+# Korelacije tema
+speech_corr <- topicCorr(speech_stm, cutoff = 0.1)
+
+# Parovi povezanih tema
+which(speech_corr$posadj == 1 & upper.tri(speech_corr$posadj), arr.ind = TRUE) |>
+  as_tibble() |>
+  mutate(correlation = speech_corr$cor[cbind(row, col)]) |>
+  arrange(desc(correlation))
+
+# Mreža tema
+set.seed(2025)
+plot(speech_corr, vlabels = topic_labels, vertex.color = "#E8DADF", vertex.label.cex = 0.9)
+```
+
+Uz prag od 0,1 povezano je 11 parova tema. Najjača je veza između javne potrošnje i gospodarstva i poreza (0,24), a zatim između okoliša i prostora i lokalne uprave (0,22) te vanjske politike i obrane (0,20). Rad i socijalna davanja povezani su s gospodarstvom i porezima te s javnom potrošnjom pa te tri teme zajedno čine skupinu gospodarskih i socijalnih pitanja. Zanimljiva je i veza između osobnih iskustava i teme žena i ravnopravnosti (0,11) jer pokazuje da se o pitanjima ravnopravnosti češće govori kroz osobne priče. Većina tema, međutim, nije ni s jednom drugom povezana iznad praga pa su na grafu prikazane kao zasebni čvorovi.
+
+## Ograničenja strukturnog tematskog modeliranja
+
+Strukturni tematski model nasljeđuje sva ograničenja tematskog modeliranja koja smo opisali u prethodnom poglavlju. Model tekst promatra kao vreću riječi, teme su statistički obrasci kojima značenje daje istraživač, a rezultat ovisi o pripremi teksta i broju tema. Uz to, procjene učinaka kovarijata treba tumačiti oprezno. One pokazuju povezanost između obilježja govornika i zastupljenosti tema, a ne uzročnu vezu. Laburisti, primjerice, češće govore o rezovima u javnoj potrošnji, ali ne nužno zato što su laburisti, nego i zato što su cijelo razdoblje bili u oporbi, a oporba u parlamentu kritizira vladu. U našim podacima stranka i položaj vladajućih ili oporbe ne mogu se razdvojiti. Slično vrijedi i za spol. Razlike između zastupnica i zastupnika mogu biti i posljedica toga u kojim se odborima i područjima politike žene i muškarci češće nalaze, a ne samo osobnih interesa.
+
+Rezultati ovise i o uzorku. Model smo procijenili na 20.000 nasumično odabranih govora pa bi na drugom uzorku procjene bile nešto drugačije. Zato je dobra praksa provjeriti jesu li glavni rezultati stabilni na drugom uzorku ili s drugim brojem tema i uvijek ih provjeravati čitanjem samih govora.

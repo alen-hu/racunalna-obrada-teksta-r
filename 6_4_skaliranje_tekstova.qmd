@@ -1,0 +1,446 @@
+---
+title: "Skaliranje tekstova"
+description: "Skaliranje tekstova svakom tekstu pridružuje položaj na ljestvici, primjerice od lijeve do desne političke opcije. U ovom poglavlju na govorima država u Općoj skupštini Ujedinjenih naroda uspoređujemo nadziranu metodu Wordscores, nenadziranu metodu Wordfish i korespondencijsku analizu te provjeravamo mjere li one ono što mislimo da mjere."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(quanteda)
+library(quanteda.textmodels)
+library(quanteda.textplots)
+```
+
+U prethodnim poglavljima tekstove smo razvrstavali u kategorije, tražili u njima teme i mjerili njihovu sličnost. U ovom se poglavlju bavimo drukčijim pitanjem. Zanima nas gdje se tekst, a time i njegov autor, nalazi na nekoj ljestvici. Takav se postupak naziva **skaliranje tekstova** (engl. *text scaling*). Rezultat skaliranja nije kategorija ni skup tema, nego broj, odnosno položaj na kontinuiranoj dimenziji. Najpoznatiji primjer je ljestvica od lijeve do desne političke opcije, ali dimenzija može biti i stav prema Europskoj uniji, prema imigraciji ili, kao u ovom poglavlju, prema Zapadu.
+
+Skaliranje se razvilo u političkoj znanosti, gdje su položaji stranaka i drugih aktera dugo mjereni ručnim kodiranjem programa i anketama među stručnjacima. Pritom se riječi u tekstu tretiraju kao podaci iz kojih se položaj autora može procijeniti računalno. Polazna je pretpostavka jednostavna. Akteri na različitim položajima sustavno koriste različite riječi pa se iz učestalosti riječi može zaključiti o položaju. Metode skaliranja razlikuju se po tome koliko o položajima znamo unaprijed. U ovom poglavlju obrađujemo tri metode:
+
+1. **Wordscores** je nadzirana metoda. Za neke tekstove unaprijed znamo položaje, a metoda iz njih računa položaj svake riječi i zatim procjenjuje položaje ostalih tekstova.
+
+2. **Wordfish** je nenadzirana metoda. Položaje ne zadajemo, nego ih statistički model sam procjenjuje iz razlika u učestalosti riječi.
+
+3. **Korespondencijska analiza** (engl. *correspondence analysis*) također je nenadzirana, ali odjednom pronalazi više dimenzija pa pokazuje i ima li u tekstovima više od jedne važne razlike.
+
+Za rad koristimo paket `quanteda` za pripremu teksta, paket `quanteda.textmodels` za modele skaliranja i paket `quanteda.textplots` za neke grafove. Paket `dataverse` koristimo samo za preuzimanje podataka, pa ga ne moramo učitavati, ali mora biti instaliran.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: govori u Općoj skupštini Ujedinjenih naroda"}
+Na početku svakog zasjedanja Opće skupštine Ujedinjenih naroda, obično u rujnu, održava se Opća rasprava u kojoj svaka država članica drži govor. Govor obično drži šef države ili vlade, ministar vanjskih poslova ili veleposlanik pri UN-u. Država u govoru sama bira o čemu će govoriti i koliko će pažnje posvetiti pojedinim temama. Zato govori pokazuju i stavove država o svjetskoj politici i važnost koju pojedinim pitanjima pridaju.
+
+Govore su prikupili Baturo, Dasandi i Mikhaylov (2017) u korpusu UN General Debate Corpus koji je kasnije proširen na sve govore od 1946. godine naovamo. Govori se drže na različitim jezicima, ali ih službe UN-a prevode na sve službene jezike pa su u korpusu svi govori na engleskom. To nam omogućuje da govore svih država analiziramo zajedno.
+
+Da bismo mogli provjeriti rezultate skaliranja, potrebna nam je i neovisna mjera položaja država. Koristimo procjene položaja iz glasanja u Općoj skupštini koje su izradili Bailey, Strezhnev i Voeten (2017). Procjene se temelje na tome kako države glasaju o rezolucijama, a smještaju ih na jednu dimenziju. Više vrijednosti znače glasanje bliže SAD-u i zapadnim demokracijama, a niže glasanje bliže većini zemalja u razvoju. Takve se procjene nazivaju **idealne točke** (engl. *ideal points*). Važno je imati na umu da govor i glasanje nisu isto ponašanje. Glasanje je izravno povezano s donošenjem rezolucija i pod utjecajem je pritisaka drugih država, primjerice zbog razvojne pomoći ili pripadnosti blokovima, a govor u Općoj raspravi nije. Zato ne očekujemo potpuno slaganje, nego provjeravamo mjere li govori barem približno istu dimenziju.
+
+Oba skupa podataka objavljena su na portalu Harvard Dataverse. Govori se ne mogu preuzeti kodom jer autori prije preuzimanja traže da korisnik ispuni kratak obrazac. Zato ih preuzimamo u pregledniku:
+
+1. Na stranici [UN General Debate Corpus](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/0TJX8Y) označimo datoteke `UNGDC_1946-2025.tar.gz` i `README.txt`, kliknemo *Download* i ispunimo obrazac.
+
+2. Datoteke spremimo u mapu `data/ungdc`. Ako ih preglednik preuzme kao zip arhivu, najprije je raspakiramo.
+
+3. Arhivu s govorima raspakiramo u R-u.
+
+```{r}
+#| eval: false
+untar("data/ungdc/UNGDC_1946-2025.tar.gz", exdir = "data/ungdc")
+```
+
+Nakon toga u mapi `data/ungdc/TXT` imamo po jednu podmapu za svako zasjedanje, a u njoj po jednu datoteku za svaki govor. Naziv datoteke sadrži troslovnu oznaku države, broj zasjedanja i godinu, primjerice `USA_78_2023.txt`.
+
+Položaje država iz glasanja možemo preuzeti kodom, paketom `dataverse`.
+
+```{r}
+#| eval: false
+library(dataverse)
+Sys.setenv(DATAVERSE_SERVER = "dataverse.harvard.edu")
+
+writeBin(
+  get_file_by_name("IdealpointestimatesFP_2026FP.csv", "hdl:1902.1/12379"),
+  "data/ungdc/IdealpointestimatesFP_2026FP.csv"
+)
+```
+
+Govore učitavamo u podatkovni okvir s jednim retkom za svaki govor. Funkcija `list.files()` pronalazi sve datoteke u podmapama, a uzorak u argumentu `pattern` zadržava samo datoteke čiji naziv ima oblik oznake države, broja zasjedanja i godine. Tako izostavljamo pomoćne datoteke koje arhiva može sadržavati i govore Europske unije koja nije država članica. Iz naziva datoteke funkcijom `separate_wider_delim()` izdvajamo oznaku države, zasjedanje i godinu, a funkcijom `read_file()` učitavamo tekst. Zakrivljene apostrofe zamjenjujemo ravnima kako bi se, primjerice, *Russia's* i *Russia’s* tretirali kao ista riječ.
+
+```{r}
+#| cache: true
+# Popis datoteka s govorima
+speech_files <- list.files(
+  "data/ungdc/TXT",
+  pattern = "^[A-Z]{3}_[0-9]+_[0-9]{4}\\.txt$",
+  recursive = TRUE,
+  full.names = TRUE
+)
+
+# Učitavanje govora
+speeches <- tibble(file = speech_files) |>
+  mutate(name = str_remove(basename(file), "\\.txt$")) |>
+  separate_wider_delim(name, delim = "_", names = c("iso3c", "session", "year")) |>
+  mutate(
+    session = as.integer(session),
+    year = as.integer(year),
+    text = map_chr(file, read_file),
+    text = str_replace_all(text, "[‘’]", "'")
+  ) |>
+  select(-file)
+
+count(speeches)
+```
+
+```{r}
+# Položaji država iz glasanja
+ideal_points <- read_csv(
+  "data/ungdc/IdealpointestimatesFP_2026FP.csv",
+  show_col_types = FALSE,
+  name_repair = "unique_quiet"
+) |>
+  select(iso3c, country = Countryname, year, ideal = IdealPointFP)
+
+ideal_points |>
+  filter(year == 2023) |>
+  arrange(ideal) |>
+  slice(c(1:3, (n() - 2):n()))
+```
+
+Učitali smo 11 127 govora iz svih zasjedanja od 1946. do 2025. godine. U podatkovnom okviru s položajima svaka država ima jedan redak za svaku godinu. Ispis pokazuje da su 2023. godine najbliže SAD-u glasali Izrael i Ujedinjeno Kraljevstvo, a najdalje Sirija, Nikaragva i Iran.
+
+Koristimo govore iz razdoblja od 2009. do 2023. godine. Govori iz 2024. i 2025. godine nisu iz službenih prijepisa UN-a. Dio govora iz 2024. strojno je preveden, a svi govori iz 2025. dobiveni su automatskim prijepisom zvučnog zapisa pa nisu sasvim usporedivi s ranijima. Govorima dodajemo položaje iz glasanja iste godine. Nekoliko govornika, poput Palestine i Svete Stolice, nema pravo glasa u Općoj skupštini pa za njih položaja iz glasanja nema.
+
+```{r}
+# Govori od 2009. do 2023. s položajima iz glasanja
+speeches <- speeches |>
+  filter(year >= 2009, year <= 2023) |>
+  left_join(ideal_points, by = c("iso3c", "year")) |>
+  mutate(doc_id = paste(iso3c, year, sep = "_"))
+
+count(speeches, has_ideal = !is.na(ideal))
+```
+
+Sve metode u ovom poglavlju polaze od matrice dokumenata i riječi kakvu smo upoznali u ranijim poglavljima. Govore pretvaramo u korpus, dijelimo na riječi, uklanjamo interpunkciju, brojeve i zaustavne riječi te sva slova pretvaramo u mala. Funkcijom `tokens_keep()` s regularnim izrazom `^\\p{L}` zadržavamo samo riječi koje počinju slovom, a čime uklanjamo preostale znakove poput oznake za stupanj. Iz matrice uklanjamo riječi koje se pojavljuju u manje od deset govora. Takve su riječi uglavnom imena osoba, mjesta i institucija koje o položaju države govore malo, a mogu jako utjecati na rezultat.
+
+```{r}
+#| cache: true
+# Matrica dokumenata i riječi
+un_dfm <- speeches |>
+  corpus(docid_field = "doc_id", text_field = "text") |>
+  tokens(remove_punct = TRUE, remove_numbers = TRUE, remove_symbols = TRUE) |>
+  tokens_tolower() |>
+  tokens_remove(stopwords("en")) |>
+  tokens_keep("^\\p{L}", valuetype = "regex") |>
+  dfm() |>
+  dfm_trim(min_docfreq = 10)
+
+un_dfm
+```
+
+Matrica ima 2891 govor i 11 916 različitih riječi. Pojedinačni govori su razmjerno kratki, a većina riječi u većini govora se ne pojavljuje pa je gotovo 95 % ćelija matrice jednako nuli. Varijable iz podatkovnog okvira, poput oznake države, godine i položaja iz glasanja ostaju uz svaki dokument i možemo ih koristiti za izdvajanje dijelova matrice.
+:::
+
+## Wordscores
+
+Wordscores polazi od dvije vrste tekstova. **Referentni tekstovi** (engl. *reference texts*) su tekstovi čije položaje unaprijed znamo ili ih možemo pouzdano pretpostaviti. **Virgin tekstovi** (engl. *virgin texts*) su tekstovi čije položaje želimo procijeniti, a o njima znamo samo koje riječi sadrže. Postupak ima tri koraka, uz jedan neobavezni:
+
+1. Odaberemo referentne tekstove i zadamo im položaje.
+
+2. Za svaku riječ iz referentnih tekstova izračunamo **rezultat riječi** (engl. *word score*). To je prosjek položaja referentnih tekstova, ponderiran time koliko je riječ relativno česta u kojem tekstu. Riječ koja se pojavljuje gotovo samo u tekstu s položajem +1 dobiva rezultat blizu +1, a riječ koja je podjednako česta u svim tekstovima dobiva rezultat blizu sredine.
+
+3. Položaj svakog virgin teksta izračunamo kao prosjek rezultata njegovih riječi, ponderiran njihovom relativnom učestalošću u tom tekstu.
+
+4. Procijenjene položaje po potrebi preračunamo na ljestvicu referentnih tekstova.
+
+Metoda je razvijena na izbornim programima, a referentnim tekstovima zadani su položaji stranaka iz stručnih procjena za prethodne izbore. Mi postupamo slično. Kao referentne tekstove koristimo govore iz 2022. godine, a njihove položaje preuzimamo iz glasanja u 2022. godini. Govore iz 2023. godine tretiramo kao virgin tekstove i procjenjujemo njihove položaje samo iz riječi. Na kraju procjene uspoređujemo s položajima iz glasanja u 2023. koje model nije vidio. To je sličan postupak kao u nadziranom strojnom učenju gdje model provjeravamo na podacima iz kojih nije učio.
+
+Funkcija `dfm_subset()` izdvaja dio matrice prema varijablama korpusa. Funkcija `textmodel_wordscores()` računa rezultate riječi iz referentnih tekstova, a argument `y` sadrži njihove položaje.
+
+```{r}
+# Referentni tekstovi, govori iz 2022. s položajima iz glasanja
+reference_dfm <- dfm_subset(un_dfm, year == 2022 & !is.na(ideal))
+
+# Virgin tekstovi, govori iz 2023.
+virgin_dfm <- dfm_subset(un_dfm, year == 2023)
+
+# Rezultati riječi
+wordscores_model <- textmodel_wordscores(reference_dfm, y = docvars(reference_dfm, "ideal"))
+
+# Riječi s najnižim i najvišim rezultatom među riječima koje se pojavljuju u barem 30 govora
+frequent_words <- featnames(dfm_trim(reference_dfm, min_docfreq = 30))
+word_scores <- tibble(word = names(coef(wordscores_model)), score = coef(wordscores_model)) |>
+  filter(word %in% frequent_words)
+
+word_scores |> slice_min(score, n = 15) |> pull(word)
+word_scores |> slice_max(score, n = 15) |> pull(word)
+```
+
+Rezultati riječi već pokazuju kakvu je ljestvicu Wordscores naučio. Riječi s najnižim rezultatom, tipične za države koje glasaju najdalje od Zapada, govore o jednostranim mjerama (*unilateral*), embargu, Kubi, Palestini i terorizmu te o poštovanju svrha Povelje UN-a. Među njima su i *abdulla*, *shahid* i *excellency* jer su te države u govoru obično svečano zahvaljivale prethodnom predsjedniku Opće skupštine Abdulli Shahidu. To nije stav, nego stil govora, ali i on razlikuje države. Riječi s najvišim rezultatom gotovo sve se odnose na rat u Ukrajini, poput *russia*, *aggression*, *invasion* i *grain*, uz *european* i *rules-based*, izraz za međunarodni poredak temeljen na pravilima koji koriste zapadne države. Ljestvica dakle u 2022. godini u velikoj mjeri razlikuje države prema tome govore li o ruskoj agresiji na Ukrajinu.
+
+Položaje virgin tekstova računa funkcija `predict()`. Argumentom `rescaling` zadajemo hoćemo li položaje preračunati na ljestvicu referentnih tekstova. Najprije pogledajmo položaje bez preračunavanja.
+
+```{r}
+# Položaji govora iz 2023. bez preračunavanja
+wordscores_raw <- predict(wordscores_model, newdata = virgin_dfm, rescaling = "none")
+summary(wordscores_raw)
+
+# Položaji referentnih tekstova
+summary(docvars(reference_dfm, "ideal"))
+```
+
+Funkcija `predict()` javlja upozorenje da se 1881 riječ iz govora iz 2023. ne pojavljuje u referentnim tekstovima. Takve riječi nemaju rezultat pa se pri izračunu položaja jednostavno zanemaruju. Zato se preporuča da referentni tekstovi sadrže što više različitih riječi.
+
+Procijenjeni položaji govora iz 2023. kreću se od -0,13 do 0,14, dok se položaji referentnih tekstova kreću od -1,92 do 2,24.
+
+Procijenjeni položaji su sabijeni u uskom rasponu oko sredine. To je poznato svojstvo metode. Većina riječi pojavljuje se u svim tekstovima, pa njihovi rezultati leže blizu sredine i povlače položaj svakog teksta prema sredini. Zato su procijenjeni položaji na mnogo užoj ljestvici od referentnih. Zato je poželjno preračunavanje kojim se položaji virgin tekstova rastegnu tako da imaju jednako raspršenje kao položaji referentnih tekstova, a pritom zadrže svoju sredinu. To preračunavanje nazivamo LBG i zadajemo ga argumentom `rescaling = "lbg"`.
+
+```{r}
+# Položaji govora iz 2023. s preračunavanjem LBG
+wordscores_2023 <- tibble(
+  doc_id = docnames(virgin_dfm),
+  iso3c = docvars(virgin_dfm, "iso3c"),
+  wordscores = as.numeric(predict(wordscores_model, newdata = virgin_dfm, rescaling = "lbg")),
+  ideal = docvars(virgin_dfm, "ideal")
+)
+
+summary(wordscores_2023$wordscores)
+
+# Slaganje s položajima iz glasanja u 2023.
+cor(wordscores_2023$wordscores, wordscores_2023$ideal, use = "complete.obs")
+```
+
+Nakon preračunavanja položaji se kreću od -1,50 do 2,17, slično kao položaji referentnih tekstova. Korelacija procijenjenih položaja s položajima iz glasanja u 2023. godini iznosi 0,84. Samo iz riječi u govorima Wordscores je dakle prilično dobro procijenio kako su države glasale, iako model glasanje u 2023. nije vidio.
+
+Preračunavanje je linearno pa ne mijenja poredak država ni korelaciju s drugim mjerama. Mijenja samo ljestvicu tako da se procjene mogu izravno usporediti s položajima referentnih tekstova. Usporedbu najbolje pokazuje graf.
+
+```{r}
+#| fig-height: 6
+# Usporedba položaja iz govora i iz glasanja
+labelled <- c("USA", "GBR", "ISR", "UKR", "HUN", "RUS", "CHN", "IRN", "PRK", "CUB", "NIC", "SYR", "BRA", "IND", "TUR", "HRV")
+
+wordscores_2023 |>
+  filter(!is.na(ideal)) |>
+  ggplot(aes(x = ideal, y = wordscores)) +
+  geom_point(colour = "grey60") +
+  geom_smooth(method = "lm", se = FALSE, colour = "#8B475D") +
+  geom_text(
+    data = filter(wordscores_2023, iso3c %in% labelled),
+    aes(label = iso3c),
+    vjust = -0.7, size = 3
+  ) +
+  labs(x = "Položaj iz glasanja (2023.)", y = "Položaj iz govora, Wordscores (2023.)")
+```
+
+Većina država nalazi se blizu pravca, ali neka odstupanja su zanimljiva. SAD, Ujedinjeno Kraljevstvo i Izrael u govorima su znatno manje „zapadni” nego u glasanju. Jedan od razloga može biti sabijanje procjena prema sredini koje preračunavanje ne ispravlja potpuno na krajevima ljestvice. Drugi može biti to što ove države u govorima ne koriste nužno riječi koje su tipične za većinu zapadnih država, primjerice o Europi. Ukrajina i Mađarska su, naprotiv, u govorima „zapadnije” nego u glasanju, vjerojatno zato što obje mnogo govore o ratu u Ukrajini. Rusija je u govoru blizu sredine, iako glasa daleko od Zapada. Ruski govor također mnogo govori o ratu, Ukrajini i Zapadu pa koristi mnoge iste riječi kao govori zapadnih država, ali s drukčijim značenjem. Hrvatska je, kao i većina članica Europske unije, i u govoru i u glasanju na zapadnoj strani ljestvice.
+
+## Wordfish
+
+Wordscores ovisi o referentnim tekstovima. Istraživači se mogu razilaziti oko toga koji tekstovi najbolje predstavljaju krajeve ljestvice i koje im položaje treba zadati, a rezultat jako ovisi o tom izboru. Osim toga, Wordscores nije prikladan za praćenje promjena kroz vrijeme jer referentni tekstovi iz jednog razdoblja ne moraju odgovarati drugom. Slapin i Proksch zato su razvili Wordfish, model koji položaje procjenjuje bez referentnih tekstova.
+
+Wordfish pretpostavlja da broj pojavljivanja svake riječi u svakom tekstu slijedi Poissonovu raspodjelu. Očekivani broj pojavljivanja riječi *j* u tekstu *i* ovisi o četiri parametra.
+
+$\lambda_{ij} = \exp(\alpha_i + \psi_j + \beta_j \theta_i)$
+
+Parametar $\alpha_i$ je **fiksni učinak teksta** koji uzima u obzir da su neki tekstovi jednostavno dulji od drugih. Parametar $\psi_j$ je **fiksni učinak riječi** koji uzima u obzir da su neke riječi općenito češće od drugih. Parametar $\theta_i$ je **položaj teksta** koji nas zanima. Parametar $\beta_j$ je **težina riječi** koja pokazuje koliko riječ razlikuje tekstove na različitim položajima. Riječ s pozitivnom težinom češća je u tekstovima s višim položajem, a riječ s negativnom težinom u tekstovima s nižim položajem. Model sve parametre procjenjuje istodobno tražeći dimenziju koja najbolje objašnjava razlike u učestalosti riječi među tekstovima.
+
+Takav model ne zna ništa o tome što dimenzija znači. Zato je ljestvica određena samo do na sredinu, raspršenje i smjer. Wordfish zato položaje tekstova postavlja tako da im je prosjek 0, a standardna devijacija 1. Smjer ljestvice moramo odrediti sami. Pritom se dimenzija dobivena isključivo iz podataka ne može protumačiti bez neke pretpostavke o tome što ona predstavlja.
+
+Ključna je pretpostavka modela da se tekstovi razlikuju prvenstveno po položaju na dimenziji koja nas zanima. Ta je pretpostavka opravdana kad su tekstovi sveobuhvatne izjave o stavovima, kakvi su izborni programi, a za uže dimenzije je potrebno analizirati samo dijelove tekstova o određenoj temi. I Wordscores i Wordfish ovise o pretpostavci da ideologija prevladava u jeziku teksta. Kad akteri ne izražavaju svoje stavove nego govore o nečem drugom, metode ih smještaju na neku drugu, neideološku dimenziju.
+
+Wordfish primjenjujemo na govore iz 2023. godine. Dodatno uklanjamo riječi koje se pojavljuju u manje od deset posto tih govora. Wordfish je vrlo osjetljiv na rijetke riječi jer riječ koju koristi samo jedna ili dvije države može dobiti vrlo veliku težinu i jako utjecati na njihov položaj. Argumentom `dir` određujemo smjer ljestvice. Zadajemo dva dokumenta, a model ljestvicu okreće tako da prvi ima niži položaj od drugog. Zasad smo odabrali SAD i Kubu, tako da bi viši položaj, ako dimenzija odgovara glasanju, značio položaj bliži Sjedinjenim Državama.
+
+```{r}
+#| cache: true
+# Govori iz 2023. bez rijetkih riječi
+dfm_2023 <- virgin_dfm |>
+  dfm_trim(min_docfreq = 0.1, docfreq_type = "prop")
+
+# Wordfish
+wordfish_model <- textmodel_wordfish(
+  dfm_2023,
+  dir = c(match("CUB_2023", docnames(dfm_2023)), match("USA_2023", docnames(dfm_2023)))
+)
+
+# Položaji govora uz standardne pogreške
+wordfish_2023 <- tibble(
+  doc_id = docnames(dfm_2023),
+  wordfish = wordfish_model$theta,
+  se = wordfish_model$se.theta
+)
+
+wordfish_2023 |> slice_min(wordfish, n = 8)
+wordfish_2023 |> slice_max(wordfish, n = 8)
+```
+
+Rezultat nije ono što smo očekivali. Na jednom kraju ljestvice su male otočne države Tihog i Indijskog oceana, poput Fidžija, Sejšela, Tonge i Vanuatua, a na drugom Izrael, Salvador, Mađarska, Ukrajina, Palestina, Iran, Estonija i Nikaragva. Na istom kraju ljestvice tako su se našle države koje u glasanju zauzimaju suprotne položaje. Standardne pogreške su male, oko 0,1, pa razlike među državama nisu slučajne. Model je pronašao neku stvarnu i jasnu dimenziju, ali očito ne odnos prema Zapadu.
+
+Što ta dimenzija mjeri najbolje pokazuju težine riječi. Za to je najbolje koristiti graf na kojem je za svaku riječ na vodoravnoj osi težina, a na okomitoj osi fiksni učinak. Takav graf obično ima oblik Eiffelova tornja. Česte riječi, s velikim fiksnim učinkom, nalaze se pri vrhu i imaju težinu blizu nule jer ih koriste svi. Rjeđe riječi nalaze se pri dnu i imaju veće pozitivne ili negativne težine jer ih koriste samo neki. Graf crta funkcija `textplot_scale1d()` s argumentom `margin = "features"`, a argumentom `highlighted` ističemo odabrane riječi.
+
+```{r}
+#| fig-height: 6
+# Eiffelov toranj riječi
+textplot_scale1d(
+  wordfish_model,
+  margin = "features",
+  highlighted = c(
+    "russia", "aggression", "war", "stop", "people", "israel",
+    "sdgs", "implementation", "ocean", "climate", "financing", "resilience"
+  )
+)
+
+# Riječi s najmanjom i najvećom težinom
+wordfish_words <- tibble(word = wordfish_model$features, beta = wordfish_model$beta)
+wordfish_words |> slice_min(beta, n = 15) |> pull(word)
+wordfish_words |> slice_max(beta, n = 15) |> pull(word)
+```
+
+Riječi s najmanjom težinom su *ocean*, *pacific*, *blue*, *conservation*, *marine*, *sdg* i *livelihoods*. To je jezik zaštite oceana, klimatskih promjena i ciljeva održivog razvoja, tipičan za male otočne države. Riječi s najvećom težinom su imena država u sukobima, poput *israel*, *iran* i *russia*, riječi o sukobu, poput *attack*, *occupation* i *defence*, ali i riječi govornog jezika, poput *everything*, *thing*, *stop* i *anyone*. Wordfish je dakle pronašao razliku između dva tipa govora. Jedni govore o razvoju i klimi jezikom međunarodnih dokumenata, a drugi o sukobima, prijetnjama i nepravdi, i to izravnijim, govornim jezikom. Takvu razliku ima smisla mjeriti, ali to nije dimenzija iz glasanja.
+
+```{r}
+# Slaganje s položajima iz glasanja i s procjenama Wordscoresa
+comparison_2023 <- wordscores_2023 |>
+  left_join(wordfish_2023, by = "doc_id")
+
+comparison_2023 |>
+  summarise(
+    wordfish_ideal = cor(wordfish, ideal, use = "complete.obs"),
+    wordfish_wordscores = cor(wordfish, wordscores)
+  )
+```
+
+Korelacija položaja iz Wordfisha s položajima iz glasanja iznosi samo 0,22, a s položajima iz Wordscoresa 0,45. Kad akteri u tekstovima ne izražavaju prvenstveno ideološke stavove, nenadzirane metode pronalaze neku drugu, neideološku dimenziju. Govori u Općoj raspravi nisu sveobuhvatne izjave o stavovima, nego svaka država bira teme koje su joj važne pa najveća razlika među govorima postaje razlika u temama.
+
+## Korespondencijska analiza
+
+Wordfish pronalazi samo jednu dimenziju, onu koja najbolje objašnjava razlike u riječima. Ako u govorima postoji više važnih razlika korisno je pogledati više dimenzija odjednom. To omogućuje **korespondencijska analiza**, opisna metoda koja tablicu učestalosti, poput naše matrice dokumenata i riječi, sažima u nekoliko dimenzija. Prva dimenzija objašnjava najveći dio razlika među tekstovima, druga najveći dio preostalih razlika i tako dalje. Baturo, Dasandi i Mikhaylov koristili su je upravo da bi iz govora u Općoj raspravi procijenili položaje država na više dimenzija. Funkcija `textmodel_ca()` računa korespondencijsku analizu, a argumentom `nd` zadajemo broj dimenzija. Koordinate tekstova nalaze se u elementu `rowcoord`, a koordinate riječi u elementu `colcoord`.
+
+```{r}
+#| cache: true
+# Korespondencijska analiza s tri dimenzije
+ca_model <- textmodel_ca(dfm_2023, nd = 3)
+
+# Koordinate govora
+ca_2023 <- tibble(
+  doc_id = docnames(dfm_2023),
+  ca1 = ca_model$rowcoord[, 1],
+  ca2 = ca_model$rowcoord[, 2],
+  ca3 = ca_model$rowcoord[, 3]
+)
+
+# Slaganje dimenzija s glasanjem i s Wordfishom
+comparison_2023 <- comparison_2023 |>
+  left_join(ca_2023, by = "doc_id")
+
+comparison_2023 |>
+  summarise(across(c(ca1, ca2, ca3), list(
+    ideal = \(x) cor(x, ideal, use = "complete.obs"),
+    wordfish = \(x) cor(x, wordfish)
+  )))
+```
+
+Prva dimenzija korespondencijske analize gotovo je ista kao Wordfish, s korelacijom od -0,996 (predznak je proizvoljan). Obje metode dakle pronalaze istu najveću razliku među govorima. Druga dimenzija, međutim, s položajima iz glasanja korelira 0,59, mnogo više od prve. Razlika koju smo tražili postoji u govorima, ali nije najveća razlika, nego tek druga po veličini.
+
+```{r}
+# Riječi na krajevima druge dimenzije
+ca_words <- tibble(word = rownames(ca_model$colcoord), ca2 = ca_model$colcoord[, 2])
+ca_words |> slice_min(ca2, n = 15) |> pull(word)
+ca_words |> slice_max(ca2, n = 15) |> pull(word)
+```
+
+Na negativnom kraju druge dimenzije su riječi tipične za govore arapskih država i država Bliskog istoka, poput *brotherly*, *jerusalem*, *arab*, *syria*, *occupation* i *palestinian*. Na pozitivnom kraju su riječi malih otočnih država, poput *pacific*, *ocean* i *islands*, ali i riječi *russia's* i *russia* kojima se služe zapadne države te riječi govornog jezika. Druga dimenzija dakle djelomično razlikuje Bliski istok od Zapada pa zato korelira s glasanjem, ali i ona je pomiješana s regionalnim temama.
+
+## Validacija
+
+Sada možemo usporediti sve tri metode. Rezultati nadziranih metoda mogu se izravno provjeriti usporedbom s ljudskim procjenama, a da validacija nenadziranih metoda traži više vrsta dokaza, od usporedbe s vanjskim mjerama do pregleda samih riječi i tekstova. Mi smo koristili obje vrste dokaza. Korelacija s položajima iz glasanja je vanjska mjera, a riječi na krajevima ljestvice pokazuju što ljestvica mjeri.
+
+```{r}
+#| fig-height: 4
+# Korelacije triju metoda s položajima iz glasanja
+comparison_2023 |>
+  summarise(
+    Wordscores = cor(wordscores, ideal, use = "complete.obs"),
+    Wordfish = cor(wordfish, ideal, use = "complete.obs"),
+    `CA, 1. dimenzija` = cor(ca1, ideal, use = "complete.obs"),
+    `CA, 2. dimenzija` = cor(ca2, ideal, use = "complete.obs")
+  ) |>
+  pivot_longer(everything(), names_to = "method", values_to = "r") |>
+  ggplot(aes(x = r, y = fct_reorder(method, abs(r)))) +
+  geom_col(fill = "#8B475D") +
+  geom_vline(xintercept = 0) +
+  labs(x = "Korelacija s položajem iz glasanja", y = NULL)
+```
+
+Graf sažima glavni nalaz poglavlja. Wordscores, kojem smo referentnim položajima zadali dimenziju koju tražimo, najbolje se slaže s glasanjem. Druga dimenzija korespondencijske analize također se razmjerno dobro slaže, a Wordfish i prva dimenzija korespondencijske analize slabo. Da smo koristili samo Wordfish i rezultat proglasili mjerom odnosa prema Zapadu, zaključci bi bili pogrešni. Pregled riječi pritom je bio jednako važan kao korelacije jer je pokazao što su nenadzirane metode zapravo izmjerile. Validacija nije samo provjera, nego i način da se otkrije što metoda mjeri.
+
+## Promjene kroz vrijeme
+
+Položaje država možemo pratiti i kroz vrijeme. Kako Wordscores nije prikladan za izravne usporedbe kroz dulje razdoblje, postupak iz prethodnih odjeljaka ponavljamo za svaku godinu posebno. Za svaku godinu od 2010. do 2023. kao referentne tekstove koristimo govore iz prethodne godine s položajima iz glasanja te godine, a procjenjujemo govore iz te godine. Tako referentni tekstovi uvijek potječu iz bliskog razdoblja. Postupak zapisujemo kao funkciju i primjenjujemo je na svaku godinu funkcijom `map()`.
+
+```{r}
+#| cache: true
+# Wordscores za jednu godinu s referentnim tekstovima iz prethodne godine
+wordscores_year <- function(y) {
+  reference <- dfm_subset(un_dfm, year == y - 1 & !is.na(ideal))
+  virgin <- dfm_subset(un_dfm, year == y)
+  model <- textmodel_wordscores(reference, y = docvars(reference, "ideal"))
+  tibble(
+    year = y,
+    iso3c = docvars(virgin, "iso3c"),
+    wordscores = as.numeric(suppressWarnings(predict(model, newdata = virgin, rescaling = "lbg"))),
+    ideal = docvars(virgin, "ideal")
+  )
+}
+
+wordscores_time <- map(2010:2023, wordscores_year) |>
+  list_rbind()
+
+# Korelacija s položajima iz glasanja po godinama
+wordscores_time |>
+  group_by(year) |>
+  summarise(r = cor(wordscores, ideal, use = "complete.obs")) |>
+  print(n = 14)
+```
+
+Korelacija s položajima iz glasanja u svim je godinama između 0,78 i 0,87. Wordscores dakle i iz godine u godinu daje procjene koje su prilično slične glasanju. Najniža je 2017. godine. Upozorenje o riječima kojih nema u referentnim tekstovima koje bi se pojavilo za svaku godinu, ovdje smo isključili funkcijom `suppressWarnings()`.
+
+```{r}
+#| fig-height: 6
+# Položaji odabranih država kroz vrijeme
+wordscores_time |>
+  filter(iso3c %in% c("USA", "BRA", "RUS", "HUN")) |>
+  pivot_longer(c(wordscores, ideal), names_to = "measure", values_to = "position") |>
+  mutate(measure = if_else(measure == "ideal", "Glasanje", "Govor (Wordscores)")) |>
+  ggplot(aes(x = year, y = position, colour = measure)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~ iso3c) +
+  scale_colour_manual(values = c("grey50", "#8B475D")) +
+  labs(x = NULL, y = "Položaj", colour = NULL) +
+  theme(legend.position = "bottom")
+```
+
+Graf pokazuje i sličnosti i razlike između govora i glasanja. Brazil se u glasanju približio Zapadu 2019. i 2020. godine, za vlade predsjednika Bolsonara, a u govoru 2020. godine. Nakon promjene vlasti glasanje mu se 2023. godine ponovno udaljilo od Zapada, a govor tek malo. Rusija u govorima ostaje blizu sredine ljestvice, iako joj se položaj u glasanju nakon napada na Ukrajinu 2022. godine naglo udaljio od Zapada. SAD u govorima su svake godine znatno bliže sredini nego u glasanju, a položaj im se iz godine u godinu jako mijenja. Najniži je 2017. godine, u prvom govoru predsjednika Trumpa. Godišnje promjene u govorima ipak treba tumačiti oprezno. Svaka godina ima drukčije referentne tekstove i teme, a jedan govor jedne države mali je uzorak riječi, pa dio promjena odražava samo temu tog govora.
+
+## Ograničenja
+
+Skaliranje tekstova obećava mnogo jer položaje aktera mjeri izravno iz onoga što sami govore i pišu, bez anketa i ručnog kodiranja. Ovo je poglavlje, međutim, pokazalo da rezultat ovisi o pretpostavkama koje tekstovi ne moraju ispunjavati.
+
+Najvažnija je pretpostavka da se tekstovi razlikuju prvenstveno po dimenziji koja nas zanima. Govori u Općoj raspravi to ne ispunjavaju. Države u njima govore o vrlo različitim temama, ovisno o svom položaju u svijetu pa najveća razlika u riječima nije razlika u stavovima prema Zapadu, nego razlika u temama i načinu govora. Nenadzirane metode pronašle su tu razliku, a ne onu koju smo tražili. Wordscores je dao bolje rezultate, ali samo zato što smo mu referentnim položajima rekli koju dimenziju tražimo.
+
+Druga je pretpostavka da riječi imaju isto značenje u svim tekstovima i kroz cijelo razdoblje. Riječ *sanctions* ima drukčije značenje kad je izgovori država koja sankcije uvodi i država protiv koje su uvedene, a model to ne razlikuje. Teme se mijenjaju i iz godine u godinu pa riječi koje su jedne godine razlikovale države, primjerice o ratu u Ukrajini, druge godine možda nisu postojale.
+
+Treće, skaliranje vreću riječi tretira kao jedini izvor informacija. Redoslijed riječi, negacija i ironija se gube, a država koja osuđuje agresiju i država koja agresiju opravdava mogu koristiti iste riječi.
+
+Na kraju, i vanjska mjera kojom smo provjeravali rezultate nije savršena. Glasanje i govor dva su različita oblika ponašanja pa razlike među njima ne znače nužno da je skaliranje pogriješilo. Za sociologiju upravo te razlike mogu biti zanimljive jer pokazuju kad države jedno govore, a drugo rade.
+
+## Literatura {.unnumbered}
+
+Bailey, M. A., Strezhnev, A. i Voeten, E. (2017). Estimating dynamic state preferences from United Nations voting data. *Journal of Conflict Resolution, 61*(2), 430–456.
+
+Baturo, A., Dasandi, N. i Mikhaylov, S. J. (2017). Understanding state preferences with text as data: Introducing the UN General Debate corpus. *Research & Politics, 4*(2).
+
+Grimmer, J. i Stewart, B. M. (2013). Text as data: The promise and pitfalls of automatic content analysis methods for political texts. *Political Analysis, 21*(3), 267–297.
+
+Jankin, S., Baturo, A. i Dasandi, N. (2025). Words to unite nations: The complete United Nations General Debate Corpus, 1946–present. *Journal of Peace Research, 62*(4), 1339–1351.
+
+Laver, M., Benoit, K. i Garry, J. (2003). Extracting policy positions from political texts using words as data. *American Political Science Review, 97*(2), 311–331.
+
+Slapin, J. B. i Proksch, S.-O. (2008). A scaling model for estimating time-series party positions from texts. *American Journal of Political Science, 52*(3), 705–722.

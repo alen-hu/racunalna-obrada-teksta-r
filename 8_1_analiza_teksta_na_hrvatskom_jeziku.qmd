@@ -1,0 +1,1502 @@
+---
+title: "Analiza teksta na hrvatskom jeziku"
+description: "Tehnike iz prethodnih poglavlja razvijene su uglavnom za engleski. Hrvatski ima bogatu morfologiju, dijakritičke znakove, slobodniji red riječi i izostavljene subjekte pa tekst treba pripremiti drukčije. U ovom poglavlju na raspravama u Hrvatskom saboru iz 2021. godine pokazujemo kako tokenizirati, lematizirati i označavati hrvatske tekstove i kako te odluke mijenjaju rezultate analize."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(tidytext)
+library(udpipe)
+library(topicmodels)
+library(glmnet)
+```
+
+Gotovo svi primjeri u ovom udžbeniku bili su na engleskom. To nije slučajno jer je većina alata, rječnika i modela za analizu teksta razvijena za engleski i na engleskom je najbolje provjerena. U prethodnom poglavlju vidjeli smo i posljedice. Model za vektore učen uglavnom na engleskim tekstovima gotovo uopće nije pronalazio odgovore na pitanja postavljena na hrvatskom.
+
+Hrvatski se od engleskog razlikuje u nekoliko važnih stvari. Imenice, pridjevi i zamjenice mijenjaju se po sedam padeža, u dva broja i tri roda, a glagoli po licima, brojevima, vremenima i načinima. Zato ista riječ u tekstu dolazi u mnogo oblika. Red riječi u rečenici je slobodniji nego u engleskom, a subjekt se često izostavlja, jer se lice vidi iz glagola. Označavanje vrsta riječi u engleskom smatra se riješenim problemom, s točnošću od oko 97,5 %, ali da to ne vrijedi za jezike s bogatom morfologijom i slobodnim redom riječi kao što je hrvatski.
+
+U ovom poglavlja bavimo se upravo tim razlikama. Ovaj dio govori o pripremi teksta, od učitavanja i tokenizacije do lematizacije i označavanja vrsta riječi. Sljedeći dio govori o analizi sentimenta, a posljednje o tematskim i jezičnim modelima za hrvatski. U svima koristimo isti skup podataka, rasprave u Hrvatskom saboru iz korpusa ParlaMint.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: ParlaMint-HR korpus"}
+ParlaMint je skup usporedivih korpusa parlamentarnih rasprava iz europskih zemalja. Oni sadrže transkripcije govorenog jezika nastalog u uređenim okolnostima uz bogate metapodatke o govornicima, a javno su dostupni i nisu zaštićeni autorskim pravom. Svi korpusi kodirani su na isti način, a uz tekst govora sadrže podatke o govornicima, njihovim strankama i ulogama.
+
+Za naše potrebe najvažnije je da je ParlaMint jezično označen. Za svaku riječ u govoru zabilježeni su lematizirana riječ, vrsta riječi, morfološke značajke poput padeža i broja te sintaktička uloga u rečenici, prema shemi Universal Dependencies (UD), a označeni su i imenovani entiteti. Hrvatski dio označen je alatom CLASSLA koji je za hrvatski, srpski i slovenski izabran jer se njegovi modeli temelje na većem skupu podataka za učenje i koriste velike morfološke rječnike. Zato ćemo tekst moći analizirati i bez vlastite lematizacije, a vlastitu lematizaciju moći ćemo usporediti s njegovom.
+
+Koristimo inačicu 5.0 korpusa koja je objavljena pod licencom CC BY 4.0. Hrvatski dio obuhvaća rasprave od 2003. do 2022. godine, a mi uzimamo 2021., prvu cijelu godinu desetog saziva Sabora.
+
+Hrvatski dio s jezičnim oznakama nalazi se u jednoj arhivi od 4,8 GB na repozitoriju CLARIN.SI (http://hdl.handle.net/11356/2005). Arhivu je najlakše preuzeti u terminalu programom `wget` jer se prekinuto preuzimanje opcijom `-c` može nastaviti. Kontrolni zbroj mora biti jednak onome koji navodi repozitorij, `ebe309c182b9cab89e954d1877e97d47`. Iz arhive zatim izvlačimo samo 2021. godinu u formatu CoNLL-U s metapodacima i kao običan tekst.
+
+```bash
+mkdir -p data/parlamint
+wget -c -O data/parlamint/ParlaMint-HR.ana.tgz \
+  "https://www.clarin.si/repository/xmlui/bitstream/handle/11356/2005/ParlaMint-HR.ana.tgz?sequence=16&isAllowed=y"
+md5sum data/parlamint/ParlaMint-HR.ana.tgz
+
+tar -xzf data/parlamint/ParlaMint-HR.ana.tgz -C data/parlamint \
+  --wildcards 'ParlaMint-HR.conllu/00README.txt' 'ParlaMint-HR.conllu/2021/*' 'ParlaMint-HR.txt/2021/*'
+```
+
+Za lematizaciju koristimo i model za hrvatski za paket `udpipe` koji se preuzima jednom.
+
+```{r}
+#| eval: false
+dir.create("data/udpipe", recursive = TRUE, showWarnings = FALSE)
+udpipe::udpipe_download_model("croatian-set", model_dir = "data/udpipe")
+```
+
+Uz poznate pakete koristimo paket `udpipe` za lematizaciju, `stopwords` za popise zaustavnih riječi i `stringi` za uklanjanje dijakritičkih znakova.
+
+Za svaku sjednicu postoji tablica s metapodacima o govorima. Svaki redak je jedan govor, a stupci govore o datumu, govorniku, njegovoj ulozi i stranci te o temi govora. Tablice učitavamo i spajamo. Prazne vrijednosti u tablicama označene su crticom.
+
+```{r}
+#| cache: true
+#| warning: false
+meta_files <- list.files(
+    "data/parlamint/ParlaMint-HR.txt/2021",
+    pattern = "-meta\\.tsv$",
+    full.names = TRUE
+)
+
+meta <- meta_files |>
+  map(\(f) read_tsv(f, col_types = cols(.default = "c"), quote = "", na = c("-", ""))) |>
+  list_rbind()
+
+nrow(meta)
+names(meta)
+```
+
+U 2021. godini održano je 46 039 govora. Funkcija `read_tsv()` pri učitavanju javlja upozorenja za neke retke u kojima nedostaje jedan razdjelnik pa su posljednja dva stupca spojena. To se događa samo u govorima za koje nema podataka o govorniku, a te govore ionako ne koristimo. Za analizu je važno razlikovati zastupnike od gostiju i obične govornike od predsjedavajućih. Predsjedavajući govore vrlo često, ali uglavnom o proceduri pa bi bez razlikovanja rezultati bili iskrivljeni.
+
+```{r}
+count(meta, Speaker_role, Speaker_MP)
+```
+
+Gotovo polovinu govora održali su predsjedavajući, kad daju riječ, najavljuju točke dnevnog reda ili upozoravaju na vrijeme. Za analizu zadržavamo govore zastupnika koji nisu predsjedavali. Iz metapodataka uzimamo samo stranku govornika i temu govora. Imena govornika ne koristimo jer nas zanimaju stranke, a ne pojedinci.
+
+```{r}
+mp_speeches <- meta |>
+  filter(Speaker_role == "Redovni", Speaker_MP == "MP") |>
+  select(speech_id = ID, date = Date, party = Speaker_party, topic = Topic)
+
+count(mp_speeches, party, sort = TRUE)
+```
+
+Najviše govora održali su zastupnici HDZ-a. Slijede nezavisni zastupnici koji nemaju zajedničku stranku pa ih u usporedbama stranaka izostavljamo. Za usporedbe koristimo pet stranaka s najviše govora, HDZ, SDP, Most, Domovinski pokret (DP) i Zeleno-lijevu koaliciju (ZK).
+
+Datoteke CoNLL-U imaju po jednu riječ u svakom retku. Stupci sadrže redni broj riječi u rečenici, oblik riječi, lematiziranu riječ, vrstu riječi prema UD-u (`upos`), oznaku MULTEXT-East (`xpos`), morfološke značajke (`feats`), sintaktičku ovisnost i dodatne podatke, a među kojima su imenovani i entiteti. Govori i rečenice počinju komentarima, primjerice `# newdoc id = ...` za govor i `# sent_id = ...` za rečenicu.
+
+Funkcija `read_conllu()` čita jednu datoteku. Iz komentara izdvaja identifikatore govora i rečenica i popunjava ih prema dolje tako da svaka riječ zna kojem govoru i kojoj rečenici pripada. Zatim čita retke s riječima i zadržava stupce koji nam trebaju. Iz stupca s dodatnim podacima izdvajamo oznaku imenovanog entiteta.
+
+```{r}
+read_conllu <- function(file) {
+  lines <- read_lines(file)
+
+  # Identifikatori govora i rečenica iz komentara
+  doc <- if_else(str_starts(lines, "# newdoc id = "), str_remove(lines, "^# newdoc id = "), NA)
+  sent <- if_else(str_starts(lines, "# sent_id = "), str_remove(lines, "^# sent_id = "), NA)
+  ids <- tibble(doc, sent) |> fill(doc, sent)
+
+  # Retci s riječima
+  is_token <- !str_starts(lines, "#") & lines != ""
+
+  read_tsv(
+    I(lines[is_token]),
+    col_names = c("id", "token", "lemma", "upos", "xpos", "feats", "head", "deprel", "deps", "misc"),
+    col_types = cols(.default = "c"), quote = "", na = character()
+  ) |>
+    transmute(
+      speech_id = ids$doc[is_token],
+      sentence_id = ids$sent[is_token],
+      token, lemma, upos, feats,
+      ner = str_extract(misc, "(?<=NER=)[^|]+")
+    )
+}
+```
+
+Učitavanje svih 121 datoteke traje oko minutu, a rezultat zauzima oko 400 MB memorije.
+
+```{r}
+#| cache: true
+conllu_files <- list.files(
+    "data/parlamint/ParlaMint-HR.conllu/2021",
+    pattern = "\\.conllu$",
+    full.names = TRUE
+)
+
+tokens <- map(conllu_files, read_conllu) |>
+  list_rbind()
+
+nrow(tokens)
+n_distinct(tokens$speech_id)
+
+tokens |>
+  filter(sentence_id == first(sentence_id)) |>
+  head(10)
+```
+
+Korpus za 2021. godinu ima gotovo 6,9 milijuna tokena u 46 038 govora. Jedan govor iz metapodataka nema nijedne riječi. Prva rečenica, kojom predsjedavajući otvara sjednicu, pokazuje kako izgledaju oznake. Glagol *otvaram* ima lemu *otvarati*, a njegove značajke govore da je u prvom licu jednine. Redni broj *6.* označen je kao pridjev. Već u prvoj rečenici vidi se i da oznake nisu savršene. Riječ *gospodo*, vokativ imenice *gospoda*, označena je kao glagol u imperativu, s lemom *gospodo*.
+:::
+
+## Priprema hrvatskih tekstova
+
+### Bogata morfologija
+
+### Oblici i lematizirani oblici
+
+U engleskom imenica ima najviše dva ili tri oblika, a glagol četiri ili pet. U hrvatskom imenica ima do četrnaest padežnih oblika, a pridjev mnogo više jer se mijenja i po rodu, broju, određenosti i stupnju. Zato se obično uz vrstu riječi bilježe i podvrste, poput roda i padeža kod imenica ili vremena i lica kod glagola, a skup takvih oznaka za hrvatski ima oko 600 različitih oznaka.
+
+Pogledajmo koliko različitih oblika ima u korpusu i koliko je različitih lema. Izostavljamo interpunkciju, simbole i brojeve, a oblike svodimo na mala slova.
+
+```{r}
+#| cache: true
+words <- tokens |>
+  filter(!upos %in% c("PUNCT", "SYM"), !str_detect(token, "^[0-9.,]+$")) |>
+  mutate(form = str_to_lower(token))
+
+nrow(words)
+n_distinct(words$form)
+n_distinct(words$lemma)
+```
+
+U 6,1 milijun riječi pojavljuje se gotovo 123 tisuće različitih oblika, ali samo oko 47 tisuća različitih lema. Svaka lema u prosjeku se pojavljuje u dva do tri oblika. Prosjek ipak skriva velike razlike među vrstama riječi.
+
+```{r}
+forms_per_lemma <- words |>
+  distinct(lemma, upos, form) |>
+  count(lemma, upos, name = "forms")
+
+forms_per_lemma |>
+  summarise(lemmas = n(), mean_forms = mean(forms), max_forms = max(forms), .by = upos) |>
+  arrange(desc(lemmas)) |>
+  head(8)
+
+forms_per_lemma |>
+  slice_max(forms, n = 8)
+```
+
+Prilozi gotovo uvijek imaju jedan oblik, imenice prosječno dva do tri, a pridjevi i glagoli više od tri. Najviše oblika imaju česti pridjevi. Pridjev *loš* pojavljuje se u 52 različita oblika jer se mijenja po rodu, broju, padežu i stupnju (*loš*, *lošeg*, *lošija*, *najlošijih*...).
+
+Kako to izgleda kod jedne imenice, vidi se na imenici *zakon*, najčešćoj imenici u saborskim raspravama. Padež i broj izdvajamo iz morfoloških značajki.
+
+```{r}
+words |>
+  filter(lemma == "zakon", upos == "NOUN") |>
+  mutate(
+    case = str_extract(feats, "(?<=Case=)\\w+"),
+    number = str_extract(feats, "(?<=Number=)\\w+")
+  ) |>
+  count(form, case, number, sort = TRUE)
+```
+
+Imenica *zakon* pojavljuje se u sedam različitih oblika i dvanaest kombinacija padeža i broja. Najčešći oblik nije nominativ *zakon*, nego genitiv *zakona*, kao u izrazima *prijedlog zakona* ili *izmjene zakona*. Oblik *zakona* pritom je i genitiv jednine i genitiv množine, a *zakonu* dativ i lokativ jednine. Kad bismo brojali samo oblik *zakon*, obuhvatili bismo manje od trećine pojavljivanja te riječi.
+
+To je glavni razlog zbog kojeg je za hrvatski važna lematizacija. U engleskom smo često mogli brojati oblike riječi i dobiti razumne rezultate. U hrvatskom bi se ista riječ raspala na mnogo oblika, od kojih bi svaki bio rjeđi, a analiza bi to pogrešno protumačila kao različite riječi.
+
+U poglavlju o pripremi teksta spomenuli smo korjenovanje koje sufikse odsijeca prema pravilima bez rječnika. Paket `SnowballC` nema pravila za hrvatski. Korjenovanje za hrvatski je i inače manje prikladno nego za engleski. Hrvatski ima mnogo glasovnih promjena pa oblici iste riječi često nemaju isti završetak osnove, kao *vrabac* i *vrapca* ili *ruka* i *ruci*. Zato je za hrvatski bolje koristiti lematizaciju, koja se oslanja na rječnike i kontekst.
+
+### Dijakritički znakovi
+
+Hrvatska abeceda ima pet slova s dijakritičkim znakovima, *č*, *ć*, *đ*, *š* i *ž*. U službenim tekstovima, poput saborskih zapisnika, oni su uglavnom pravilno napisani. U tekstovima s društvenih mreža, porukama i komentarima često se izostavljaju. Tada se *čak* piše kao *cak*, a *više* kao *vise*. Neki stariji programi i dalje imaju problema s kodiranjem tih znakova pa je dobro uvijek provjeriti da su datoteke učitane kao UTF-8.
+
+Koliko gubimo kad dijakritičke znakove uklonimo? Funkcija `stri_trans_general()` iz paketa `stringi`, s pretvorbom `Latin-ASCII`, svako slovo s dijakritičkim znakom zamjenjuje osnovnim slovom. Pogledajmo koji se različiti oblici iz korpusa tada spajaju u isti.
+
+```{r}
+#| cache: true
+form_counts <- count(words, form) |>
+  mutate(ascii = stringi::stri_trans_general(form, "Latin-ASCII"))
+
+# Skupine oblika koji bez dijakritičkih znakova postaju isti
+collisions <- form_counts |>
+  filter(n() > 1, .by = ascii)
+
+n_distinct(collisions$ascii)
+
+collisions |>
+  arrange(ascii, desc(n)) |>
+  summarise(forms = str_c(form, " (", n, ")", collapse = ", "), total = sum(n), .by = ascii) |>
+  slice_max(total, n = 15)
+```
+
+Bez dijakritičkih znakova 746 skupina različitih oblika postaje isti oblik. Većina je bezopasna jer je jedan od oblika mnogo češći, kao *za* i *ža*. Neke su, međutim, važne. Zamjenice *vas* i *vaš* te *nas* i *naš* postaju iste, iako su različite riječi. Oblici *zastupnice* i *zastupniče* razlikuju se po padežu. Prvi je nominativ množine ili genitiv jednine, a drugi vokativ kojim se govornik obraća zastupniku. Kod tekstova bez dijakritičkih znakova lematizator to ne može razlikovati pa je i lematizacija lošija.
+
+### Tokenizacija
+
+U ranijim poglavljima tekst smo dijelili na riječi funkcijom `unnest_tokens()`. Za hrvatski ona uglavnom radi dobro, ali ima nekoliko posebnih problema. Usporedimo njezine tokene s tokenima iz korpusa na jednom primjeru. Obični tekst govora nalazi se u datotekama `.txt` s identifikatorom govora i tekstom u svakom retku.
+
+```{r}
+example_text <- read_tsv(
+  "data/parlamint/ParlaMint-HR.txt/2021/ParlaMint-HR_2021-01-19-0.txt",
+  col_names = c("speech_id", "text"), col_types = "cc", quote = ""
+) |>
+  filter(str_detect(text, "HDZ-a")) |>
+  slice(1) |>
+  pull(text) |>
+  str_extract("[^.]*HDZ-a[^.]*\\.")
+
+example_text
+
+tibble(text = example_text) |>
+  unnest_tokens(word, text) |>
+  pull(word)
+```
+
+Funkcija `unnest_tokens()` kraticu *HDZ-a* dijeli na dvije riječi, *hdz* i *a*. U hrvatskom se kratice sklanjaju dodavanjem padežnog nastavka iza spojnice pa je *HDZ-a* genitiv, a *HDZ-om* instrumental. U korpusu ima mnogo takvih tokena.
+
+```{r}
+tokens |>
+  filter(str_detect(token, "^[[:upper:]]{2,}-[[:lower:]]+$")) |>
+  count(token, lemma, sort = TRUE) |>
+  head(8)
+```
+
+Više od 18 tisuća tokena kratica je s padežnim nastavkom. CLASSLA ih ostavlja kao jedan token i lematizira na kraticu pa *HDZ-a* i *HDZ-u* imaju lemu *HDZ*. Funkcija `unnest_tokens()` stvorila bi tisuće lažnih riječi *a*, *u* i *om*, a samu kraticu prepoznala bi tek kad bi stajala u nominativu.
+
+Drugi problem je točka. U hrvatskom se redni brojevi pišu s točkom pa je *2021.* u izrazu *2021. godine* redni broj, a ne kraj rečenice. Točku imaju i mnoge kratice.
+
+```{r}
+tokens |>
+  filter(str_detect(token, "^[0-9]+\\.$")) |>
+  count(upos)
+
+tokens |>
+  filter(str_detect(token, "^[[:alpha:]]+\\.$"), upos != "PUNCT") |>
+  count(token, sort = TRUE) |>
+  head(10)
+```
+
+U korpusu je više od 30 tisuća rednih brojeva s točkom koje CLASSLA označava kao pridjeve i mnogo kratica s točkom, poput *čl.* (članak), *tzv.*, *tj.* i *npr.*. Alat koji svaku točku smatra krajem rečenice pogrešno bi podijelio tekst na rečenice. To nije važno kad brojimo riječi, ali za lematizaciju jest, označavanje i sintaktičku analizu koje rade na razini rečenice. Zato je za hrvatski bolje koristiti tokenizatore naučene na hrvatskim tekstovima.
+
+### Zaustavne riječi
+
+Za uklanjanje čestih riječi u engleskom smo koristili popis zaustavnih riječi iz paketa `tidytext`. Za hrvatski postoji popis iz zbirke *stopwords-iso* dostupan u paketu `stopwords`.
+
+```{r}
+stop_hr <- stopwords::stopwords("hr", source = "stopwords-iso")
+
+length(stop_hr)
+head(stop_hr, 40)
+```
+
+Popis ima 179 riječi, uključujući mnoge oblike pomoćnih glagola i zamjenica. Pogledajmo koje su najčešće riječi u govorima zastupnika nakon što uklonimo riječi s popisa.
+
+```{r}
+#| cache: true
+mp_words <- words |>
+  semi_join(mp_speeches, by = "speech_id")
+
+mp_words |>
+  filter(!form %in% stop_hr) |>
+  count(form, sort = TRUE) |>
+  head(30) |>
+  pull(form)
+```
+
+Među najčešćim riječima i dalje su riječi bez sadržaja, poput *dakle*, *onda*, *evo*, *odnosno* i *zapravo*. Tu su i oblici zamjenica, poput *ovaj*, *ovo* i *toga*. Popis sadrži *ova*, ali ne *ovaj*, *ovo*, *ovog*, *ovom* i *ove*. Zbog bogate morfologije svaka zamjenica ima mnogo oblika, a popis ih ne može sve obuhvatiti.
+
+Bolje rješenje za hrvatski je koristiti oznake vrsta riječi. Umjesto da nabrajamo riječi koje želimo ukloniti, zadržavamo samo vrste riječi koje nose sadržaj, imenice, pridjeve, glagole i vlastita imena, i brojimo leme.
+
+```{r}
+mp_words |>
+  filter(upos %in% c("NOUN", "ADJ", "VERB", "PROPN")) |>
+  count(lemma, sort = TRUE) |>
+  head(30) |>
+  pull(lemma)
+```
+
+Sada su među najčešćim lemama *zakon*, *godina*, *hrvatski*, *Hrvatska*, *pitanje*, *država* i *problem* koje govore o sadržaju rasprava. Ostaju i česti glagoli poput *imati*, *moći* i *trebati* te izrazi pristojnosti, *hvala* i *poštovati* kojima zastupnici počinju govore. Takve riječi možemo dodatno ukloniti vlastitim popisom lema koji je mnogo kraći od popisa oblika jer svaka lema obuhvaća sve svoje oblike.
+
+### Lematizacija i označavanje vrsta riječi
+
+#### Kako rade alati
+
+ParlaMint već sadrži leme i oznake, ali većina tekstova koje istraživači analiziraju nema ih. Za hrvatski postoji nekoliko alata za lematizaciju i označavanje. U R-u je najjednostavnije koristiti paket `udpipe` koji poziva alat UDPipe.
+
+UDPipe je alat koji iz neobrađenog teksta izdvaja rečenice i tokene označava vrste riječi i morfološke značajke, lematizira riječi i gradi sintaktička stabla. Za svaki od tih koraka uči model na korpusu označenom prema shemi UD, a gotovi modeli postoje za pedesetak jezika. Rečenice i tokene prepoznaje neuronska mreža koja za svaki znak predviđa je li posljednji u tokenu ili rečenici. Za označavanje i lematizaciju koristi pravila koja nastaju iz zadnjih nekoliko slova riječi. Na temelju završetka riječi alat predlaže moguće oznake i pravila koja iz oblika stvaraju lemu, a zatim među njima bira prema kontekstu.
+
+Model za hrvatski koji koristimo naučen je na korpusu SET iz zbirke Universal Dependencies. Taj se korpus razvio iz korpusa SETimes.HR koji su Agić, Ljubešić i Merkler ručno lematizirali i označili, a koji je u prvoj inačici imao oko 90 tisuća riječi novinskih tekstova. Novinski tekstovi razlikuju se od saborskih rasprava, a tekstovi su nastali mnogo prije pandemije i potresa o kojima se 2021. mnogo raspravljalo.
+
+CLASSLA, kojim je označen ParlaMint, drukčije je izgrađen. To je inačica neuronskog alata Stanza sveučilišta Stanford, prilagođena južnoslavenskim jezicima. Dobrovoljc i Ljubešić pokazali su da neuronski pristup znatno poboljšava morfosintaktičko označavanje, osobito kad je za odluku potreban širi kontekst. Primjerice, je li imenica muškog roda u nominativu ili akuzativu često ovisi o tome pojavljuje li se drugi od tih padeža negdje drugdje u rečenici. Kod lematizacije neuronski pristup nije donio poboljšanje jer lematizacija ponajviše ovisi o morfološkom rječniku. Hrvatski morfološki rječnik hrLex ima više od 100 tisuća lema i oko tri milijuna oblika.
+
+#### Usporedba s oznakama iz korpusa
+
+Model za `udpipe` preuzeli smo na početku poglavlja. Isprobajmo ga na uzorku od 300 govora zastupnika. Kako bismo usporedili samo lematizaciju i označavanje, a ne i tokenizaciju, modelu dajemo tokene iz korpusa, svaki u svojem retku, a rečenice kao zasebne dokumente. Funkcija `udpipe_annotate()` tada uz argument `tokenizer = "vertical"` ne dijeli tekst sama. Sintaktičku analizu isključujemo jer nam ne treba.
+
+```{r}
+#| cache: true
+udpipe_model <- udpipe_load_model("data/udpipe/croatian-set-ud-2.5-191206.udpipe")
+
+set.seed(1234)
+sample_ids <- sample(mp_speeches$speech_id, 300)
+
+sample_tokens <- tokens |>
+  filter(speech_id %in% sample_ids)
+
+# Jedna rečenica po dokumentu, jedan token po retku
+sample_sentences <- sample_tokens |>
+  summarise(text = str_c(token, collapse = "\n"), .by = sentence_id)
+
+start <- Sys.time()
+udpipe_tokens <- udpipe_annotate(
+  udpipe_model,
+  x = sample_sentences$text,
+  doc_id = sample_sentences$sentence_id,
+  tokenizer = "vertical",
+  parser = "none"
+) |>
+  as_tibble()
+Sys.time() - start
+
+# Isti tokeni istim redoslijedom?
+nrow(udpipe_tokens) == nrow(sample_tokens)
+all(udpipe_tokens$token == sample_tokens$token)
+```
+
+Uzorak ima oko 87 tisuća tokena, a lematizacija i označavanje trajali su petnaestak sekunda. Tokeni su isti i istim redoslijedom pa oznake možemo usporediti redak po redak. Uz vrstu riječi i lemu uspoređujemo i padež.
+
+```{r}
+comparison <- sample_tokens |>
+  transmute(
+    token, upos, lemma,
+    case = str_extract(feats, "(?<=Case=)\\w+"),
+    udpipe_upos = udpipe_tokens$upos,
+    udpipe_lemma = udpipe_tokens$lemma,
+    udpipe_case = str_extract(udpipe_tokens$feats, "(?<=Case=)\\w+")
+  )
+
+comparison |>
+  summarise(
+    same_upos = mean(upos == udpipe_upos),
+    same_lemma = mean(lemma == udpipe_lemma),
+    same_case = mean(case == udpipe_case, na.rm = TRUE)
+  )
+```
+
+Dva alata daju istu vrstu riječi za 95,9 % tokena, istu lemu za 95,2 %, a isti padež za 90,8 % riječi koje imaju padež. To nije točnost UDPipea, nego slaganje dva alata. Ni oznake u ParlaMintu nisu ručne. Erjavec i sur. navode da CLASSLA na standardnim skupovima za provjeru postiže F1 od 94 % do 97 % za morfosintaktičko označavanje i od 98 % do 99 % za lematizaciju, ali upozoravaju da je na parlamentarnim raspravama uspješnost vjerojatno nešto niža. Agić, Ljubešić i Merkler za lematizaciju hrvatskog izvještavaju o točnosti od 97,9 %, a za označavanje vrsta riječi od 97,1 %, na novinskim tekstovima sličnim onima na kojima su alati učeni.
+
+Slaganje se razlikuje među vrstama riječi.
+
+```{r}
+comparison |>
+  summarise(same_lemma = mean(lemma == udpipe_lemma), n = n(), .by = upos) |>
+  arrange(desc(n))
+```
+
+Funkcijske riječi, poput prijedloga, veznika i pomoćnih glagola gotovo se uvijek slažu. Najslabije je slaganje kod pridjeva, vlastitih imena, uzvika i stranih riječi. Pogledajmo najčešće razlike.
+
+```{r}
+comparison |>
+  filter(lemma != udpipe_lemma) |>
+  count(token, lemma, udpipe_lemma, sort = TRUE) |>
+  head(30)
+```
+
+Razlike su poučne. Najčešća je *Hvala* koju UDPipe na početku rečenice lematizira kao nepostojeći glagol *Hvasti*. Riječ je napisana velikim slovom, a pravila izvedena iz završetka riječi predložila su glagolski oblik. U novinskom korpusu na kojem je model učen zahvale na početku rečenice vjerojatno su rijetke, a u Saboru gotovo svaki govor počinje ili završava zahvalom. Slično je s riječi *Zahvaljujem* kojoj UDPipe ostavlja veliko slovo u lemi.
+
+Drugi primjeri pokazuju razlike u pravilima označavanja. CLASSLA oblik *sve* lematizira kao *sav*, a UDPipe ostavlja *sve*. CLASSLA *poštovani* lematizira kao glagol *poštovati*, a UDPipe kao pridjev *poštovan*. Redne brojeve poput *2019.* CLASSLA ostavlja s točkom, a UDPipe bez nje. Kod takvih razlika teško je reći koji je alat u pravu jer ovise o dogovorima o označavanju, a ne o jeziku.
+
+Neke su razlike ipak tipične za hrvatski. Vokativ *potpredsjedniče* kojim se zastupnici obraćaju predsjedavajućem UDPipe ponekad ispravno lematizira kao *potpredsjednik*, a ponekad kao nepostojeći glagol *potpredsjednicati*. Ni CLASSLA ovdje nije pouzdan. Isti oblik lematizira kao *potpredsjednica* ili *potpredsjedniča*, a vokativ *tajniče* kao *tajnič*, dok UDPipe ispravno daje *tajnik*. Vokativ je u novinskim tekstovima rijedak, a u Saboru vrlo čest pa oba alata s njim imaju problema. Oblik *potresa* UDPipe ostavlja nepromijenjen ili ga lematizira kao glagol *potresati*, vjerojatno zato što imenica *potres* u njegovim podacima za učenje nije bila česta.
+
+Kod vrsta riječi najčešće razlike su između čestica i veznika te između pridjeva i drugih vrsta riječi.
+
+```{r}
+comparison |>
+  filter(upos != udpipe_upos) |>
+  count(upos, udpipe_upos, sort = TRUE) |>
+  head(8)
+```
+
+Riječi poput *već*, *tako* i *zato* mogu biti i veznici i prilozi ili čestice, a razlika ovisi o širem kontekstu. Pridjevi se miješaju s imenicama, prilozima i zamjenicama. Pridjev srednjeg roda u nominativu, poput *dobro*, ima isti oblik kao prilog, pa alat mora iz konteksta zaključiti stoji li uz imenicu.
+
+Iz usporedbe proizlaze dva praktična zaključka. Prvo, kad tekst ima gotove oznake dobrog alata, kao ParlaMint, bolje je koristiti njih. Drugo, kad lematiziramo sami, treba provjeriti najčešće leme i ispraviti sustavne pogreške, poput *Hvasti*, koje bi se inače pojavile među najčešćim riječima.
+
+### Morfološke značajke
+
+Oznake ne služe samo lematizaciji. Morfološke značajke same po sebi mogu biti predmet analize, a za neka pitanja u hrvatskom su i nužne.
+
+Hrvatski je jezik s izostavljenim subjektom (engl. *pro-drop*). Umjesto *mi smo odlučili* obično se kaže samo *odlučili smo* jer se lice i broj vide iz glagola. Zamislimo da nas zanima koliko zastupnici govore u prvom licu množine, kao predstavnici skupine, a koliko u prvom licu jednine, u svoje ime. U engleskom bismo mogli brojati zamjenice *we* i *I*. U hrvatskom bismo na taj način propustili većinu slučajeva.
+
+```{r}
+#| cache: true
+party_words <- mp_words |>
+  inner_join(mp_speeches, by = "speech_id") |>
+  filter(party %in% c("HDZ", "SDP", "MOST", "DP", "ZK"))
+
+# Glagoli u prvom licu i osobne zamjenice u prvom licu nominativa
+first_person <- party_words |>
+  filter(str_detect(feats, "Person=1")) |>
+  mutate(
+    type = case_when(
+      upos %in% c("VERB", "AUX") ~ "glagol",
+      upos == "PRON" & str_detect(feats, "Case=Nom") ~ "zamjenica"
+    ),
+    number = str_extract(feats, "(?<=Number=)\\w+")
+  ) |>
+  filter(!is.na(type))
+
+count(first_person, type)
+```
+
+U govorima pet stranaka ima više od 91 tisuću glagola u prvom licu, a samo oko 17 tisuća zamjenica *ja* i *mi* u nominativu. Brojanjem zamjenica obuhvatili bismo manje od petine slučajeva. Uz morfološke značajke možemo brojati glagole, bez obzira na to je li zamjenica izrečena.
+
+```{r}
+first_person |>
+  filter(type == "glagol") |>
+  count(party, number) |>
+  pivot_wider(names_from = number, values_from = n) |>
+  left_join(count(party_words, party, name = "words"), by = "party") |>
+  mutate(
+    plural_share = Plur / (Plur + Sing),
+    plural_per_1000 = 1000 * Plur / words,
+    singular_per_1000 = 1000 * Sing / words
+  )
+```
+
+U svim strankama prvo lice množine nešto je češće od jednine, a razlike među strankama su male. Zastupnici Zeleno-lijeve koalicije i Mosta najčešće govore u prvom licu množine, a zastupnici Mosta i Domovinskog pokreta najčešće u prvom licu jednine. Domovinski pokret ima i najmanji udio množine među glagolima u prvom licu. Za ozbiljniji zaključak trebalo bi razlikovati značenja prvog lica množine jer *mi* može značiti stranku, Sabor, Vladu ili sve građane.
+
+### Imenovani entiteti
+
+ParlaMint sadrži i oznake imenovanih entiteta u četiri skupine, osobe (PER), mjesta (LOC), organizacije (ORG) i ostalo (MISC). Oznaka B označava prvu riječ entiteta, a I sljedeće riječi istog entiteta. Entitete od više riječi spajamo tako da novi entitet počinje sa svakom oznakom B.
+
+```{r}
+#| cache: true
+entities <- tokens |>
+  filter(!is.na(ner), ner != "O") |>
+  mutate(
+    type = str_remove(ner, "^[BI]-"),
+    entity_id = cumsum(str_starts(ner, "B-"))
+  ) |>
+  summarise(
+    type = first(type),
+    form = str_c(token, collapse = " "),
+    lemma = str_c(lemma, collapse = " "),
+    .by = entity_id
+  )
+
+count(entities, type)
+
+entities |>
+  filter(type == "LOC") |>
+  count(lemma, sort = TRUE) |>
+  head(10)
+```
+
+Najčešće spominjano mjesto je Hrvatska, a slijede kratica RH, Zagreb, Europa i Slavonija. Pogledajmo u kojim se oblicima pojavljuje Hrvatska.
+
+```{r}
+entities |>
+  filter(type == "LOC", lemma == "Hrvatska") |>
+  count(form, sort = TRUE)
+```
+
+Hrvatska se najčešće spominje u lokativu, *u Hrvatskoj*, a nominativ *Hrvatska* čini manje od trećine pojavljivanja. Brojanje oblika i ovdje bi dalo pogrešnu sliku.
+
+Kod entiteta od više riječi lematizacija stvara novi problem. Pogledajmo najčešće organizacije.
+
+```{r}
+entities |>
+  filter(type == "ORG") |>
+  count(lemma, sort = TRUE) |>
+  head(12)
+```
+
+Leme entiteta od više riječi nastaju spajanjem lema pojedinih riječi pa *Europska komisija* postaje *europski komisija*, a *Ustavni sud* *ustavan sud*. Pridjev se lematizira u muški rod i gubi slaganje s imenicom. Takve leme dobro služe za brojanje jer spajaju sve padeže, ali za prikaz rezultata bolje je za svaku lemu prikazati njezin najčešći oblik ili nominativ.
+
+### Lematizacija i analiza
+
+Na kraju pogledajmo kako lematizacija mijenja rezultat jedne od prvih tehnika iz ovog udžbenika, tf-idf-a. Za svaku od pet stranaka tražimo riječi koje su za njezine zastupnike karakteristične. Zadržavamo imenice, pridjeve, glagole i vlastita imena i računamo tf-idf jednom za oblike, a jednom za leme.
+
+```{r}
+#| cache: true
+content_words <- party_words |>
+  filter(upos %in% c("NOUN", "ADJ", "VERB", "PROPN"))
+
+tfidf_forms <- content_words |>
+  count(party, term = form) |>
+  bind_tf_idf(term, party, n)
+
+tfidf_lemmas <- content_words |>
+  count(party, term = lemma) |>
+  bind_tf_idf(term, party, n)
+
+n_distinct(tfidf_forms$term)
+n_distinct(tfidf_lemmas$term)
+
+top_terms <- function(tfidf) {
+  tfidf |>
+    slice_max(tf_idf, n = 8, by = party, with_ties = FALSE) |>
+    summarise(terms = str_c(term, collapse = ", "), .by = party)
+}
+
+top_terms(tfidf_forms)
+top_terms(tfidf_lemmas)
+```
+
+Leme smanjuju rječnik s 85 tisuća različitih oblika na 30 tisuća lema. Razlika se vidi i u rezultatima. Kod oblika se ista riječ ponavlja u nekoliko oblika, primjerice *pravoslavna*, *pravoslavne* i *pravoslavnoj* kod Domovinskog pokreta ili *triba*, *tribamo* i *tribali* te *sinj* i *sinja* kod Mosta. Kod lema se ti oblici spajaju u jednu riječ pa na popisu ostaje mjesta za druge riječi. Kod Domovinskog pokreta tako se pojavljuju i *Krajina*, *memorandum* i *četnik*, a kod Mosta *autoput*, *seljak* i *glifosat*. Svaka stranka sada je opisana s više različitih tema.
+
+Primjer *tribati* pokazuje još jednu posebnost hrvatskog. Zastupnici iz Dalmacije govore ikavski pa umjesto *trebati* kažu *tribati*. CLASSLA je te oblike lematizirao kao *tribati*, a ne kao *trebati*.
+
+```{r}
+tokens |>
+  filter(lemma %in% c("trebati", "tribati")) |>
+  count(lemma)
+```
+
+Za hrvatske tekstove, osobito govorene ili s društvenih mreža, treba računati na dijalektne i razgovorne oblike koje alati učeni na standardnom jeziku ne svode uvijek na standardnu lemu. Ovdje je to korisno jer *tribati* govori nešto o govornicima. Kad bismo, međutim, htjeli usporediti koliko često stranke govore o tome što *treba* učiniti, morali bismo *tribati* i *trebati* ručno spojiti.
+
+## Analiza sentimenata na hrvatskom jeziku
+
+U poglavlju o analizi sentimenta sentiment smo mjerili rječnicima. Svaka riječ iz rječnika ima ocjenu, primjerice pozitivnu ili negativnu, a sentiment teksta izračunali smo iz riječi koje sadrži. Taj je pristup jednostavan i proziran, a u društvenim znanostima i dalje je najrašireniji. U političkim znanostima prevladavaju metode temeljene na rječnicima, iako daju prilično grube procjene.
+
+Za engleski postoji mnogo rječnika, a za hrvatski vrlo malo. Mochtak, Rupnik i Ljubešić ističu da se analiza sentimenta političkog govora izvan engleskog govornog područja još uvijek rijetko provodi jer za jezike s manje resursa nedostaje gotovih alata. Uz to, rječnik koji postoji ne može se jednostavno primijeniti na hrvatski tekst. U prethodnom poglavlju vidjeli smo da se ista riječ pojavljuje u mnogo oblika, a rječnici obično sadrže samo osnovni oblik. Negacija se u hrvatskom izražava drukčije nego u engleskom, a politički govor ima vlastite izraze i formule.
+
+U ovom poglavlju koristimo hrvatski rječnik CroSentiLex. Primjenjujemo ga na rasprave u Hrvatskom saboru iz 2021. godine koje smo pripremili u prethodnom poglavlju. Rječnik najprije provjeravamo na saborskim rečenicama koje su označili ljudi, a zatim ga uspoređujemo sa sentimentom koji je za svaku rečenicu u korpusu ParlaMint procijenio jezični model.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjeri"}
+Koristimo tri izvora. Prvi su rasprave u Saboru iz korpusa ParlaMint-HR koje smo preuzeli u prethodnom dijelu. Drugi je rječnik CroSentiLex, a treći skup ParlaSent, s rečenicama iz parlamentarnih rasprava koje su ljudi označili prema sentimentu.
+
+CroSentiLex se nalazi na repozitoriju [HR-CLARIN](http://hdl.handle.net/20.500.14615/2-24) u datoteci `CROSENTILEX.zip`. Datoteku treba preuzeti u pregledniku i raspakirati u mapu `data/CROSENTILEX`. ParlaSent je objavljen na repozitoriju [CLARIN.SI](http://hdl.handle.net/11356/1868) i na Hugging Faceu, pod licencom CC BY-SA 4.0. Rečenice iz Hrvatske, Bosne i Hercegovine i Srbije nalaze se u dvije datoteke.
+
+```{r}
+#| eval: false
+dir.create("data/parlasent", recursive = TRUE, showWarnings = FALSE)
+
+for (f in c("ParlaSent_BCS.jsonl", "ParlaSent_BCS_test.jsonl")) {
+  download.file(
+    str_c("https://huggingface.co/datasets/classla/ParlaSent/resolve/main/", f),
+    file.path("data/parlasent", f)
+  )
+}
+```
+
+Za analizu sentimenta zadržavamo sve govore koji nisu govori predsjedavajućih i za koje znamo tko je govorio. Uz stranku bilježimo je li govornik zastupnik i je li ministar, a uz govor datum i temu.
+
+```{r}
+speeches <- meta |>
+  filter(Speaker_role == "Redovni", !is.na(Speaker_MP)) |>
+  transmute(
+    speech_id = ID,
+    date = as_date(Date),
+    party = Speaker_party,
+    mp = Speaker_MP,
+    minister = Speaker_minister,
+    topic = Topic
+  )
+
+count(speeches, mp, minister)
+```
+
+Većinu govora održali su zastupnici koji nisu ministri. Ministri su održali oko 1500 govora, a oko 2700 govora održali su gosti koji nisu zastupnici ni ministri.
+:::
+
+### Sentiment u korpusu ParlaMint
+
+Inačica 5.0 korpusa ParlaMint za svaku rečenicu sadrži procjenu sentimenta. Procjena se nalazi u komentarima datoteka CoNLL-U u tri oblika. Oznaka `senti_n` je broj na ljestvici od 0 do 5, a oznake `senti_3` i `senti_6` iz njega izvedene kategorije. Mochtak, Rupnik i Ljubešić sentiment su modelirali upravo tako, kao broj od 0 do 5, pri čemu 0 odgovara negativnoj, a 5 pozitivnoj rečenici. Model kojim su procijenili sentiment je XLM-R-parla, višejezični jezični model koji su dodatno učili na 1,72 milijarde riječi iz parlamentarnih rasprava.
+
+Funkcija `read_sentiment()` iz svake datoteke čita samo identifikatore rečenica i procjene sentimenta.
+
+```{r}
+#| cache: true
+read_sentiment <- function(file) {
+  lines <- read_lines(file)
+  lines <- lines[str_starts(lines, "# sent_id = |# senti_3 = |# senti_n = ")]
+  tibble(key = str_extract(lines, "(?<=# )\\w+"), value = str_remove(lines, "^# \\w+ = ")) |>
+    mutate(row = cumsum(key == "sent_id")) |>
+    pivot_wider(names_from = key, values_from = value) |>
+    transmute(sentence_id = sent_id, senti_3, senti_n = as.numeric(senti_n))
+}
+
+model_sentiment <- map(conllu_files, read_sentiment) |>
+  list_rbind()
+
+count(model_sentiment, senti_3)
+
+model_sentiment |>
+  summarise(min = min(senti_n), max = max(senti_n), .by = senti_3)
+```
+
+Model je 286 tisuća rečenica podijelio na tri gotovo jednake skupine. Rečenice s ocjenom ispod 1,5 označene su kao negativne, između 1,5 i 3,5 kao neutralne, a iznad 3,5 kao pozitivne. Ocjena ponekad malo izlazi iz ljestvice od 0 do 5 jer model procjenjuje broj, a ne bira kategoriju.
+
+### Rečenice označene ručno
+
+Skup ParlaSent sadrži rečenice iz parlamentarnih rasprava koje su ljudi označili prema sentimentu. Mochtak, Rupnik i Ljubešić objašnjavaju zašto su odabrali rečenice, a ne cijele govore. Govori su ponekad kratki, a ponekad traju i po nekoliko tisuća riječi pa mogu sadržavati mnogo različitih stavova. Rečenica obično izražava jednu misao, a rezultati za rečenice mogu se zbrojiti za govor ili stranku, dok obratno nije moguće.
+
+Rečenice su označene prema ljestvici od šest stupnjeva, od negativnih, preko mješovitih i neutralnih, do pozitivnih, a iz nje je izvedena i podjela na tri kategorije. Slaganje označivača, mjereno Krippendorffovim alfa koeficijentom iznosilo je 0,60 za šest stupnjeva i 0,75 za tri kategorije. Učitavamo rečenice iz Hrvatskog sabora iz obje datoteke. Podaci sadrže i imena govornika, ali njih ne koristimo.
+
+```{r}
+parlasent <- c("data/parlasent/ParlaSent_BCS.jsonl", "data/parlasent/ParlaSent_BCS_test.jsonl") |>
+  map(\(f) jsonlite::stream_in(file(f), verbose = FALSE) |> as_tibble()) |>
+  list_rbind() |>
+  filter(country == "HR") |>
+  transmute(id = row_number(), sentence, label)
+
+nrow(parlasent)
+count(parlasent, label)
+```
+
+Imamo 2723 hrvatske rečenice. Gotovo polovina ih je negativna, trećina neutralna, a manje od petine pozitivna. Kasnije ćemo vidjeti da je ova raspodjela posljedica i načina na koji su rečenice odabrane.
+
+### Rječnik CroSentiLex
+
+#### Automatski dobiveni rječnik
+
+CroSentiLex su izradili Glavaš, Šnajder i Dalbelo Bašić. Autori razlikuju subjektivnost, odnosno izražava li tekst stav ili je neutralan, i polaritet, odnosno je li izraženi stav pozitivan ili negativan. Za hrvatski nije postojao leksički resurs poput WordNeta na kojem su se gradili engleski rječnici pa su sentiment riječi procijenili iz velikog korpusa tekstova. Pošli su od malog skupa ručno odabranih pozitivnih i negativnih riječi. Zatim su izgradili mrežu riječi koje se pojavljuju zajedno i algoritmom PageRank procijenili koliko je svaka riječ blizu pozitivnim, a koliko negativnim početnim riječima.
+
+Rezultat su dva popisa s oko 37 tisuća lema. U jednom su leme poredane prema pozitivnosti, a u drugom prema negativnosti. Datoteke imaju po dva stupca, lemu i ocjenu, odvojene razmakom.
+
+```{r}
+read_crosentilex <- function(file, name) {
+  read_delim(file, delim = " ", col_names = c("lemma", name), col_types = "cd", quote = "") |>
+    mutate("rank_{name}" := row_number())
+}
+
+auto_lexicon <- inner_join(
+  read_crosentilex("data/crosentilex/crosentilex-positives.txt", "pos"),
+  read_crosentilex("data/crosentilex/crosentilex-negatives.txt", "neg"),
+  by = "lemma"
+)
+
+nrow(auto_lexicon)
+
+auto_lexicon |> arrange(rank_pos) |> head(25) |> pull(lemma)
+auto_lexicon |> arrange(rank_neg) |> head(25) |> pull(lemma)
+```
+
+Na vrhu popisa su početne riječi, s ocjenom 1, poput *dobar*, *lijep* i *uspješan* među pozitivnima te *loš*, *rat* i *problem* među negativnima. Glagol *biti* nalazi se na vrhu obaju popisa. Odmah iza početnih riječi pojavljuju se i riječi koje ne izražavaju stav, poput *imati*, *izgrađivati* i *pregršt* među pozitivnima te *izbjegnut*, *imun* i *gurnut* među negativnima. Takve su riječi visoko vjerojatno zato što se u korpusu često pojavljuju uz početne riječi, a ne zato što izražavaju stav.
+
+#### Ručne oznake
+
+Uz automatski dobivene popise, CroSentiLex sadrži i ručne oznake sentimenta za 2500 čestih lema. Svaka lema označena je kao pozitivna (`+`), negativna (`-`) ili neutralna (`0`). Datoteka počinje oznakom redoslijeda bajtova (engl. *byte order mark*), nevidljivim znakom koji neki programi dodaju na početak datoteka UTF-8 pa ga uklanjamo iz prve leme.
+
+```{r}
+gold_lexicon <- read_delim(
+  "data/crosentilex/gs-sentiment-annotations.txt", delim = " ",
+  col_names = c("lemma", "label"), col_types = "cc", quote = ""
+) |>
+  mutate(lemma = str_remove(lemma, "^﻿"))
+
+count(gold_lexicon, label)
+
+gold_lexicon |>
+  filter(lemma %in% c("dobar", "lijep", "problem", "kriza", "korupcija", "potres", "pitanje", "zakon", "moći", "imati", "trebati", "morati"))
+```
+
+Među 2500 lema 364 su označene kao pozitivne, 260 kao negativne, a ostale kao neutralne. Većina oznaka je očekivana. *Kriza*, *korupcija* i *potres* su negativne, a *pitanje* i *zakon* neutralni. Neke oznake, međutim, mogu iznenaditi. Glagoli *moći* i *imati* označeni su kao pozitivni, a *trebati* i *morati* kao negativni. Kasnije ćemo vidjeti da upravo te riječi imaju velik utjecaj na rezultate.
+
+Ručne oznake omogućuju da provjerimo automatske popise. Za lemu koja je ručno označena kao pozitivna očekujemo da je na popisu pozitivnih riječi rangirana bolje nego na popisu negativnih, a za negativnu obratno.
+
+```{r}
+gold_lexicon |>
+  filter(label != "0") |>
+  inner_join(auto_lexicon, by = "lemma") |>
+  mutate(auto_label = if_else(rank_pos < rank_neg, "+", "-")) |>
+  count(label, auto_label) |>
+  mutate(share = n / sum(n), .by = label)
+```
+
+Rezultat je iznenađujući. Od 364 lema koje su ljudi označili kao pozitivne, samo četvrtina je na popisu pozitivnih riječi bolje rangirana nego na popisu negativnih. Kod negativnih lema to vrijedi za manje od polovine. Automatske ocjene na ovim lemama dakle ne razlikuju pozitivne riječi od negativnih bolje od slučaja. Moguće je da autori popise nisu namijenili ovakvoj upotrebi, a cijeli opis njihove metode i vrednovanja ovdje ne možemo provjeriti. U svakom slučaju, za našu analizu sigurnije je koristiti ručne oznake.
+
+Isto su učinili i Mochtak, Rupnik i Ljubešić. Za odabir rečenica u skupu ParlaSent koristili su upravo ručno označeni dio CroSentiLexa. Naš rječnik zato čine 624 leme s ručnom oznakom, s vrijednošću 1 za pozitivne i -1 za negativne.
+
+```{r}
+lexicon <- gold_lexicon |>
+  filter(label != "0") |>
+  transmute(lemma, value = if_else(label == "+", 1, -1))
+```
+
+### Rječnik i hrvatska morfologija
+
+#### Leme i oblici
+
+Rječnik sadrži leme, a tekst oblike riječi. Rečenice iz ParlaSenta nemaju leme pa ih lematiziramo UDPipeom, kao u prethodnom poglavlju. Ovaj put tekst dajemo u izvornom obliku pa UDPipe sam dijeli rečenice na tokene. Za svaku rečenicu zadržavamo oblike i leme svedene na mala slova.
+
+```{r}
+#| cache: true
+model_file <- list.files("data/udpipe", pattern = "^croatian-set.*\\.udpipe$", full.names = TRUE)
+udpipe_model <- udpipe_load_model(model_file)
+
+parlasent_tokens <- udpipe_annotate(
+  udpipe_model,
+  x = parlasent$sentence,
+  doc_id = as.character(parlasent$id),
+  parser = "none"
+) |>
+  as_tibble() |>
+  filter(upos != "PUNCT") |>
+  transmute(
+    id = as.integer(doc_id),
+    position = as.integer(token_id),
+    form = str_to_lower(token),
+    lemma = str_to_lower(lemma),
+    upos, feats
+  )
+
+nrow(parlasent_tokens)
+```
+
+Usporedimo koliko riječi iz rječnika pronalazimo kad tražimo oblike, a koliko kad tražimo leme.
+
+```{r}
+coverage <- function(column) {
+  parlasent_tokens |>
+    inner_join(lexicon, by = join_by({{ column }} == lemma)) |>
+    summarise(hits = n(), sentences = n_distinct(id) / nrow(parlasent))
+}
+
+bind_rows(forms = coverage(form), lemmas = coverage(lemma), .id = "match")
+```
+
+Kad tražimo oblike, pronalazimo oko 1300 riječi iz rječnika, u trećini rečenica. Kad tražimo leme, pronalazimo više od četiri puta više riječi, u gotovo četiri petine rečenica. Bez lematizacije rječnik bi propustio većinu riječi koje sadrži jer bi prepoznao samo one u osnovnom obliku. Pridjev *dobar* prepoznao bi, ali *dobra*, *dobrog* i *dobrim* ne bi.
+
+#### Negacija
+
+Rečenica *to nije dobro rješenje* sadrži pozitivnu riječ *dobar*, ali izražava negativan stav. U poglavlju o analizi sentimenta negaciju smo prepoznavali prema riječima poput *not* i *never* ispred riječi iz rječnika. U hrvatskom se negacija izražava na nekoliko načina. Česticom *ne* niječu se glagoli (*ne slažem se*), a nijekani oblici pomoćnih glagola su posebne riječi (*nije*, *nisu*, *neće*). Neki glagoli imaju nijekani oblik kao zasebnu lemu, poput *nemati* uz *imati*. Hrvatski uz to ima višestruku negaciju pa se u rečenici *nitko nikad ništa nije rekao* niječe više riječi odjednom.
+
+Oznake vrsta riječi pomažu nam prepoznati negaciju. UDPipe nijekanim riječima pridružuje morfološku značajku `Polarity=Neg`.
+
+```{r}
+parlasent_tokens |>
+  filter(str_detect(feats, "Polarity=Neg")) |>
+  count(form, upos, sort = TRUE) |>
+  head(8)
+```
+
+Najčešće nijekane riječi su čestica *ne* i nijekani oblici glagola *biti* i *htjeti*. Pravilo za negaciju može biti jednostavno. Ako se nijekana riječ nalazi do tri mjesta ispred riječi iz rječnika, vrijednost te riječi mijenjamo u suprotnu. Funkcija `lexicon_score()` računa zbroj vrijednosti riječi iz rječnika za svaku rečenicu s pravilom za negaciju ili bez njega. Napisana je tako da radi i na ParlaSentu i na ParlaMintu pa prima ime stupca s identifikatorom rečenice.
+
+```{r}
+lexicon_score <- function(tokens, id, lexicon, negation = TRUE, window = 3) {
+  tokens <- tokens |>
+    mutate(position = row_number(), .by = {{ id }})
+
+  hits <- tokens |>
+    inner_join(lexicon, by = "lemma")
+
+  if (negation) {
+    negators <- tokens |>
+      filter(str_detect(feats, "Polarity=Neg")) |>
+      select({{ id }}, neg_position = position)
+
+    flipped <- hits |>
+      select({{ id }}, position) |>
+      inner_join(negators, by = join_by({{ id }}), relationship = "many-to-many") |>
+      filter(neg_position < position, position - neg_position <= window) |>
+      distinct({{ id }}, position) |>
+      mutate(flip = TRUE)
+
+    hits <- hits |>
+      left_join(flipped, by = join_by({{ id }}, position)) |>
+      mutate(value = if_else(coalesce(flip, FALSE), -value, value))
+  }
+
+  hits |>
+    summarise(score = sum(value), hits = n(), .by = {{ id }})
+}
+```
+
+### Provjera na ljudskim oznakama
+
+#### Rječnik i ljudske oznake
+
+Rečenica je pozitivna ako je zbroj vrijednosti veći od nule, negativna ako je manji, a neutralna ako je nula ili ako rečenica ne sadrži nijednu riječ iz rječnika. Uspješnost mjerimo točnošću i makro-F1 mjerom koju smo upoznali u poglavlju o nadziranom strojnom učenju. Makro-F1 je prosjek F1 mjera za tri kategorije pa svaka kategorija vrijedi jednako bez obzira na to koliko je česta.
+
+```{r}
+to_category <- function(score) {
+  case_when(score > 0 ~ "Positive", score < 0 ~ "Negative", .default = "Neutral")
+}
+
+macro_f1 <- function(truth, prediction) {
+  map_dbl(c("Negative", "Neutral", "Positive"), \(category) {
+    tp <- sum(truth == category & prediction == category)
+    precision <- tp / sum(prediction == category)
+    recall <- tp / sum(truth == category)
+    2 * precision * recall / (precision + recall)
+  }) |>
+    mean()
+}
+
+evaluate_lexicon <- function(lexicon, negation) {
+  scores <- lexicon_score(parlasent_tokens, id, lexicon, negation = negation)
+  parlasent |>
+    left_join(scores, by = "id") |>
+    mutate(prediction = to_category(coalesce(score, 0))) |>
+    summarise(accuracy = mean(prediction == label), macro_f1 = macro_f1(label, prediction))
+}
+```
+
+Isprobavamo četiri inačice, s pravilom za negaciju i bez njega te s cijelim rječnikom i bez nekoliko čestih glagola. Glagoli *moći*, *imati*, *trebati*, *morati*, *znati*, *postojati*, *dobiti* i *nemati* najčešće su riječi iz rječnika u ovim rečenicama, a u saborskom govoru uglavnom ne izražavaju stav.
+
+```{r}
+#| cache: true
+parlasent_tokens |>
+  inner_join(lexicon, by = "lemma") |>
+  count(lemma, value, sort = TRUE) |>
+  head(10)
+
+generic_verbs <- c("moći", "imati", "trebati", "morati", "znati", "postojati", "dobiti", "nemati")
+lexicon_reduced <- filter(lexicon, !lemma %in% generic_verbs)
+
+bind_rows(
+  "cijeli rječnik" = evaluate_lexicon(lexicon, negation = FALSE),
+  "cijeli rječnik, negacija" = evaluate_lexicon(lexicon, negation = TRUE),
+  "bez čestih glagola" = evaluate_lexicon(lexicon_reduced, negation = FALSE),
+  "bez čestih glagola, negacija" = evaluate_lexicon(lexicon_reduced, negation = TRUE),
+  .id = "variant"
+)
+```
+
+Rječnik bez ikakvih prilagodbi točno svrstava 42 % rečenica. Pravilo za negaciju povećava točnost na 45 %, a izbacivanje čestih glagola na 44 %. Obje prilagodbe zajedno također daju 45 % jer se njihovi učinci djelomično preklapaju. To je tek nešto bolje od uvijek istog odgovora. Kad bismo svaku rečenicu proglasili negativnom, bili bismo točni za 45 % rečenica, iako bi makro-F1 tada bio vrlo nizak. Za usporedbu, Mochtak, Rupnik i Ljubešić s modelom BERTić, učenim na ovim podacima, postigli su makro-F1 od oko 0,79 na rečenicama iz sva tri parlamenta.
+
+Pogledajmo gdje rječnik griješi.
+
+```{r}
+parlasent_scored <- parlasent |>
+  left_join(lexicon_score(parlasent_tokens, id, lexicon_reduced), by = "id") |>
+  mutate(prediction = to_category(coalesce(score, 0)))
+
+count(parlasent_scored, label, prediction) |>
+  pivot_wider(names_from = prediction, values_from = n)
+```
+
+Rječnik najviše griješi kod negativnih rečenica od kojih mnoge proglašava pozitivnima ili neutralnima. Pogledajmo nekoliko takvih rečenica.
+
+```{r}
+set.seed(1234)
+
+examples <- parlasent_scored |>
+  filter(label == "Negative", prediction == "Positive") |>
+  slice_sample(n = 4)
+
+examples$sentence
+
+# Riječi iz rječnika u tim rečenicama
+parlasent_tokens |>
+  semi_join(examples, by = "id") |>
+  inner_join(lexicon_reduced, by = "lemma") |>
+  select(id, form, lemma, value)
+```
+
+Primjeri pokazuju različite razloge pogrešaka. Prva rečenica govori o radnoj nesigurnosti u zemljama *u razvoju*, a riječi *razvoj* i *razviti* rječnik smatra pozitivnima. U drugoj je kritika izražena izrazom *nema smisla*, ali pravilo za negaciju ga ne prepoznaje. Negacija je ovdje dio leme *nemati*, a ne zasebna riječ, pa *smisao* ostaje pozitivan. U trećoj je *plaća* pozitivna riječ, a negativni glagol *nemati* izbacili smo zajedno s ostalim čestim glagolima. Četvrta rečenica je ironična. Govornik kritizira bogate sinove tajkuna i bankara, a riječi *bogat* i *sin* rječnik smatra pozitivnima. Mochtak, Rupnik i Ljubešić upozoravaju da se sentiment u parlamentarnim raspravama izražava bitno drukčije nego na društvenim mrežama ili u recenzijama proizvoda. Rječnik izrađen na općem jeziku takve razlike ne može obuhvatiti.
+
+#### Kako su rečenice odabrane
+
+Rezultate treba tumačiti i s obzirom na to kako su rečenice odabrane. Mochtak, Rupnik i Ljubešić nisu ih uzimali nasumično. Iz rasprava su izdvojili rečenice srednje duljine bez govora predsjedavajućih, a zatim su ih uzorkovali uz pomoć ručno označenih riječi iz CroSentiLexa proširenih srpskim prijevodima. Trećina rečenica sadrži barem jednu pozitivnu riječ, trećina barem jednu negativnu, a trećina nijednu. Unatoč tome, negativne rečenice su najčešće, a autori smatraju da bi ih u nasumičnom uzorku bilo još više.
+
+To utječe na naše vrednovanje na dva načina. Rječnik je ovdje u povoljnom položaju jer dvije trećine rečenica sadrže njegove riječi. S druge strane, trećina rečenica odabrana je zato što sadrži pozitivnu riječ, a mnoge od njih su ljudi ipak označili kao negativne. Na nasumičnim saborskim rečenicama rezultati bi mogli biti drukčiji. Općenito, kad provjeravamo neku metodu, treba znati kako je nastao skup na kojem je provjeravamo.
+
+### Sentiment u Saboru 2021.
+
+#### Rječnik i model na razini rečenice
+
+Sada rječnik primjenjujemo na rasprave iz 2021. godine. Leme već imamo iz korpusa, a pravilo za negaciju koristi značajku `Polarity=Neg` iz oznaka alata CLASSLA. Za svaku rečenicu računamo i broj riječi bez interpunkcije.
+
+```{r}
+#| cache: true
+speech_tokens <- tokens |>
+  semi_join(speeches, by = "speech_id") |>
+  filter(upos != "PUNCT") |>
+  mutate(lemma = str_to_lower(lemma))
+
+sentences <- speech_tokens |>
+  count(speech_id, sentence_id, name = "words") |>
+  left_join(lexicon_score(speech_tokens, sentence_id, lexicon_reduced), by = "sentence_id") |>
+  mutate(across(c(score, hits), \(x) coalesce(x, 0))) |>
+  inner_join(model_sentiment, by = "sentence_id") |>
+  mutate(lexicon_3 = to_category(score))
+
+nrow(sentences)
+mean(sentences$hits > 0)
+```
+
+U govorima je oko 229 tisuća rečenica, a gotovo dvije trećine sadrže barem jednu riječ iz rječnika. Koliko se rječnik slaže s modelom?
+
+```{r}
+cor(sentences$score, sentences$senti_n)
+
+count(sentences, senti_3, lexicon_3) |>
+  pivot_wider(names_from = lexicon_3, values_from = n)
+
+mean(sentences$senti_3 == sentences$lexicon_3)
+```
+
+Slaganje je slabo. Korelacija ocjene rječnika i ocjene modela je oko 0,3, a kategorija je ista za 45 % rečenica, kao i kod usporedbe s ljudskim oznakama. Rječnik i model na razini pojedinačne rečenice često se ne slažu.
+
+#### Formule pristojnosti
+
+Prije usporedbe stranaka pogledajmo jednu posebnost saborskog govora. Zastupnici gotovo svaki govor počinju ili završavaju zahvalom, poput *Hvala lijepa* ili *Zahvaljujem*. Pogledajmo kako model ocjenjuje takve rečenice.
+
+```{r}
+first_words <- speech_tokens |>
+  distinct(sentence_id, .keep_all = TRUE) |>
+  select(sentence_id, first_word = token)
+
+sentences <- sentences |>
+  left_join(first_words, by = "sentence_id") |>
+  mutate(thanks = first_word %in% c("Hvala", "Zahvaljujem"))
+
+sentences |>
+  summarise(
+    n = n(),
+    model = mean(senti_n),
+    positive = mean(senti_3 == "Positive"),
+    lexicon = mean(score),
+    .by = thanks
+  )
+```
+
+Više od 19 tisuća rečenica počinje zahvalom, a model gotovo sve takve rečenice ocjenjuje kao pozitivne. To je jezično točno, ali za političku analizu nevažno jer je zahvala formula, a ne stav. Rječnik te rečenice ocjenjuje slično kao ostale jer *hvala* nije u njemu. Ako stranke zahvaljuju različito često, primjerice jer jedne češće dobivaju riječ za kratke replike, zahvale bi mogle iskriviti usporedbu. Zato ih u nastavku izostavljamo.
+
+### Stranke, ministri i teme
+
+Rezultate rečenica zbrajamo za skupine govora. Za model računamo prosječnu ocjenu, a za rječnik zbroj vrijednosti na sto riječi. Usporedimo pet najvećih stranaka, samo za zastupnike koji nisu ministri.
+
+```{r}
+analysed <- sentences |>
+  filter(!thanks) |>
+  inner_join(speeches, by = "speech_id")
+
+summarise_sentiment <- function(data, ...) {
+  data |>
+    summarise(
+      sentences = n(),
+      model = mean(senti_n),
+      negative_share = mean(senti_3 == "Negative"),
+      lexicon_per_100 = 100 * sum(score) / sum(words),
+      .by = c(...)
+    )
+}
+
+party_sentiment <- analysed |>
+  filter(mp == "MP", minister == "notMinister", party %in% c("HDZ", "SDP", "MOST", "DP", "ZK")) |>
+  summarise_sentiment(party) |>
+  arrange(model)
+
+party_sentiment
+```
+
+Oba pristupa daju gotovo isti poredak stranaka. Razlikuju se samo kod SDP-a i Zeleno-lijeve koalicije koje su prema oba pristupa gotovo jednake. Najmanje pozitivni su zastupnici Mosta i Domovinskog pokreta, a najpozitivniji zastupnici HDZ-a. HDZ je 2021. bio vodeća stranka vladajuće većine, a ostale četiri stranke bile su u oporbi. Razlika je velika. Prema modelu, kod zastupnika Mosta je više od polovine rečenica negativno, a kod zastupnika HDZ-a manje od trećine. Oporba kritizira Vladu, a vladajući je brane, i to se jasno vidi u sentimentu.
+
+Isto pokazuje i usporedba ministara s ostalim govornicima.
+
+```{r}
+analysed |>
+  summarise_sentiment(minister)
+```
+
+Ministri govore znatno pozitivnije od ostalih govornika, prema oba pristupa. Pogledajmo i teme govora.
+
+```{r}
+#| fig-height: 6
+topic_sentiment <- analysed |>
+  filter(!is.na(topic)) |>
+  summarise_sentiment(topic)
+
+cor(topic_sentiment$model, topic_sentiment$lexicon_per_100)
+
+topic_sentiment |>
+  arrange(model) |>
+  print(n = Inf)
+
+topic_sentiment |>
+  ggplot(aes(model, lexicon_per_100)) +
+  geom_point(aes(size = sentences), colour = "#8B475D", alpha = 0.6) +
+  geom_text(aes(label = topic), size = 3, vjust = -1) +
+  scale_size_area(max_size = 6, guide = "none") +
+  labs(x = "Prosječna ocjena modela (0–5)", y = "Rječnik: zbroj vrijednosti na 100 riječi")
+```
+
+Na razini tema rječnik i model slažu se mnogo bolje nego na razini rečenica s korelacijom od oko 0,7. Najnegativnije su rasprave o građanskim pravima, aktivnostima Vlade i kriminalu, a najpozitivnije rasprave o međunarodnoj trgovini, javnim dobrima i energiji. Rječnik se od modela najviše razlikuje kod obrazovanja i kulture te rada i socijale koje ocjenjuje pozitivnije. Te teme sadrže mnogo riječi poput *obrazovanje*, *kultura* i *razvoj* koje su u rječniku pozitivne bez obzira na to govori li se o njima pohvalno ili kritički.
+
+Zašto se rječnik i model na razini tema slažu toliko bolje nego na razini rečenica? Kad zbrojimo tisuće rečenica, pogreške u pojedinim rečenicama se djelomično poništavaju, a ostaje ono što je zajedničko većem broju rečenica. Mochtak, Rupnik i Ljubešić zato rezultate za rečenice predlažu zbrajati za veće cjeline. Rječnik je dakle loš alat za procjenu sentimenta pojedine rečenice, ali može biti upotrebljiv za usporedbu velikih skupina tekstova. Pritom treba imati na umu da se pogreške ne poništavaju uvijek. Ako rječnik sustavno griješi kod neke teme, kao kod obrazovanja, ta se pogreška ne poništava, nego ostaje u rezultatu.
+
+#### Sentiment kroz godinu
+
+Na kraju pogledajmo kako se sentiment mijenjao tijekom godine. Rasprave nisu održavane u kolovozu, kad Sabor ne zasjeda.
+
+```{r}
+#| fig-height: 4
+monthly <- analysed |>
+  mutate(month = floor_date(date, "month")) |>
+  summarise_sentiment(month)
+
+cor(monthly$model, monthly$lexicon_per_100)
+
+monthly |>
+  select(month, model, lexicon_per_100) |>
+  arrange(month) |>
+  print() |>
+  mutate(across(-month, \(x) (x - mean(x)) / sd(x))) |>
+  pivot_longer(-month, names_to = "method", values_to = "value") |>
+  mutate(method = if_else(method == "model", "Model", "Rječnik")) |>
+  ggplot(aes(month, value, colour = method)) +
+  geom_line() +
+  geom_point() +
+  scale_colour_manual(values = c("#8B475D", "grey50")) +
+  labs(x = NULL, y = "Standardizirana vrijednost", colour = NULL)
+```
+
+Obje mjere standardizirali smo kako bismo ih mogli prikazati na istoj ljestvici. Mjesečne vrijednosti prate se dobro uz korelaciju oko 0,8. Najpozitivniji mjeseci su travanj i rujan, a najnegativniji lipanj, listopad i studeni. Razlike među mjesecima ipak su mnogo manje od razlika među strankama.
+
+## Tematski i jezični modeli za hrvatski
+
+U prethodna dva dijela vidjeli smo da hrvatski tekst traži drukčiju pripremu od engleskog. Ista riječ pojavljuje se u mnogo oblika, rječnici sadrže leme, a alati za lematizaciju i označavanje griješe drukčije nego na engleskom. U ovom dijelu vraćamo se tematskom modeliranju, vektorskim reprezentacijama i jezičnim modelima te se pitamo kako one rade na hrvatskom.
+
+Nastavljamo s podacima iz prethodna dva dijela. Već su učitani metapodaci o govorima (`meta`), riječi s oznakama iz korpusa ParlaMint (`tokens`), rečenice iz ParlaSenta (`parlasent`) i njihove riječi s lemama (`parlasent_tokens`). Funkciju `macro_f1()` za ocjenu klasifikacije definirali smo u prethodnom dijelu. Vektore rečenica, model word2vec i odgovore jezičnog modela izračunali smo unaprijed, jer to traje dugo, a za vektore i jezični model treba i pokrenuta Ollama. Kod kojim su nastali prikazujemo u odgovarajućim odjeljcima.
+
+Za ovaj dio potrebni su modeli `nomic-embed-text`, `bge-m3` i `qwen2.5:7b` u Ollami. Prvi i treći koristili smo i u prethodnim poglavljima, a drugi se preuzima naredbom u terminalu. Uz pakete koje već koristimo trebaju nam `topicmodels` za tematske modele i `glmnet` za klasifikaciju.
+
+```{r}
+#| include: false
+library(topicmodels)
+library(glmnet)
+```
+
+Za tematsko modeliranje uzimamo govore zastupnika kojima je u korpusu pridružena jedna od tema iz Projekta usporednih politika (engl. *Comparative Agendas Project*, CAP). Govore s temama *Ostalo* i *Miješano* izostavljamo jer ne pripadaju nijednoj određenoj temi. Zadržavamo imenice, pridjeve, glagole i vlastita imena i govore s barem 50 takvih riječi.
+
+```{r}
+#| cache: true
+cap_speeches <- meta |>
+  filter(Speaker_role == "Redovni", !is.na(Topic), !Topic %in% c("Ostalo", "Miješano")) |>
+  select(speech_id = ID, topic = Topic)
+
+topic_words <- tokens |>
+  filter(speech_id %in% cap_speeches$speech_id, upos %in% c("NOUN", "ADJ", "VERB", "PROPN"),
+         str_detect(token, "^\\p{L}")) |>
+  transmute(speech_id, form = str_to_lower(token), lemma = str_to_lower(lemma)) |>
+  filter(n() >= 50, .by = speech_id)
+
+n_distinct(topic_words$speech_id)
+nrow(topic_words)
+```
+
+Za tematsko modeliranje imamo više od 14 tisuća govora s ukupno 2,3 milijuna riječi.
+
+Trebat će nam i tablica koja svakom obliku pridružuje njegovu najčešću lemu i vrstu riječi. Pomoću nje ćemo kasnije oblike svoditi na leme.
+
+```{r}
+#| cache: true
+form_lemma <- tokens |>
+  filter(str_detect(token, "^\\p{L}")) |>
+  count(form = str_to_lower(token), lemma = str_to_lower(lemma), upos) |>
+  slice_max(n, n = 1, by = form, with_ties = FALSE)
+
+nrow(form_lemma)
+```
+
+### Tematski modeli na oblicima i lemama
+
+#### Što kažu istraživanja na engleskom
+
+Prije tematskog modeliranja engleski se tekst često korjenuje, primjerice Porterovim algoritmom, kako bi se riječi poput *happy*, *happily* i *happier* svele na isti oblik. Schofield i Mimno provjerili su donosi li to stvarno korist. Modele učene na korjenovanim i nekorjenovanim tekstovima usporedili su prema vjerojatnosti teksta, koherentnosti tema i stabilnosti modela. Zaključili su da korjenovanje ne poboljšava koherentnost kad se uzme u obzir veličina rječnika, a može smanjiti vjerojatnost teksta i povećati osjetljivost modela na početne slučajne vrijednosti. Model je ionako sam svrstavao česte oblike iste riječi u istu temu pa mu spajanje oblika nije donijelo gotovo ništa.
+
+Autori zato predlažu drugi postupak. Model treba učiti na izvornim oblicima, a tek popis najvjerojatnijih riječi u svakoj temi svesti na osnovne oblike kako bi se teme lakše čitale. Takav postupak je i jeftiniji, jer obrađuje samo nekoliko desetaka riječi po temi, a ne cijeli korpus.
+
+Engleski je, međutim, jezik sa siromašnom morfologijom. U prvom dijelu vidjeli smo da jedan hrvatski pridjev u saborskim raspravama ima i više od 50 oblika. Kad se ista riječ pojavljuje u toliko oblika, svaki je oblik rjeđi, a model ima manje podataka o svakom. Provjerimo vrijedi li zaključak Schofielda i Mimna i za hrvatski.
+
+### Dva rječnika iste veličine
+
+Za oba modela gradimo matricu dokumenata i pojmova. Izostavljamo pojmove koji se pojavljuju u manje od deset govora ili u više od polovine govora. Schofield i Mimno naglašavaju da modele treba uspoređivati pri istoj veličini rječnika jer manji rječnik sam po sebi mijenja rezultate. Zato za oba modela zadržavamo 5000 pojmova koji se pojavljuju u najviše govora.
+
+```{r}
+#| cache: true
+make_dtm <- function(words, column, n_terms = 5000) {
+  terms <- words |>
+    distinct(speech_id, term = .data[[column]]) |>
+    count(term, name = "df") |>
+    filter(df >= 10, df <= n_distinct(words$speech_id) / 2)
+
+  kept <- terms |>
+    slice_max(df, n = n_terms, with_ties = FALSE)
+
+  dtm <- words |>
+    transmute(speech_id, term = .data[[column]]) |>
+    filter(term %in% kept$term) |>
+    count(speech_id, term) |>
+    cast_dtm(speech_id, term, n)
+
+  list(dtm = dtm, vocabulary = nrow(terms), coverage = sum(dtm$v) / nrow(words))
+}
+
+dtms <- list(forms = make_dtm(topic_words, "form"), lemmas = make_dtm(topic_words, "lemma"))
+
+map(dtms, \(d) tibble(vocabulary = d$vocabulary, documents = nrow(d$dtm), coverage = d$coverage)) |>
+  list_rbind(names_to = "words")
+```
+
+Nakon izostavljanja vrlo rijetkih i vrlo čestih pojmova rječnik oblika ima 21 495 pojmova, a rječnik lema 9396, manje od polovine toga. Kad oba skratimo na 5000 pojmova, rječnik lema pokriva 88 % svih riječi u govorima, a rječnik oblika samo 71 %. Ostatak čine vrlo česte riječi koje smo izostavili namjerno i rijetke riječi. Model na oblicima tako ne vidi gotovo trećinu teksta, uglavnom rjeđe oblike riječi koje su u rječniku lema zastupljene svojom lemom.
+
+#### Učenje modela
+
+Za svaku inačicu učimo model s 21 temom, koliko ima tema CAP u našim podacima. Kao u poglavlju o tematskom modeliranju vektorima, parametar alfa zadajemo kao 0,1 i ne procjenjujemo ga. Da bismo mogli provjeriti stabilnost modela, svaki model učimo dvaput s različitim početnim brojem generatora slučajnih brojeva.
+
+Učenje četiri modela na prijenosnom računalu traje više od sat vremena, a svaki model zauzima oko četiri gigabajta radne memorije. Modele zato spremamo u datoteku i ponovno ih učimo samo ako ta datoteka ne postoji.
+
+```{r}
+#| cache: true
+lda_file <- "data/parlamint/lda_2021.rds"
+
+if (!file.exists(lda_file)) {
+  runs <- expand_grid(words = c("forms", "lemmas"), seed = c(1234, 2))
+
+  lda_models <- map2(runs$words, runs$seed, \(w, s) {
+    LDA(dtms[[w]]$dtm, k = 21, method = "VEM",
+        control = list(seed = s, estimate.alpha = FALSE, alpha = 0.1))
+  }) |>
+    set_names(str_c(runs$words, "_", runs$seed))
+
+  saveRDS(lda_models, lda_file)
+}
+
+lda_models <- readRDS(lda_file)
+names(lda_models)
+```
+
+#### Najvjerojatnije riječi
+
+Pogledajmo najprije najvjerojatnije riječi u nekoliko tema modela učenog na oblicima. Teme numeriramo onako kako ih je model numerirao.
+
+```{r}
+lda_top_terms <- function(model, n = 10) {
+  tidy(model, matrix = "beta") |>
+    slice_max(beta, n = n, by = topic, with_ties = FALSE)
+}
+
+top_forms <- lda_top_terms(lda_models$forms_1234)
+
+top_forms |>
+  summarise(terms = str_c(term, collapse = ", "), .by = topic) |>
+  head(8)
+```
+
+Teme su prepoznatljive. Jedna govori o lokalnoj samoupravi, druga o obrazovanju, treća o proračunu, a četvrta o cijepljenju i mjerama protiv bolesti COVID-19. Ipak, među najvjerojatnijim riječima ponavljaju se oblici iste riječi, poput *obrazovanja*, *obrazovanje* i *obrazovanju* ili *proračuna* i *proračun*. U jednoj temi iz modela koju ovdje ne ispisujemo gotovo svih deset najvjerojatnijih riječi su oblici pridjeva *hrvatski* i imenice *Hrvatska*. Model je skupinu oblika jedne riječi proglasio temom.
+
+Koliko je ponavljanja možemo izbrojiti. Svakom obliku pridružujemo njegovu najčešću lemu i za svaku temu brojimo koliko različitih lema ima među deset najvjerojatnijih oblika.
+
+```{r}
+top_forms |>
+  left_join(select(form_lemma, form, lemma), by = c("term" = "form")) |>
+  summarise(lemmas = n_distinct(lemma), .by = topic) |>
+  count(lemmas, name = "topics")
+```
+
+Ni u jednoj temi deset najvjerojatnijih oblika ne pripada deset različitih lema. U 11 tema pripadaju devet lema, a u ostalih deset šest do osam lema pa se do četiri od deset mjesta troše na ponovljene oblike. Popis najvjerojatnijih riječi zato govori manje nego što bi mogao.
+
+Postupak koji predlažu Schofield i Mimno je jednostavan. Najvjerojatnije oblike svodimo na leme i zbrajamo njihove vjerojatnosti. Tako dobivamo popis lema za svaku temu modela učenog na oblicima koji možemo usporediti s modelom učenim na lemama.
+
+```{r}
+post_lemmatised <- tidy(lda_models$forms_1234, matrix = "beta") |>
+  left_join(select(form_lemma, form, lemma), by = c("term" = "form")) |>
+  summarise(beta = sum(beta), .by = c(topic, lemma)) |>
+  slice_max(beta, n = 8, by = topic, with_ties = FALSE) |>
+  summarise(forms_model = str_c(lemma, collapse = ", "), .by = topic)
+
+head(post_lemmatised, 8)
+
+lda_top_terms(lda_models$lemmas_1234, n = 8) |>
+  summarise(lemmas_model = str_c(term, collapse = ", "), .by = topic) |>
+  head(8)
+```
+
+Nakon svođenja na leme teme modela učenog na oblicima postaju čitljivije, ali pokazuju i jedan problem koji u engleskom ne bi bio toliko izražen. Među najvjerojatnijim lemama često su *sav*, *imati*, *moći* i *trebati*. To su riječi koje smo htjeli izostaviti jer se pojavljuju u više od polovine govora. U rječniku lema doista su izostavljene, ali pojedini njihovi oblici, poput *sve*, *ima* ili *može*, pojavljuju se u manje govora od same leme pa su u rječniku oblika ostali. Pravilo za izostavljanje vrlo čestih riječi na oblicima zato ne djeluje kako smo očekivali. Model učen na lemama ima tek jednu temu sastavljenu od takvih glagola, a ostale su sadržajne.
+
+#### Teme i oznake CAP
+
+Teme koje model pronalazi ne moraju odgovarati temama koje su ljudi odredili za CAP, ali je to korisna usporedba. Ako model na lemama bolje razdvaja govore o zdravstvu, poljoprivredi i obrani, njegove bi se teme trebale bolje slagati s oznakama CAP. Svakom govoru pridružujemo temu s najvećim udjelom i slaganje s oznakama CAP mjerimo prilagođenim Randovim indeksom kao u poglavlju o tematskom modeliranju vektorima. Istim indeksom mjerimo i stabilnost, odnosno slaganje dvaju modela istog tipa učenih s različitim početnim brojem.
+
+```{r}
+dominant_topic <- function(model) {
+  tidy(model, matrix = "gamma") |>
+    slice_max(gamma, n = 1, by = document, with_ties = FALSE) |>
+    select(speech_id = document, lda_topic = topic)
+}
+
+assignments <- map(lda_models, dominant_topic) |>
+  list_rbind(names_to = "model") |>
+  pivot_wider(names_from = model, values_from = lda_topic) |>
+  inner_join(cap_speeches, by = "speech_id")
+
+tibble(
+  words = c("forms", "lemmas"),
+  cap_seed_1234 = c(mclust::adjustedRandIndex(assignments$forms_1234, assignments$topic), mclust::adjustedRandIndex(assignments$lemmas_1234, assignments$topic)),
+  cap_seed_2 = c(mclust::adjustedRandIndex(assignments$forms_2, assignments$topic),mclust::adjustedRandIndex(assignments$lemmas_2, assignments$topic)),
+  stability = c(mclust::adjustedRandIndex(assignments$forms_1234, assignments$forms_2),mclust::adjustedRandIndex(assignments$lemmas_1234, assignments$lemmas_2))
+)
+```
+
+Nijedan model ne reproducira teme CAP, što ni ne očekujemo. Model ne zna kako su ljudi definirali kategorije, a govor u Saboru često dotiče više tema. Ipak su teme modela na lemama u oba pokretanja bliže oznakama CAP s indeksima 0,19 i 0,15 prema 0,13 za oba pokretanja modela na oblicima. Model na lemama je i stabilniji. Dva njegova pokretanja govore svrstavaju sličnije s indeksom 0,36 prema 0,31 za model na oblicima.
+
+Razlike nisu velike, ali sve idu u istom smjeru. Za hrvatski tekst zaključak Schofielda i Mimna treba obrnuti. Na engleskom spajanje oblika ne donosi gotovo ništa jer je oblika malo i model ih sam povezuje. Na hrvatskom je oblika toliko da se informacija o jednoj riječi raspršuje na mnogo rijetkih pojmova, pravila za izostavljanje čestih riječi djeluju nepouzdano, a teme se pune ponovljenim oblicima. Lematizacija prije učenja modela tu pomaže i to je preporuka koju smo slijedili i u prethodna dva dijela.
+
+### Vektori riječi
+
+#### word2vec na oblicima i lemama
+
+U poglavlju o vektorskim reprezentacijama koristili smo gotove vektore GloVe naučene na engleskom tekstu. Za hrvatski takvih vektora ima manje, a i gotovi vektori učeni na općem tekstu ne moraju dobro predstavljati saborski govor. Zato smo na govorima zastupnika iz 2021. godine naučili vlastite vektore algoritmom word2vec, jednom na oblicima, a jednom na lemama. Kod prikazujemo, ali ga ne pokrećemo jer smo vektore spremili unaprijed.
+
+```{r}
+#| eval: false
+texts <- tokens |>
+  filter(speech_id %in% meta$ID[meta$Speaker_role == "Redovni"],
+         !upos %in% c("PUNCT", "SYM"), !str_detect(token, "^[0-9.,]+$")) |>
+  summarise(
+    forms = str_c(str_to_lower(token), collapse = " "),
+    lemmas = str_c(str_to_lower(lemma), collapse = " "),
+    .by = speech_id
+  )
+
+set.seed(1234)
+w2v <- map(c(forms = "forms", lemmas = "lemmas"), \(column) {
+  model <- word2vec::word2vec(texts[[column]], type = "skip-gram", dim = 100, window = 5,
+                              iter = 5, min_count = 10, threads = 4)
+  as.matrix(model)
+})
+
+saveRDS(w2v, "data/parlamint/word2vec_2021.rds")
+```
+
+Model je skip-gram sa stotinu dimenzija, prozorom od pet riječi i pet prolaza kroz tekst. Riječi koje se pojavljuju manje od deset puta izostavljene su.
+
+```{r}
+w2v <- readRDS("data/parlamint/word2vec_2021.rds")
+map(w2v, dim)
+```
+
+Model na oblicima ima vektore za 27 tisuća oblika, a model na lemama za 12 tisuća lema. Isti tekst od oko šest milijuna riječi u prvom je slučaju podijeljen na više nego dvostruko više različitih riječi pa model o svakoj zna manje.
+
+#### Najbliži susjedi
+
+Funkcija `nearest()` za zadanu riječ računa kosinusnu sličnost sa svim ostalim riječima i vraća najsličnije.
+
+```{r}
+nearest <- function(m, word, n = 8) {
+  v <- m[word, ]
+  similarity <- as.vector(m %*% v) / (sqrt(rowSums(m^2)) * sqrt(sum(v^2)))
+  names(similarity) <- rownames(m)
+  similarity <- sort(similarity[names(similarity) != word], decreasing = TRUE)
+  str_c(names(similarity)[1:n], collapse = ", ")
+}
+
+tibble(word = c("zakon", "proračun", "potres", "cjepivo", "korupcija", "mirovina")) |>
+  mutate(
+    forms = map_chr(word, \(w) nearest(w2v$forms, w)),
+    lemmas = map_chr(word, \(w) nearest(w2v$lemmas, w))
+  )
+```
+
+Na oblicima su među najbližim susjedima često drugi oblici iste riječi. Uz *proračun* su *proračuna* i *rebalansa*, uz *potres* je *potresa*, uz *cjepivo* je *cjepiva*, a uz *mirovina* su *mirovine*, *starosna* i *starosne*. Model na lemama te mjesto popunjava drugim riječima pa su njegovi susjedi sadržajno bogatiji. Uz *potres* su *razoran*, *zadesiti*, *Banovina* i *epicentar*, a uz *cjepivo* su *doza*, *booster* i nazivi proizvođača cjepiva. Oba modela dobro hvataju kontekst saborskih rasprava iz 2021. godine u kojima su potresi na Banovini i cijepljenje protiv bolesti COVID-19 bile česte teme.
+
+Koliko su susjedi u modelu na oblicima samo drugi oblici iste riječi možemo izmjeriti. Za tisuću najčešćih imenica i pridjeva u obliku nominativa jednine tražimo deset najbližih susjeda i brojimo koliko ih ima istu lemu.
+
+```{r}
+#| cache: true
+frequent <- form_lemma |>
+  filter(upos %in% c("NOUN", "ADJ"), form == lemma, form %in% rownames(w2v$forms)) |>
+  slice_max(n, n = 1000, with_ties = FALSE)
+
+normalised <- w2v$forms / sqrt(rowSums(w2v$forms^2))
+neighbours <- normalised %*% t(normalised[frequent$form, ])
+
+same_lemma <- map_dbl(seq_len(nrow(frequent)), \(i) {
+  similarity <- neighbours[, i]
+  similarity[frequent$form[i]] <- -Inf
+  top <- names(sort(similarity, decreasing = TRUE))[1:10]
+  mean(form_lemma$lemma[match(top, form_lemma$form)] == frequent$lemma[i], na.rm = TRUE)
+})
+
+mean(same_lemma)
+mean(same_lemma > 0)
+```
+
+U prosjeku je tek 8 % najbližih susjeda drugi oblik iste riječi, ali za više od polovine riječi barem jedan od deset susjeda jest njezin drugi oblik. Model na oblicima dakle uglavnom pronalazi sadržajno srodne riječi, ali dio mjesta među susjedima troši na informaciju koju već znamo iz morfologije. Za pretraživanje srodnih pojmova, primjerice pri širenju rječnika, model na lemama zato je praktičniji. Model na oblicima ima prednost kad nas zanima upravo oblik, primjerice kad tražimo izraze u kojima se riječ pojavljuje u određenom padežu.
+
+Vektori riječi imaju i jednu slabost koja je jednaka u oba jezika. Riječi koje se pojavljuju u istim kontekstima dobivaju slične vektore, a to vrijedi i za riječi suprotnog značenja.
+
+```{r}
+tibble(word = c("dobar", "loš")) |>
+  mutate(lemmas = map_chr(word, \(w) nearest(w2v$lemmas, w)))
+```
+
+Među najbližim susjedima riječi *dobar* je *loš* i obratno. Rečenice *ovo je dobar zakon* i *ovo je loš zakon* razlikuju se samo u toj riječi pa model iz konteksta ne može naučiti da su suprotne. Zato vektori riječi sami po sebi nisu dobar alat za analizu sentimenta, nego tek polazište za modele koji uče na označenim primjerima.
+
+### Vektori rečenica i sentiment
+
+#### Dva modela za vektore
+
+U poglavljima o tematskom modeliranju vektorima i o semantičkom pretraživanju koristili smo model `nomic-embed-text` učen pretežno na engleskom tekstu. Vidjeli smo da pitanja na hrvatskom s njim vrlo loše pronalaze odgovarajuće odlomke engleskog teksta. Za hrvatski je primjereniji višejezični model. Model BGE M3 koji smo preuzeli u Ollami pod imenom `bge-m3`, podržava više od 100 jezika i tekstove do 8192 tokena. Učen je na 1,2 milijarde parova tekstova na 194 jezika, a među kojima su i paralelne rečenice iz prijevodnih korpusa, kako bi rečenice istog značenja na različitim jezicima dobile slične vektore. Polazi od modela XLM-RoBERTa, višejezičnog modela učenog na tekstovima na stotinjak jezika među kojima je i hrvatski.
+
+Vektore za sve rečenice iz ParlaSenta izračunali smo unaprijed sljedećim kodom. Za model `nomic-embed-text` rečenicama dodajemo predznak `classification: ` koji model traži kad se vektori koriste za klasifikaciju. Model `bge-m3` predznake ne koristi.
+
+```{r}
+#| eval: false
+embed_texts <- function(model, texts, prefix = "") {
+  batches <- split(seq_along(texts), ceiling(seq_along(texts) / 32))
+  map(batches, \(rows) t(ollamar::embed(model, str_c(prefix, texts[rows])))) |>
+    reduce(rbind)
+}
+
+vectors <- list(
+  nomic = embed_texts("nomic-embed-text", parlasent$sentence, "classification: "),
+  bge = embed_texts("bge-m3", parlasent$sentence)
+) |>
+  map(\(m) { rownames(m) <- parlasent$id; m })
+
+saveRDS(vectors, "data/parlasent/vectors_hr.rds")
+```
+
+```{r}
+vectors <- readRDS("data/parlasent/vectors_hr.rds")
+map(vectors, dim)
+```
+
+#### Klasifikacija
+
+Vektori sami ne govore ništa o sentimentu. Na njima učimo klasifikator kao u poglavlju o nadziranom strojnom učenju. Koristimo multinomnu logističku regresiju s regularizacijom ridge iz paketa `glmnet`. Jačinu regularizacije biramo unakrsnom provjerom unutar skupa za učenje. Uspješnost procjenjujemo peterostrukom unakrsnom provjerom pa za svaku rečenicu imamo predviđanje modela koji tu rečenicu nije vidio. Podjelu na pet dijelova radimo jednom, unutar svake kategorije sentimenta, i koristimo je za sve modele.
+
+```{r}
+set.seed(1234)
+folds <- parlasent |>
+  mutate(fold = sample(rep(1:5, length.out = n())), .by = label) |>
+  pull(fold)
+
+cv_predict <- function(x, y, folds) {
+  prediction <- character(length(y))
+  for (f in 1:5) {
+    train <- folds != f
+    fit <- cv.glmnet(x[train, ], y[train], family = "multinomial", alpha = 0, nfolds = 5)
+    prediction[!train] <- predict(fit, x[!train, ], s = "lambda.min", type = "class")[, 1]
+  }
+  prediction
+}
+
+```
+
+Za usporedbu isti klasifikator učimo i na matricama tf-idf, jednom s oblicima, a jednom s lemama. Riječi i leme rečenica iz ParlaSenta imamo iz prethodnog dijela, u tablici `parlasent_tokens`.
+
+```{r}
+#| cache: true
+tfidf_matrix <- function(column) {
+  m <- parlasent_tokens |>
+    count(id, term = .data[[column]]) |>
+    bind_tf_idf(term, id, n) |>
+    cast_sparse(id, term, tf_idf)
+  m[as.character(parlasent$id), ]
+}
+
+features <- list(
+  `tf-idf, oblici` = tfidf_matrix("form"),
+  `tf-idf, leme` = tfidf_matrix("lemma"),
+  `nomic-embed-text` = vectors$nomic,
+  `bge-m3` = vectors$bge
+)
+
+map(features, dim)
+```
+
+```{r}
+#| cache: true
+predictions <- map(features, \(x) cv_predict(x, parlasent$label, folds))
+
+map(predictions, \(p) tibble(accuracy = mean(p == parlasent$label),
+                             macro_f1 = macro_f1(parlasent$label, p))) |>
+  list_rbind(names_to = "features")
+```
+
+Razlike su velike. Klasifikator na matrici tf-idf s oblicima točno svrstava 55 % rečenica, a s lemama 58 %, uz makro-F1 od 0,44 i 0,49. Lematizacija tu pomaže iz istog razloga kao kod tematskih modela jer na samo 2723 kratke rečenice svaki oblik vidimo premalo puta da bi klasifikator naučio njegovu težinu. Vektori modela `nomic-embed-text` nisu bolji od lema s točnošću od 57 % i makro-F1 od 0,48. Model je učen pretežno na engleskom i hrvatske rečenice predstavlja slabo. Vektori višejezičnog modela `bge-m3` daju točnost od 77 % i makro-F1 od 0,74. To je gotovo dvostruko bolje od rječnika iz prethodnog dijela s točnošću od 45 %, i blizu rezultata modela BERTić učenog upravo na ovim podacima.
+
+### Veliki jezični model
+
+#### Upit na hrvatskom ili na engleskom
+
+Veliki jezični modeli mogu sentiment odrediti bez ikakvih označenih primjera, samo na temelju uputa. U poglavlju o semantičkom pretraživanju koristili smo model Qwen2.5 sa sedam milijardi parametara. Model je učen na 18 bilijuna tokena i objavljen pod licencijom Apache 2.0 pa ga možemo pokretati lokalno. Autori navode da su model učili i na uputama prevedenim s jezika s mnogo resursa na jezike s manje resursa kako bi se sposobnosti modela prenijele na druge jezike. Hrvatski se u izvještaju izrijekom ne spominje.
+
+Model smo pitali za sentiment 300 slučajno odabranih rečenica iz ParlaSenta, jednom s uputom na hrvatskom, a jednom s istom uputom prevedenom na engleski. Rečenice su u oba slučaja na hrvatskom. Temperaturu smo postavili na nulu, a početni broj generatora na 1234 pa model za isti upit uvijek daje isti odgovor.
+
+```{r}
+#| eval: false
+set.seed(1234)
+llm_ids <- sample(parlasent$id, 300)
+
+prompts <- list(
+  hr = list(
+    system = "Ti si stručnjak za analizu političkog govora.",
+    user = "Odredi sentiment sljedeće rečenice iz rasprave u Hrvatskom saboru. Odgovori samo jednom riječju: pozitivan, negativan ili neutralan.\n\nRečenica: "
+  ),
+  en = list(
+    system = "You are an expert in the analysis of political speech.",
+    user = "Determine the sentiment of the following sentence from a debate in the Croatian Parliament. Answer with one word only: positive, negative or neutral.\n\nSentence: "
+  )
+)
+
+ask <- function(prompt, sentence) {
+  ollamar::chat(
+    "qwen2.5:7b",
+    list(list(role = "system", content = prompt$system),
+         list(role = "user", content = str_c(prompt$user, sentence))),
+    output = "text", temperature = 0, seed = 1234
+  ) |>
+    str_squish()
+}
+
+llm <- expand_grid(id = llm_ids, language = names(prompts)) |>
+  left_join(select(parlasent, id, sentence), by = "id") |>
+  mutate(answer = map2_chr(language, sentence, \(l, s) ask(prompts[[l]], s))) |>
+  select(id, language, answer)
+
+saveRDS(llm, "data/parlasent/llm_sentiment.rds")
+```
+
+Model je odgovarao jednom riječju, ali ponekad velikim početnim slovom ili s točkom. Odgovore zato svodimo na mala slova bez interpunkcije i prevodimo u kategorije iz ParlaSenta.
+
+```{r}
+llm <- readRDS("data/parlasent/llm_sentiment.rds") |>
+  mutate(
+    answer = str_to_lower(str_remove_all(answer, "[^\\p{L}]")),
+    prediction = case_match(
+      answer,
+      c("pozitivan", "positive") ~ "Positive",
+      c("negativan", "negative") ~ "Negative",
+      c("neutralan", "neutral") ~ "Neutral"
+    )
+  ) |>
+  left_join(select(parlasent, id, label), by = "id")
+
+count(llm, language, prediction)
+
+llm |>
+  summarise(accuracy = mean(prediction == label), macro_f1 = macro_f1(label, prediction), .by = language)
+```
+
+S uputom na hrvatskom model je 236 od 300 rečenica proglasio neutralnima, a točnost je samo 58 %, uz makro-F1 od 0,52. S istom uputom na engleskom neutralnih je 180, točnost je 70 %, a makro-F1 0,69. Rečenice su u oba slučaja iste i na hrvatskom, a razlikuje se samo jezik upute. Model očito bolje slijedi upute na engleskom na kojem je učen mnogo više.
+
+```{r}
+llm |>
+  count(language, label, prediction) |>
+  pivot_wider(names_from = prediction, values_from = n, values_fill = 0)
+```
+
+Matrica zabune pokazuje gdje je razlika. S hrvatskom uputom model je od 122 negativne rečenice 77 proglasio neutralnima, a od 59 pozitivnih 44. S engleskom uputom negativnih proglašenih neutralnima je 50, a pozitivnih 23. Model rijetko zamijeni pozitivno i negativno, ali s hrvatskom uputom vrlo oprezno izriče bilo kakvu ocjenu.
+
+Za poštenu usporedbu s klasifikatorima moramo ih ocijeniti na istih 300 rečenica. Predviđanja iz unakrsne provjere imamo za sve rečenice pa samo izdvajamo one koje je ocjenjivao i jezični model.
+
+```{r}
+llm_ids <- unique(llm$id)
+
+map(predictions, \(p) {
+  sample <- parlasent$id %in% llm_ids
+  tibble(accuracy = mean(p[sample] == parlasent$label[sample]),
+         macro_f1 = macro_f1(parlasent$label[sample], p[sample]))
+}) |>
+  list_rbind(names_to = "method")
+```
+
+Na istih 300 rečenica klasifikator na vektorima `bge-m3` točno svrstava 79 % rečenica, više od jezičnog modela s bilo kojom uputom. Jezični model nije vidio nijedan označeni primjer, dok je klasifikator učen na više od dvije tisuće rečenica iz istog izvora. Kad označenih primjera nemamo, jezični model s uputom na engleskom je razumno polazište. Kad ih imamo, i jednostavan klasifikator na dobrim višejezičnim vektorima bolji je i mnogo brži jer vektori za sve rečenice nastaju za nekoliko minuta, a odgovori jezičnog modela za 600 upita trajali su pola sata.
+
+### BERTić i modeli učeni za hrvatski
+
+Svi modeli koje smo do sada koristili višejezični su ili engleski. Za hrvatski, bosanski, crnogorski i srpski postoji i model učen upravo na tim jezicima. BERTić su učili Ljubešić i Lauc na više od osam milijardi riječi s mrežnih stranica s hrvatskom, bosanskom, crnogorskom i srpskom domenom. Model ima 110 milijuna parametara u 12 slojeva i učen je postupkom Electra. Za razliku od nekih ranijih modela pri pripremi teksta zadržani su svi znakovi, pa i dijakritički znakovi koje izvorni BERT uklanja.
+
+Na hrvatskom standardnom jeziku BERTić je u morfosintaktičkom označavanju postigao mikro-F1 od 95,81, a alat CLASSLA, kojim su označeni podaci u ParlaMintu, 93,87. U prepoznavanju imenovanih entiteta razlika je veća, 89,21 prema 80,13. Na nestandardnom jeziku s društvenih mreža svi su modeli slabiji, ali BERTić i ondje vodi. Mochtak, Rupnik i Ljubešić model BERTić dodatno su učili na ParlaSentu i za sentiment saborskih rečenica postigli makro-F1 od oko 0,79.
+
+BERTić je model tipa BERT koji se prije upotrebe uči na označenim primjerima za određeni zadatak. Dostupan je na Hugging Faceu, a u R-u se može koristiti preko Pythona, primjerice paketom `reticulate`. U Ollami nije dostupan jer Ollama pokreće modele za vektore i za generiranje teksta, a ne modele koje treba dodatno učiti. Za većinu primjena u društvenim znanostima zato je praktičnije koristiti gotove modele učene na BERTiću, poput onoga kojim je sentiment označen u samom ParlaMintu.

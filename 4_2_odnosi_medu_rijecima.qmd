@@ -1,0 +1,411 @@
+---
+title: "Odnosi među riječima"
+description: "Riječi u tekstu ne stoje same, nego se njihovo značenje oblikuju riječi koje im prethode i koje ih slijede, kao i riječi s kojima se pojavljuju u istoj rečenici ili odlomku. Brojanjem pojedinačnih riječi ti se odnosi gube pa iz analize ispada upravo ono što tekst čini tekstom, a ne popisom riječi. Promatranjem parova uzastopnih riječi i riječi koje se pojavljuju zajedno moguće je otkriti ustaljene izraze, povezane pojmove i skupine riječi koje zajedno grade teme teksta, a mrežni prikazi omogućuju da se ti odnosi vide svi odjednom."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(tidytext)
+library(jsonlite)
+library(igraph)
+library(ggraph)
+library(widyr)
+library(httr2)
+```
+
+U dosadašnjim smo analizama riječi promatrali kao zasebne jedinice. Mnoge se analize teksta, međutim, temelje na odnosima među riječima, odnosno na analizi riječi koje obično slijede neke druge riječi i koje se riječi pojavljuju zajedno u istom dijelu teksta. U ovom ćemo poglavlju takve odnose izračunati i prikazati. Za to ćemo, uz pakete koje već poznajemo, koristiti još tri paketa.
+
+- `igraph` za stvaranje i obradu mreža,
+
+- `ggraph` koji proširuje paket `ggplot2` za crtanje mrežnih prikaza,
+
+- `widyr` koji računa broj zajedničkih pojavljivanja i korelacije parova riječi u urednom obliku podataka.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: članci s Wikipedije o pokretima za građanska prava"}
+Kao primjer koristimo članke s engleske Wikipedije o pet pokreta za građanska prava. To su pokret za građanska prava Afroamerikanaca u SAD-u (*Civil rights movement*), pokret za pravo glasa žena (*Women's suffrage*), pokreti za prava LGBTQ osoba (*LGBTQ movements*), pokret za prava osoba s invaliditetom (*Disability rights movement*) i pokret za prava Amerikanaca meksičkog podrijetla (*Chicano Movement*). Članci su objavljeni pod licencom CC BY-SA koja dopušta njihovu upotrebu uz navođenje izvora. Za razliku od bajki ili govora, to nisu tekstovi jednog autora, nego tekstovi koje zajednički pišu i stalno mijenjaju brojni urednici.
+
+Članke preuzimamo Wikipedijinim programskim sučeljem za koje nije potreban ključ. Argumentom `prop = "extracts|info"` tražimo tekst članka i podatke o njemu, argumentom `explaintext = 1` tekst bez HTML oznaka, a argumentom `redirects = 1` slijedimo preusmjeravanja ako se članak u međuvremenu preimenuje. Svaki odgovor spremamo u zasebnu datoteku JSON. Budući da se članci na Wikipediji stalno mijenjaju, u odgovoru je i oznaka inačice članka (`lastrevid`). Analizirali smo inačice 1383756991 (*Civil rights movement*), 1384696597 (*Women's suffrage*), 1385021613 (*LGBTQ movements*), 1384539268 (*Disability rights movement*) i 1379614627 (*Chicano Movement*).
+
+```{r}
+# Spremljeni članci s Wikipedije
+wiki_files <- c(
+  civil_rights = "data/wiki_civil_rights_movement.json",
+  womens_suffrage = "data/wiki_women_s_suffrage.json",
+  lgbtq = "data/wiki_lgbtq_movements.json",
+  disability_rights = "data/wiki_disability_rights_movement.json",
+  chicano = "data/wiki_chicano_movement.json"
+)
+
+# Podatkovni okvir s jednim odlomkom po retku
+wiki_df <- tibble(
+  movement = names(wiki_files),
+  text = map_chr(wiki_files, \(file) read_json(file)$query$pages[[1]]$extract)
+) |>
+  mutate(
+    # Uklanjanje završnih odjeljaka s poveznicama i literaturom
+    text = str_remove(text, "\n+== (See also|Notes|References|Further reading|External links) ==[\\s\\S]*$"),
+    # Ujednačavanje apostrofa
+    text = str_replace_all(text, "’", "'")
+  ) |>
+  separate_longer_delim(text, delim = "\n") |>
+  mutate(text = str_squish(text)) |>
+  # Uklanjanje praznih redaka i naslova odjeljaka
+  filter(text != "", !str_detect(text, "^==.*==$")) |>
+  mutate(line = row_number(), .before = 1)
+
+# Tokenizacija na bigrame
+wiki_bigram <- wiki_df |>
+  unnest_tokens(bigram, text, token = "ngrams", n = 2) |>
+  filter(!is.na(bigram))
+```
+
+```{r}
+#| eval: false
+# Naslovi članaka i nazivi datoteka
+articles <- c(
+  "Civil rights movement",
+  "Women's suffrage",
+  "LGBTQ movements",
+  "Disability rights movement",
+  "Chicano Movement"
+)
+files <- paste0(
+  "data/wiki_",
+  str_replace_all(str_to_lower(articles), "[^a-z]+", "_"),
+  ".json"
+)
+
+# Preuzimanje i spremanje svakog članka
+walk2(articles, files, \(title, file) {
+  request("https://en.wikipedia.org/w/api.php") |>
+    req_url_query(
+      action = "query",
+      prop = "extracts|info",
+      explaintext = 1,
+      redirects = 1,
+      titles = title,
+      format = "json",
+      formatversion = 2
+    ) |>
+    req_user_agent("Analiza teksta u R-u (udzbenik)") |>
+    req_throttle(rate = 1) |>
+    req_perform() |>
+    resp_body_string() |>
+    write_file(file)
+})
+```
+
+Kod je pokrenut samo jednom, a u nastavku poglavlja radimo sa spremljenim datotekama.
+
+Tekst članaka pripremili smo na način opisan u poglavlju o pretpostavkama za analizu teksta. Uklonili smo naslove odjeljaka i završne odjeljke s poveznicama i literaturom, zaobljene apostrofe zamijenili ravnima i tekst podijelili na odlomke. Tako smo dobili podatkovni okvir `wiki_df` s 566 odlomaka. Stupac `line` sadrži redni broj odlomka, stupac `movement` oznaku pokreta, a stupac `text` tekst odlomka. Članci su vrlo različite duljine. Članak o pokretu za građanska prava Afroamerikanaca ima 271 odlomak i više od 23.000 riječi, a članci o pravu glasa žena i o pravima osoba s invaliditetom tek oko 3.400 riječi.
+:::
+
+Kao što smo vidjeli u poglavlju o pretpostavkama za analizu teksta, funkcija `unnest_tokens()` može tekst podijeliti i na nizove uzastopnih riječi, **n-grame**. Tako možemo promatrati koliko često neka riječ slijedi drugu. Tekst smo podijelili na bigrame, odnosno parove uzastopnih riječi, i spremili u podatkovni okvir `wiki_bigram`.
+
+```{r}
+# Pregled bigrama
+wiki_bigram
+```
+
+Za daljnju je analizu korisno stupac `bigram` podijeliti na dva stupca, `word1` i `word2`, po jedan za svaku riječ bigrama. To radimo funkcijom `separate()` iz paketa `tidyr` kojoj zadajemo stupac koji dijelimo, nazive novih stupaca i znak na kojem se dijeli (`sep = " "`, razmak). Tako možemo, primjerice, ukloniti bigrame u kojima je bilo koja od riječi zaustavna riječ.
+
+```{r}
+# Podjela bigrama na dvije riječi
+wiki_bigram_separated <- wiki_bigram |>
+  separate(bigram, c("word1", "word2"), sep = " ")
+
+# Pregled podijeljenih bigrama
+wiki_bigram_separated
+```
+
+## Brojanje n-grama
+
+Analiza bigrama slična je analizi pojedinačnih riječi. Najjednostavnija je analiza brojanje najčešćih bigrama funkcijom `count()`.
+
+```{r}
+# Brojanje bigrama
+wiki_bigram |>
+  count(bigram, sort = TRUE)
+```
+
+U člancima se pojavljuje 29.543 različita bigrama. Najčešći su *of the* (406 pojavljivanja), *in the* (368), *civil rights* (184) i *to the* (127). Većina od deset najčešćih bigrama, poput *of the*, *in the*, *to the* ili *and the*, sastoji se isključivo od zaustavnih riječi pa o sadržaju članaka ne govori ništa. Iznimke su *civil rights* i *black people*, a bigrami *the first* i *the united* spajaju član *the* s riječima kojima je sadržaj tek naznačen, ali je i u njima zaustavna riječ zapravo višak. Zato iz podijeljenih bigrama uklanjamo one u kojima je bilo `word1` bilo `word2` zaustavna riječ, a zatim brojimo preostale.
+
+```{r}
+# Uklanjanje bigrama sa zaustavnim riječima
+wiki_bigram_separated_stop_words <- wiki_bigram_separated |>
+  filter(!word1 %in% stop_words$word) |>
+  filter(!word2 %in% stop_words$word)
+
+# Brojanje bigrama
+wiki_bigram_count <- wiki_bigram_separated_stop_words |>
+  count(word1, word2, sort = TRUE)
+
+# Pregled
+wiki_bigram_count
+```
+
+Nakon uklanjanja zaustavnih riječi ostalo je 8626 različitih bigrama, otprilike tri i pol puta manje nego prije. Sada su najčešći bigrami *civil rights* (184 pojavljivanja), *black people* (78), *rights movement* (68), *african americans* i *chicano movement* (po 42) te *rights act* (35). Riječ je uglavnom o nazivima pokreta, skupina i zakona, poput *Civil Rights Act* ili *Voting Rights Act*, te o imenima mjesta i ustanova, poput *los angeles* i *supreme court*. Većina bigrama, međutim, pojavljuje se samo jednom ili dvaput. Od 8626 bigrama čak se 7718 pojavljuje samo jednom, a od 380. mjesta nijedan se bigram ne pojavljuje više od dva puta što pokazuje koliko su parovi riječi rjeđi od pojedinačnih riječi.
+
+Podijeljeni bigrami omogućuju i ciljanija pitanja. Primjerice, u tekstu na engleskom jeziku iza naziva ulice obično dolazi riječ *street* pa filtriranjem bigrama u kojima je druga riječ *street* dobivamo popis svih ulica. Na isti način možemo vidjeti koje riječi u člancima dolaze ispred riječi *rights*, odnosno o kakvim se pravima piše.
+
+```{r}
+wiki_bigram_separated_stop_words |>
+  filter(word2 == "rights") |>
+  count(word1, word2, sort = TRUE)
+```
+
+Ispred riječi *rights* pojavljuju se 33 različite riječi. Daleko je najčešća *civil* (184 pojavljivanja), a slijede *human* (22), *voting* (21), *disability* (16), *gay* (13), *lgbtq* (7) i *equal* (5). Već i ovaj kratak popis pokazuje kako pokreti oblikuju svoje zahtjeve. Većina ih se poziva na građanska prava, a pojedini pokreti uz to ističu i prava određene skupine, poput prava osoba s invaliditetom ili prava homoseksualaca, ili određeno pravo, poput prava glasa.
+
+Za neke je analize bigrame nakon filtriranja korisno ponovno spojiti u jedan stupac. To radimo funkcijom `unite()` koja je suprotna funkciji `separate()` i spaja zadane stupce u jedan, s navedenim znakom između njih.
+
+```{r}
+# Ponovno spajanje riječi u bigrame
+wiki_bigram_united <- wiki_bigram_separated_stop_words |>
+  unite(bigram, word1, word2, sep = " ")
+
+# Pregled
+wiki_bigram_united
+```
+
+Na isti se način mogu analizirati i trigrami. Ovdje tekst tokeniziramo na trigrame, uklanjamo retke iz kojih se trigram nije mogao stvoriti, dijelimo trigrame na tri riječi, uklanjamo trigrame sa zaustavnim riječima, brojimo ih i na kraju ponovno spajamo.
+
+```{r}
+# Najčešći trigrami bez zaustavnih riječi
+wiki_df |>
+  unnest_tokens(trigram, text, token = "ngrams", n = 3) |>
+  filter(!is.na(trigram)) |>
+  separate(trigram, c("word1", "word2", "word3"), sep = " ") |>
+  filter(
+    !word1 %in% stop_words$word,
+    !word2 %in% stop_words$word,
+    !word3 %in% stop_words$word
+  ) |>
+  count(word1, word2, word3, sort = TRUE) |>
+  unite(trigram, word1, word2, word3, sep = " ")
+```
+
+Najčešći trigrami su *civil rights movement* (50 pojavljivanja), *civil rights act* (22) te *martin luther king* i *luther king jr* (po 18). Trigrami tako izdvajaju cjelovite nazive pokreta, zakona, osoba i organizacija, poput *voting rights act*, *disability rights movement* i *ku klux klan*, koji se u bigramima raspadaju na dva dijela.
+
+## tf-idf analiza n-grama
+
+Bigram se može tretirati kao pojam na isti način kao pojedinačna riječ. Tako možemo izračunati tf-idf bigrama i pronaći bigrame najkarakterističnije za pojedini pokret.
+
+```{r}
+# tf-idf bigrama
+wiki_bigram_tf_idf <- wiki_bigram_united |>
+  count(movement, bigram) |>
+  bind_tf_idf(bigram, movement, n) |>
+  arrange(desc(tf_idf))
+
+# Pregled
+wiki_bigram_tf_idf
+```
+
+Na vrhu tablice nalaze se bigrami koji imenuju sam pokret ili skupinu o kojoj je riječ. To su *women's suffrage* u članku o pravu glasa žena, *chicano movement* i *mexican american* u članku o pokretu Chicano, *disability rights* i *disabled people* u članku o pravima osoba s invaliditetom te *black people* u članku o pokretu za građanska prava Afroamerikanaca. Svi bigrami u prvih deset redaka imaju isti idf, 1,61, što znači da se svaki pojavljuje u samo jednom članku. To nije slučajno jer tablica ima 8878 redaka, a različitih bigrama ima 8626 pa se tek 205 bigrama pojavljuje u više od jednog članka. Za razliku od pojedinačnih riječi, parovi riječi uglavnom su svojstveni samo jednom članku pa poredak prema tf-idf ovdje ovisi ponajprije o tome koliko se bigram puta pojavljuje (tf).
+
+```{r}
+# Bigrami s najvećim tf-idf vrijednostima po pokretima
+wiki_bigram_tf_idf |>
+  group_by(movement) |>
+  slice_max(tf_idf, n = 10, with_ties = FALSE) |>
+  ungroup() |>
+  mutate(movement = str_replace_all(movement, "_", " ")) |>
+  ggplot(aes(x = tf_idf, y = reorder_within(bigram, tf_idf, movement), fill = movement)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~movement, ncol = 2, scales = "free", labeller = label_wrap_gen(width = 25)) +
+  scale_y_reordered() +
+  labs(x = "tf-idf", y = NULL)
+```
+
+Graf pokazuje bigrame najkarakterističnije za svaki pokret. U većini članaka na vrhu se nalaze bigrami koji opisuju skupinu, njezine zahtjeve i ključne događaje. U članku o pokretu Chicano to su *mexican american*, *chicano art*, *brown berets* i *chicano moratorium*, u članku o pravima osoba s invaliditetom *disabled people*, *disabilities act* i *independent living*, u članku o pokretima LGBTQ osoba *sex marriage* (iz izraza *same-sex marriage*), *sexual orientation*, *gay rights* i *gender identity*, a u članku o pravu glasa žena *woman suffrage*, *suffrage association* te *local elections* i *national elections*. Članak o pokretu za građanska prava Afroamerikanaca ističe se po tome što se među njegovim najkarakterističnijim bigramima nalaze i *civil rights* i *rights movement*, iako se pojavljuju i u drugim člancima. Bigram *civil rights* u tom se članku pojavljuje 166 puta pa visok tf nadoknađuje nizak idf (ln(5/4) ≈ 0,22). Uz njih se ističu *democratic party*, *sit ins* i *jim crow* koji opisuju političke okolnosti i oblike prosvjeda.
+
+Ovaj primjer pokazuje prednost analize bigrama. Parovi riječi mogu otkriti strukturu koja se ne vidi kad se broje samo pojedinačne riječi i daju kontekst koji pojedine riječi čini razumljivijima. Riječ *sex* sama po sebi ne govori mnogo o članku o pokretima LGBTQ osoba, ali bigram *sex marriage* jasno upućuje na borbu za istospolne brakove. No bigrami su mnogo rjeđi od pojedinačnih riječi jer se svaki par riječi pojavljuje rjeđe od bilo koje od riječi koje ga čine. Zato analiza bigrama više dolazi do izražaja na većim zbirkama tekstova, kao što pokazuje i usporedba s kratkim člancima o pravu glasa žena i pravima osoba s invaliditetom, u kojima se većina bigrama na grafu pojavljuje tek nekoliko puta.
+
+## Mreža n-grama
+
+Ponekad je korisno prikazati sve odnose među riječima odjednom, a ne samo nekoliko najčešćih. Jedan od takvih prikaza je **mreža riječi**. Mreža se sastoji od čvorova (engl. *nodes*), u ovom slučaju riječi, i bridova (engl. *edges*) koji povezuju čvorove, u ovom slučaju riječi koje se pojavljuju kao bigram. Za stvaranje mreže potreban je podatkovni okvir s tri vrste stupaca:
+
+- `from` - čvor iz kojeg brid polazi (prva riječ bigrama),
+
+- `to` - čvor u koji brid ulazi (druga riječ bigrama),
+
+- dodatni stupci s atributima bridova (npr. težina brida, ovdje broj pojavljivanja bigrama).
+
+Upravo takav oblik ima podatkovni okvir `wiki_bigram_count`, sa stupcima `word1`, `word2` i `n`. Funkcija `graph_from_data_frame()` iz paketa `igraph` od njega stvara mrežu u kojoj prva dva stupca tumači kao početni i završni čvor, a ostale kao atribute bridova. Kako mreža ne bi bila prenapučena, zadržavamo samo bigrame koji se pojavljuju više od pet puta.
+
+```{r}
+# Mreža bigrama koji se pojavljuju više od pet puta
+wiki_bigram_graph <- wiki_bigram_count |>
+  filter(n > 5) |>
+  graph_from_data_frame()
+
+# Pregled
+wiki_bigram_graph
+```
+
+Paket `igraph` ima i vlastite funkcije za crtanje, no za crtanje mreža u stilu paketa `ggplot2` pogodniji je paket `ggraph`. Mrežu crtamo funkcijom `ggraph()`, a zatim joj, kao u paketu `ggplot2`, dodajemo slojeve. Za osnovni prikaz potrebna su tri sloja, bridovi (`geom_edge_link()`), čvorovi (`geom_node_point()`) i natpisi čvorova (`geom_node_text()`). Argument `layout = "fr"` određuje algoritam (Fruchterman–Reingold) koji raspoređuje čvorove tako da povezani čvorovi budu blizu, a nepovezani daleko. Budući da algoritam uključuje slučajnost, funkcijom `set.seed()` osiguravamo da graf pri svakom pokretanju izgleda jednako.
+
+```{r}
+# Osiguravanje ponovljivosti rasporeda čvorova
+set.seed(2017)
+
+# Osnovni prikaz mreže bigrama
+ggraph(wiki_bigram_graph, layout = "fr") +
+  geom_edge_link() +
+  geom_node_point() +
+  geom_node_text(aes(label = name), vjust = 1, hjust = 1)
+```
+
+Prikaz se može doraditi na nekoliko načina:
+
+- Argumentom `edge_alpha = n` prozirnost brida ovisi o tome koliko je bigram čest pa su češći bigrami tamniji.
+
+- Funkcijom `arrow()` bridovima se dodaju strelice koje pokazuju smjer, odnosno koja riječ dolazi prva.
+
+- Argumentom `end_cap` strelica završava malo prije čvora kako ga ne bi prekrila.
+
+- Čvorovi se povećavaju i boje (`color = "#8B475D"`, `size = 5`).
+
+- Funkcijom `theme_void()` uklanjaju se osi i pozadina koje u mrežnom prikazu nemaju značenje.
+
+```{r}
+# Osiguravanje ponovljivosti rasporeda čvorova
+set.seed(2020)
+
+# Izgled strelica
+a <- arrow(type = "closed", length = unit(0.15, "inches"))
+
+# Dorađeni prikaz mreže bigrama
+ggraph(wiki_bigram_graph, layout = "fr") +
+  geom_edge_link(
+    aes(edge_alpha = n),
+    show.legend = FALSE,
+    arrow = a,
+    end_cap = circle(0.07, "inches")
+  ) +
+  geom_node_point(color = "#8B475D", size = 5) +
+  geom_node_text(aes(label = name), vjust = 1, hjust = 1) +
+  theme_void()
+```
+
+Mreža ima jednu veću središnju skupinu i mnogo malih, međusobno nepovezanih dijelova. Središte skupine je riječ *rights* u koju vode strelice od riječi *civil*, *human*, *voting*, *disability* i *gay*, a iz nje strelice vode prema riječima *movement*, *act*, *activists*, *legislation* i *organizations*. Ta skupina tako sažima zajednički rječnik svih pet pokreta, odnosno borbu za različite vrste prava kroz pokrete, zakone i organizacije. Uz nju se nalazi i manja skupina oko riječi *people* u koju vode strelice od riječi *black*, *disabled* i *jewish*. Mali dijelovi uglavnom su imena osoba i mjesta, poput *rosa* → *parks*, *ella* → *baker* ili *los* → *angeles*, nazivi organizacija i događaja, poput *ku* → *klux* → *klan* i *brown* → *berets* te ustaljeni izrazi poput *police* → *brutality*, *voter* → *registration* i *sexual* → *orientation*.
+
+Ovakva je mreža prikaz **Markovljeva lanca**, modela u kojem izbor svake riječi ovisi samo o riječi koja joj prethodi. Generator teksta koji bi slijedio ovaj model mogao bi, primjerice, krenuti od riječi *martin*, nastaviti s *luther*, a zatim s *king* i *jr*, ili od riječi *civil* preko *rights* do *movement*, birajući svaki put jednu od riječi u koje vodi strelica. Prozirnost strelica pokazuje koliko su pojedini prijelazi česti. Najtamnija strelica, *civil* → *rights* odgovara najčešćem bigramu, a tamne su i strelice *black* → *people* i *rights* → *movement*, dok su strelice bigrama koji se pojavljuju tek nekoliko puta svjetlije.
+
+## Parovi riječi u istom odlomku
+
+Tokenizacija na bigrame korisna je za proučavanje susjednih riječi. Međutim, mogu nas zanimati i riječi koje se pojavljuju zajedno u istom dijelu teksta, iako ne stoje jedna uz drugu. Uredni podaci prikladni su za usporedbe među stupcima ili grupiranje po retcima, ali je s njima teže uspoređivati retke međusobno, npr. izbrojati koliko se puta dvije riječi pojavljuju u istom odlomku. Paket `widyr` olakšava takve izračune tako da podatke privremeno pretvara u široki oblik, provodi izračun i rezultat vraća u uredan oblik.
+
+Kao dio teksta u kojem tražimo zajednička pojavljivanja uzet ćemo odlomak. Svaki odlomak u podatkovnom okviru `wiki_df` ima jedinstven redni broj u stupcu `line` pa ga možemo koristiti kao oznaku odlomka. Tekst tokeniziramo na riječi i uklanjamo zaustavne riječi.
+
+```{r}
+# Riječi po odlomcima, bez zaustavnih riječi
+wiki_paragraph_words <- wiki_df |>
+  unnest_tokens(word, text) |>
+  filter(!word %in% stop_words$word)
+
+# Pregled
+wiki_paragraph_words
+```
+
+Funkcija `pairwise_count()` iz paketa `widyr` broji u koliko se odlomaka svaki par riječi pojavljuje zajedno. Prvi joj je argument stupac s riječima, a drugi stupac koji označava odlomak.
+
+```{r}
+# Broj odlomaka u kojima se parovi riječi pojavljuju zajedno
+wiki_word_pairs <- wiki_paragraph_words |>
+  pairwise_count(word, line, sort = TRUE)
+
+# Pregled
+wiki_word_pairs
+```
+
+Ulazni podaci imali su jedan redak za svaki par odlomka i riječi, a rezultat ima jedan redak za svaki par riječi. I to je uredan oblik podataka, ali drugačije strukture. Tablica ima 834.984 retka, no svaki se par pojavljuje dvaput, jednom kao (*X*, *Y*) i jednom kao (*Y*, *X*) pa je različitih parova upola manje, 417.492. To se vidi već na vrhu tablice jer se najčešći par, *rights* i *civil*, nalazi u prva dva retka, jednom u jednom, a jednom u drugom redoslijedu. Te se dvije riječi zajedno pojavljuju u 128 odlomaka. Slijede parovi *movement* i *rights* (84 odlomka), *people* i *rights* (66), *movement* i *civil* (58) te *black* i *people* (54). Većina tih parova povezuje riječi koje smo već susreli u bigramima, ali par *people* i *rights* pokazuje da se riječi pojavljuju zajedno i kad ne stoje jedna uz drugu. Lako možemo pronaći i riječi koje se najčešće pojavljuju uz neku određenu riječ, primjerice uz riječ *women*.
+
+```{r}
+# Riječi koje se najčešće pojavljuju u istom odlomku kao riječ "women"
+wiki_word_pairs |>
+  filter(item1 == "women")
+```
+
+Riječ *women* pojavljuje se u istim odlomcima s ukupno 1337 različitih riječi. Najčešće se pojavljuje uz *vote* (26 odlomaka), *rights* (19) te *movement*, *suffrage* i *women's* (po 17). Slijede *elections* (14), *united* (13) i *national* (12). Popis tako okuplja rječnik borbe za pravo glasa (*vote*, *suffrage*, *elections*), ali i riječi poput *lgbtq*, koje pokazuju da se žene spominju i u člancima o drugim pokretima. Pritom treba imati na umu da se na vrhu ovakvog popisa nalaze i riječi koje su same po sebi česte pa se pojavljuju uz mnoge druge riječi, poput *rights*, *movement* i *united*. Zato ćemo u sljedećem koraku izračunati korelaciju koja to uzima u obzir.
+
+## Korelacija parova riječi
+
+Parovi riječi koji se najčešće pojavljuju zajedno nisu nužno i najpovezaniji jer to mogu biti jednostavno vrlo česte riječi. Zato je korisnije izračunati **korelaciju među riječima** koja pokazuje koliko se često pojavljuju zajedno u odnosu na to koliko se često pojavljuju odvojeno. Za to se koristi **koeficijent phi** (φ), uobičajena mjera povezanosti dviju binarnih varijabli. On pokazuje koliko je vjerojatnije da se u odlomku pojave obje riječi ili nijedna nego da se pojavi samo jedna od njih.
+
+Koeficijent phi najlakše je objasniti tablicom.
+
+|                       | **Sadrži riječ Y** | **Ne sadrži riječ Y** | **Ukupno** |
+|-----------------------|--------------------|-----------------------|------------|
+| **Sadrži riječ X**    | *n*~11~            | *n*~10~               | *n*~1·~    |
+| **Ne sadrži riječ X** | *n*~01~            | *n*~00~               | *n*~0·~    |
+| **Ukupno**            | *n*~·1~            | *n*~·0~               | *n*        |
+
+U tablici *n*~11~ označava broj odlomaka u kojima se pojavljuju obje riječi, *n*~00~ broj odlomaka u kojima se ne pojavljuje nijedna, a *n*~10~ i *n*~01~ broj odlomaka u kojima se pojavljuje samo jedna od njih. Koeficijent phi tada se računa ovako.
+
+$\phi = \frac{n_{11}n_{00} - n_{10}n_{01}}{\sqrt{n_{1\cdot}n_{0\cdot}n_{\cdot 0}n_{\cdot 1}}}$
+
+Kao i Pearsonov koeficijent korelacije, kreće se od -1 do 1. Vrijednost blizu 1 znači da se riječi gotovo uvijek pojavljuju zajedno, a vrijednost blizu nule da međusobno nisu povezane.
+
+Koeficijent phi računa se funkcijom `pairwise_cor()` iz paketa `widyr` s istim argumentima kao `pairwise_count()`. Prije toga zadržavamo samo riječi koje se pojavljuju barem pet puta. Kod rijetkih riječi korelacija nije pouzdana pa bi dvije riječi koje se pojavljuju samo jednom u istom odlomku imale savršenu korelaciju 1, iako to može biti puka slučajnost.
+
+```{r}
+# Korelacija parova riječi
+wiki_word_cors <- wiki_paragraph_words |>
+  group_by(word) |>
+  filter(n() >= 5) |>
+  ungroup() |>
+  pairwise_cor(word, line, sort = TRUE)
+
+# Pregled
+wiki_word_cors
+```
+
+Tablica ima 1.255.520 redaka, a i ovdje se svaki par pojavljuje dvaput pa je različitih parova 627.760. Toliko parova može se oblikovati od 1121 riječi, koliko ih se u člancima pojavljuje barem pet puta. Najveću korelaciju, 1, ima desetak parova, poput *plessy* i *ferguson*, *ku* i *klux*, *medgar* i *evers*, *emmett* i *till* te *fannie*, *lou* i *hamer*, a što znači da se te riječi pojavljuju uvijek u istim odlomcima. Slijede parovi *martin* i *luther* (0,94), *ella* i *baker* (0,94) te *jim* i *crow* (0,91). Na vrhu tablice tako su gotovo isključivo imena osoba, sudskih presuda i organizacija, a čiji se dijelovi uvijek pojavljuju zajedno. Takve parove već smo susreli među bigramima jer riječi koje stoje jedna uz drugu nužno se nalaze i u istom odlomku. Par *plessy* i *1896* (0,91), međutim, nije bigram, ali povezuje presudu *Plessy v. Ferguson* s godinom u kojoj je donesena jer se uvijek spominju zajedno.
+
+Usporedba s prethodnim ispisom pokazuje i razliku između broja zajedničkih pojavljivanja i korelacije. Par *civil* i *rights* zajedno se pojavljuje u najviše odlomaka (128), ali mu je korelacija 0,71 pa se ne nalazi među parovima s najvećom korelacijom. Obje riječi pojavljuju se i u mnogim odlomcima jedna bez druge pa njihova povezanost, iako česta, nije toliko isključiva kao, primjerice, povezanost riječi *jim* i *crow*.
+
+Tako možemo odabrati nekoliko riječi koje nas zanimaju i pronaći riječi koje su s njima najpovezanije.
+
+```{r}
+# Riječi najpovezanije s odabranim riječima
+wiki_word_cors |>
+  filter(item1 %in% c("women", "gay", "disability", "police")) |>
+  group_by(item1) |>
+  slice_max(correlation, n = 8, with_ties = FALSE) |>
+  ungroup() |>
+  ggplot(aes(x = correlation, y = reorder_within(item2, correlation, item1))) +
+  geom_col() +
+  facet_wrap(~item1, scales = "free") +
+  scale_y_reordered() +
+  labs(x = "Korelacija (phi)", y = NULL)
+```
+
+Graf za svaku od četiri odabrane riječi prikazuje osam riječi s kojima je najviše povezana, odnosno s kojima se najčešće pojavljuje u istim odlomcima u odnosu na to koliko se pojavljuju odvojeno. Svaka od četiri riječi okuplja oko sebe prepoznatljiv dio teme svog pokreta. Riječ *women* najviše je povezana s riječima *vote* (0,42), *elections*, *suffrage* i *women's*, a zatim s *granted* i *governing*, koje opisuju dodjeljivanje prava glasa i sudjelovanje u vlasti. Riječ *gay* najviše je povezana s riječju *lesbian* (0,57), a zatim s *queer*, *liberation*, *transgender*, *bisexual* i *stonewall*, odnosno s drugim skupinama unutar pokreta i događajem koji je označio početak njegova radikalnijeg razdoblja. Riječ *disability* najviše je povezana s riječima *disabilities* (0,60) i *disabled*, a zatim s *living*, *employers* i *transportation*, koje opisuju glavne zahtjeve pokreta, samostalan život, zapošljavanje i pristupačan prijevoz. Riječ *police* najviše je povezana s riječju *brutality* (0,45), a zatim s *arrested*, *fire*, *repression* i *demonstrators*, koje opisuju sukobe policije i prosvjednika.
+
+Pri usporedbi grafova treba imati na umu da svaki ima vlastitu skalu na osi x (`scales = "free"`). Najveće korelacije za riječi *gay* i *disability* veće su od 0,55, a za riječi *women* i *police* manje od 0,5. Riječ *women*, dakle, nije ni s jednom riječi povezana tako snažno kao *disability* s riječju *disabilities*, nego je slabije povezana s više riječi. To je i razumljivo jer se žene spominju u svim člancima, a ne samo u onom o pravu glasa.
+
+Paket `ggraph` možemo koristiti i za prikaz korelacija u obliku mreže. Kako mreža ne bi bila prenapučena, zadržavamo samo parove s korelacijom većom od 0,6. Za razliku od mreže bigrama, ovdje odnosi nemaju smjer jer je korelacija riječi *X* s riječi *Y* jednaka korelaciji riječi *Y* s riječi *X* pa bridovi nemaju strelice. Argument `repel = TRUE` razmiče natpise kako se ne bi preklapali.
+
+```{r}
+# Osiguravanje ponovljivosti rasporeda čvorova
+set.seed(2016)
+
+# Mreža parova riječi s korelacijom većom od 0,6
+wiki_word_cors |>
+  filter(correlation > 0.6) |>
+  graph_from_data_frame() |>
+  ggraph(layout = "fr") +
+  geom_edge_link(aes(edge_alpha = correlation), show.legend = FALSE) +
+  geom_node_point(color = "#8B475D", size = 5) +
+  geom_node_text(aes(label = name), repel = TRUE) +
+  theme_void()
+```
+
+Uz prag od 0,6 mreža se sastoji od mnogo zasebnih dijelova, uglavnom parova riječi, a većinu smo već susreli među bigramima, poput *rosa* i *parks*, *supreme* i *court*, *voter* i *registration* te *sexual* i *orientation*. To nije neočekivano jer riječi koje stoje jedna uz drugu nužno se nalaze i u istom odlomku. Mreža, međutim, otkriva i veze koje bigrami ne pokazuju. Riječi *literacy* i *tests* povezane su s pitanjem prava glasa Afroamerikanaca, *reconstruction* i *slavery* s razdobljem nakon Američkog građanskog rata, a *section*, *504* i *rehabilitation* povezuju se u naziv odredbe zakona o pravima osoba s invaliditetom.
+
+Veće skupine čine riječi koje opisuju pojedine događaje. Riječi *emmett*, *till*, *till's*, *casket* i *funeral* opisuju ubojstvo četrnaestogodišnjeg Emmetta Tilla i sprovod s otvorenim lijesom koji je potaknuo pokret za građanska prava. Riječi *plessy*, *ferguson*, *1896* i *separate* opisuju presudu kojom je rasna segregacija proglašena ustavnom prema načelu *separate but equal*. Riječi *seis*, *boulder*, *car*, *cu*, *park* i *colorado* opisuju ubojstvo šestero aktivista pokreta Chicano u bombaškim napadima u Boulderu 1974. godine. Te skupine pokazuju ono što mreža korelacija može otkriti, a mreža bigrama ne može, odnosno skupinu riječi koje zajedno opisuju jedan događaj ili prizor, iako ne stoje uvijek jedna uz drugu. Za razliku od mreže bigrama, u ovoj su mreži povezane riječi koje se pojavljuju u istim odlomcima, a ne nužno jedna uz drugu pa odnosi nemaju smjer.

@@ -1,0 +1,460 @@
+---
+title: "Rad s neurednim podacima"
+description: "Uredan format pokazao se praktičnim za sve što smo dosad radili, ali izvan paketa `tidytext` većina alata za analizu teksta radi s drugačijim strukturama kao što su matrica dokumenata i pojmova, rijetka matrica i korpusi. Mnogi gotovi skupovi tekstualnih podataka dolaze upravo u tim oblicima, a neke metode, poput tematskog modeliranja, bez njih ne mogu raditi. Zato nam ne treba izbor između urednih alata i ostalih paketa, nego način da podatke po potrebi prenosimo iz jednog oblika u drugi i natrag."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(tidytext)
+library(tm)
+library(quanteda)
+library(Matrix)
+```
+
+U prethodnim poglavljima tekst smo analizirali u urednom formatu, odnosno u tablici s jednim tokenom po dokumentu po retku. Većina R paketa za obradu prirodnog jezika, osim paketa `tidytext`, s tim formatom ne radi. [CRAN Task View](https://cran.r-project.org/web/views/NaturalLanguageProcessing.html) za obradu prirodnog jezika navodi velik broj paketa koji kao ulaz primaju druge strukture podataka i rezultate vraćaju u njima. S gledišta paketa `tidytext` takve su strukture **neuredne** jer u njima jedan redak nije jedno opažanje. Ti su paketi vrlo korisni, a mnoge zbirke tekstova dostupne su upravo u njihovim formatima. Zato je važno znati kako se podaci iz urednog formata prenose u te strukture i kako se iz njih vraćaju u uredni format. Kad to znamo, za svaki korak analize možemo odabrati alat koji mu najbolje odgovara, a da pritom ne moramo odustati ni od urednih alata ni od ostalih paketa.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: The Federalist Papers"}
+Kao primjer koristimo zbirku ***The Federalist Papers***. To je 85 eseja koje su Alexander Hamilton, James Madison i John Jay 1787. i 1788. godine objavljivali u njujorškim novinama pod zajedničkim pseudonimom *Publius* kako bi stanovnike države New York uvjerili da prihvate novi ustav SAD-a. Eseji raspravljaju o odnosu saveza i država, o frakcijama, podjeli vlasti i predstavljanju pa su jedan od temeljnih tekstova američke političke misli. Za ovo su poglavlje pogodni jer zbirka ima mnogo dokumenata, a uz svaki dokument poznat je i autor. Matrica dokumenata i pojmova ima smisla tek kad dokumenata ima više, a metapodaci poput autora pokazuju kako se podaci o dokumentima prenose iz jednog formata u drugi.
+
+Zbirka *The Federalist Papers* nalazi se u javnom vlasništvu i dostupna je na Projektu Gutenberg pod brojem 1404. Kao i u prethodnom poglavlju, iz projekta GITenberg koji čuva preslike knjiga s Projekta Gutenberg kako bi tekst bio jednak onome na kojem je napisano ovo poglavlje.
+
+```{r}
+#| eval: false
+download.file(
+  "https://raw.githubusercontent.com/GITenberg/The-Federalist-Papers_1404/master/1404.txt",
+  destfile = "data/federalist_papers.txt"
+)
+```
+
+Preuzeta datoteka sadrži cijelu zbirku kao običan tekst. Svaki esej počinje retkom poput *FEDERALIST No. 1* nakon kojeg slijede naslov eseja, podatak o novinama u kojima je objavljen, prezime autora velikim slovima i obraćanje *To the People of the State of New York:*. Nakon obraćanja počinje tekst eseja. Na kraju datoteke nalazi se licenca Projekta Gutenberg koja počinje retkom *End of the Project Gutenberg EBook…*.
+
+Tekst najprije učitavamo funkcijom `read_lines()` i uklanjamo licencu na kraju. Funkcija `str_detect()` zatim za svaki redak provjerava je li početak eseja, a funkcija `cumsum()` zbraja te vrijednosti redom. Budući da se `TRUE` zbraja kao 1, a `FALSE` kao 0, zbroj se poveća za jedan na početku svakog eseja pa svaki redak dobiva redni broj eseja kojem pripada. Retci prije prvog eseja imaju broj 0 pa ih uklanjamo.
+
+```{r}
+# Učitavanje teksta
+fed_lines <- read_lines("data/federalist_papers.txt")
+
+# Redak na kojem počinje licenca
+book_end <- str_which(fed_lines, "^End of the Project Gutenberg")
+
+# Retci s rednim brojem eseja
+fed_lines_df <- tibble(text = fed_lines[1:(book_end - 1)]) |>
+  mutate(essay = cumsum(str_detect(text, "^FEDERALIST No\\. \\d+"))) |>
+  filter(essay > 0)
+
+fed_lines_df
+```
+
+Retke svakog eseja zatim dijelimo na zaglavlje i tekst. Unutar svakog eseja funkcija `cumsum()` ponovno broji koliko se puta do tog retka pojavilo obraćanje pa stupac `body` ima vrijednost `TRUE` od retka s obraćanjem nadalje. Funkcijom `summarise()` za svaki esej stvaramo tri stupca. U stupac `header` spajamo retke zaglavlja. U stupac `author` funkcijom `str_subset()` izdvajamo redak koji počinje prezimenom jednog od autora. U stupac `text` spajamo retke teksta bez prvog retka, odnosno bez samog obraćanja.
+
+```{r}
+# Podjela svakog eseja na zaglavlje i tekst
+fed_essays <- fed_lines_df |>
+  group_by(essay) |>
+  mutate(body = cumsum(str_detect(text, "^To the People of the State of New York")) > 0) |>
+  summarise(
+    header = str_c(text[!body], collapse = "\n"),
+    author = str_subset(text, "^(HAMILTON|MADISON|JAY)")[1],
+    text = str_c(text[body][-1], collapse = "\n")
+  )
+```
+
+Naslov je u zaglavlju drugi blok redaka, a blokovi su odvojeni praznim retkom. Neki se naslovi protežu kroz dva retka pa ih ne možemo uzeti iz jednog retka. Funkcija `str_split_i()` dijeli zaglavlje na mjestima na kojima je prazan redak i vraća dio s rednim brojem zadanim trećim argumentom, a funkcija `str_squish()` uklanja prijelome redaka i suvišne razmake. Prezimena autora funkcijom `case_match()` zapisujemo uobičajenim pravopisom, a tri eseja koje su prema ovom izdanju napisali Madison i Hamilton zajedno označavamo kao *Hamilton and Madison*. I tekst eseja funkcijom `str_squish()` zapisujemo u jednom retku.
+
+```{r}
+# Naslov, autor i tekst svakog eseja
+federalist <- fed_essays |>
+  mutate(
+    title = str_split_i(header, "\n\\s*\n", 2) |> str_squish(),
+    author = case_match(
+      author,
+      "HAMILTON" ~ "Hamilton",
+      "MADISON" ~ "Madison",
+      "JAY" ~ "Jay",
+      "MADISON, with HAMILTON" ~ "Hamilton and Madison"
+    ),
+    text = str_squish(text)
+  ) |>
+  select(essay, author, title, text)
+
+# Pregled podatkovnog okvira
+federalist
+
+# Broj eseja po autorima
+federalist |>
+  count(author)
+```
+
+Podatkovni okvir `federalist` ima 85 redaka, po jedan za svaki esej i četiri stupca s rednim brojem eseja, autorom, naslovom i tekstom. Hamilton je napisao 51 esej, Madison 26, Jay 5, a tri su eseja zajednička.
+
+Tekst zatim tokeniziramo na riječi, uklanjamo zaustavne riječi i tokene koji sadrže znamenke, poput brojeva bilježaka i za svaki esej brojimo koliko se puta pojavljuje svaka riječ. Tako dobivamo uredan podatkovni okvir s jednim retkom za svaku kombinaciju eseja i riječi.
+
+```{r}
+# Broj pojavljivanja riječi u svakom eseju
+fed_counts <- federalist |>
+  unnest_tokens(word, text) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "\\d")) |>
+  count(essay, word)
+
+fed_counts
+```
+:::
+
+S gledišta paketa `tidytext` neuredna je svaka struktura u kojoj jedan redak nije jedno opažanje, odnosno jedan token u jednom dokumentu. Najčešće takve strukture u analizi teksta su matrica dokumenata i pojmova, rijetka matrica i korpus. Matrica dokumenata i pojmova i rijetka matrica sadrže tokenizirani tekst, ali ne kao popis tokena, nego kao tablicu u kojoj su dokumenti u retcima, a pojmovi u stupcima. Korpus sadrži tekst prije tokenizacije, zajedno s podacima o dokumentima.
+
+Paket `tidytext` za prelazak između tih struktura i urednog formata ima dvije vrste funkcija. Funkcija `tidy()` neuredni objekt pretvara u uredan podatkovni okvir. To je opća funkcija iz paketa `generics` koju koriste i drugi paketi, a paket `tidytext` dodaje joj metode za matrice dokumenata i pojmova i za korpuse. Funkcije `cast_` rade obrnuto i uredan podatkovni okvir s jednim pojmom po retku pretvaraju u matricu. Za korpuse takve funkcije nema, nego se korpus stvara funkcijama paketa kojem pripada.
+
+U ovom poglavlju koristimo pakete `tm` i `quanteda` zajedno pa treba paziti na funkcije istog imena. Oba paketa imaju funkciju `stopwords()`, a paket `quanteda` ima i funkciju `meta()` istog imena kao funkcija paketa `NLP` koju koristi paket `tm`. Kad je učitano više paketa s funkcijom istog imena, R koristi funkciju iz paketa koji je učitan posljednji. Zato takve funkcije pozivamo zajedno s imenom paketa, primjerice `quanteda::stopwords()` ili `NLP::meta()`.
+
+## Matrica dokumenata i pojmova
+
+**Matrica dokumenata i pojmova** (engl. *document-term matrix*, DTM) tablica je u kojoj svaki redak predstavlja jedan dokument, a svaki stupac jedan pojam. Vrijednost u ćeliji pokazuje koliko se puta pojam pojavljuje u dokumentu. Takva matrica sadrži iste podatke kao tablica riječi `fed_counts` samo u drugom obliku. U urednom je formatu svaka kombinacija dokumenta i pojma zaseban redak, a u matrici su dokumenti u retcima, a pojmovi u stupcima. Na matricama dokumenata i pojmova temelje se mnoge statističke metode analize teksta, primjerice tematsko modeliranje. Najčešće korištena inačica u R-u je klasa `DocumentTermMatrix` iz paketa `tm`.
+
+### Iz urednog formata u matricu
+
+Tablicu riječi u matricu paketa `tm` pretvaramo funkcijom `cast_dtm()`. Argumentom `document` zadajemo stupac s oznakom dokumenta, argumentom `term` stupac s pojmovima, a argumentom `value` stupac s brojem pojavljivanja.
+
+```{r}
+# Pretvaranje urednog formata u DocumentTermMatrix
+fed_dtm <- fed_counts |>
+  cast_dtm(
+    document = essay,
+    term = word,
+    value = n
+  )
+
+# Pregled
+fed_dtm
+```
+
+Ispis sažeto opisuje matricu. Oznaka `documents: 85` znači da matrica ima 85 dokumenata, odnosno eseja, a oznaka `terms: 8086` da se u svim esejima zajedno pojavljuje 8086 različitih riječi. Matrica zato ima 85 × 8086 = 687.310 ćelija. Oznaka `Non-/sparse entries: 43363/643947` pokazuje da 43.363 ćelije sadrže vrijednost veću od nule, a 643.947 vrijednost nula. Udio ćelija s nulom je **rijetkost** (engl. *sparsity*) matrice, ovdje 94 %. Oznaka `Maximal term length` daje duljinu najdulje riječi, a oznaka `Weighting: term frequency (tf)` kaže da su vrijednosti u matrici učestalosti, odnosno broj pojavljivanja riječi u eseju.
+
+### Rad s matricom
+
+Paket `tm` ima funkcije za osnovne podatke o matrici. Funkcije `nDocs()` i `nTerms()` vraćaju broj dokumenata i pojmova, a funkcije `Docs()` i `Terms()` njihove nazive. Nazivi dokumenata su redni brojevi eseja iz stupca `essay`, odnosno oznaka dokumenta koju smo prenijeli u matricu.
+
+```{r}
+# Broj dokumenata i pojmova
+nDocs(fed_dtm)
+nTerms(fed_dtm)
+
+# Nazivi prvih deset dokumenata i prvih deset pojmova
+Docs(fed_dtm)[1:10]
+Terms(fed_dtm)[1:10]
+```
+
+Dio matrice možemo pogledati tako da izdvojimo retke i stupce kao kod obične matrice, a zatim ih funkcijom `as.matrix()` pretvorimo u običnu matricu. Redoslijed je pritom važan. Kad bismo najprije cijelu matricu pretvorili u običnu u memoriji bi nastala matrica sa 687.310 ćelija od kojih je većina nula.
+
+```{r}
+# Prvih pet eseja i prvih osam riječi
+as.matrix(fed_dtm[1:5, 1:8])
+```
+
+Stupci matrice slijede redoslijed kojim su se riječi prvi put pojavile u tablici riječi pa su prvi stupci riječi iz prvog eseja. Već se na ovom isječku vidi koliko je matrica rijetka jer se većina riječi iz prvog eseja ne pojavljuje u sljedeća četiri.
+
+Funkcija `findFreqTerms()` vraća pojmove čiji je ukupan broj pojavljivanja u svim dokumentima najmanje onoliki koliko zadamo argumentom `lowfreq`.
+
+```{r}
+# Riječi koje se u svim esejima zajedno pojavljuju barem 300 puta
+findFreqTerms(fed_dtm, lowfreq = 300)
+```
+
+Barem 300 puta pojavljuje se sedam riječi, *constitution*, *federal*, *government*, *national*, *people*, *power* i *union*, što dobro sažima temu zbirke.
+
+### Iz matrice natrag u uredni format
+
+Matricu u uredni format vraćamo funkcijom `tidy()`.
+
+```{r}
+# Pretvaranje DocumentTermMatrix u uredni format
+fed_dtm_tidy <- tidy(fed_dtm)
+
+fed_dtm_tidy
+
+# Broj redaka
+nrow(fed_dtm_tidy)
+```
+
+Rezultat je uredan podatkovni okvir s tri stupca, `document`, `term` i `count`. U njemu su samo kombinacije dokumenata i pojmova s vrijednošću većom od nule pa je broj redaka jednak broju ćelija matrice s vrijednošću većom od nule. To je 43.363 retka, isto koliko ih ima tablica riječi `fed_counts`. Podaci su, dakle, ostali isti, ali su se promijenila tri stvari. Funkcija `tidy()` uvijek koristi nazive stupaca `document`, `term` i `count` bez obzira na to kako su se stupci zvali prije pretvorbe. Oznaka dokumenta zapisana je kao znakovni niz, a ne kao broj jer je u matrici bila naziv retka. Retci su složeni redoslijedom kojim su vrijednosti spremljene u matrici, odnosno riječ po riječ.
+
+Metapodataka o esejima nema jer matrica za njih nema mjesta. Vraćamo ih spajanjem s tablicom dokumenata. Funkcijom `rename()` najprije vraćamo izvorne nazive stupaca, a funkcijom `as.integer()` oznaku dokumenta pretvaramo u broj kako bi bila iste vrste kao stupac `essay` u tablici dokumenata. Funkcija `left_join()` zatim uz svaki redak dodaje autora i naslov eseja.
+
+```{r}
+# Vraćanje izvornih naziva stupaca i metapodataka
+fed_dtm_tidy |>
+  rename(essay = document, word = term, n = count) |>
+  mutate(essay = as.integer(essay)) |>
+  left_join(federalist |> select(essay, author, title), by = "essay")
+```
+
+Bez pretvorbe oznake u broj spajanje ne bi uspjelo jer funkcija `left_join()` ne spaja stupce različitih vrsta podataka.
+
+## Matrica dokumenata i značajki
+
+Paket `quanteda` ima vlastitu inačicu matrice dokumenata i pojmova koja se naziva **matrica dokumenata i značajki** (engl. *document-feature matrix*, dfm). Naziv *značajka* upućuje na to da stupci ne moraju biti samo riječi, nego i n-grami ili druge jedinice. Za razliku od matrice paketa `tm`, matrica paketa `quanteda` može uz svaki dokument čuvati i metapodatke. Paket ih naziva **varijablama dokumenata** (engl. *document variables*, docvars).
+
+### Iz urednog formata u matricu
+
+Tablicu riječi u matricu paketa `quanteda` pretvaramo funkcijom `cast_dfm()` koja ima iste argumente kao funkcija `cast_dtm()`.
+
+```{r}
+# Pretvaranje urednog formata u dfm
+fed_dfm <- fed_counts |>
+  cast_dfm(
+    document = essay,
+    term = word,
+    value = n
+  )
+
+# Pregled
+fed_dfm
+```
+
+Matrica ima isti sadržaj kao matrica paketa `tm`, odnosno 85 dokumenata i 8086 značajki samo je zapisana u drugoj klasi objekta. Paket `quanteda` ispisuje i rijetkost s dva decimalna mjesta te prvih nekoliko redaka i stupaca matrice.
+
+Funkcija `cast_dfm()` u matricu prenosi samo dokumente, pojmove i brojeve pojavljivanja pa matrica zasad nema varijabli dokumenata. Dodajemo ih funkcijom `docvars()`. Pritom moramo paziti da su metapodaci složeni istim redoslijedom kao dokumenti u matrici. Nazive dokumenata dohvaćamo funkcijom `docnames()`, a funkcija `match()` za svaki dokument pronalazi odgovarajući redak tablice dokumenata.
+
+```{r}
+# Retci tablice dokumenata koji odgovaraju dokumentima u matrici
+doc_rows <- match(docnames(fed_dfm), federalist$essay)
+
+# Dodavanje autora i naslova kao varijabli dokumenata
+docvars(fed_dfm, "author") <- federalist$author[doc_rows]
+docvars(fed_dfm, "title") <- federalist$title[doc_rows]
+
+# Pregled
+fed_dfm
+```
+
+Ispis sada završava oznakom `and 2 docvars` jer matrica uz svaki dokument čuva autora i naslov.
+
+### Rad s matricom
+
+Funkcije `ndoc()` i `nfeat()` vraćaju broj dokumenata i značajki, a funkcije `docnames()` i `featnames()` njihove nazive. Funkcija `docvars()` bez drugog argumenta vraća sve varijable dokumenata kao podatkovni okvir.
+
+```{r}
+# Broj dokumenata i značajki
+ndoc(fed_dfm)
+nfeat(fed_dfm)
+
+# Nazivi prvih deset značajki
+featnames(fed_dfm)[1:10]
+
+# Varijable prvih šest dokumenata
+head(docvars(fed_dfm))
+```
+
+Funkcija `topfeatures()` vraća najčešće značajke u matrici. Varijable dokumenata koriste se, primjerice, za izdvajanje dijela matrice. Funkcija `dfm_subset()` zadržava samo dokumente koji zadovoljavaju uvjet zadan na varijablama dokumenata, slično funkciji `filter()`.
+
+```{r}
+# Deset najčešćih riječi u svim esejima
+topfeatures(fed_dfm, n = 10)
+
+# Matrica samo s Jayevim esejima
+fed_dfm_jay <- dfm_subset(fed_dfm, author == "Jay")
+
+fed_dfm_jay
+
+# Deset najčešćih riječi u Jayevim esejima
+topfeatures(fed_dfm_jay, n = 10)
+```
+
+Matrica s Jayevim esejima ima pet dokumenata. Broj značajki ostao je isti jer funkcija `dfm_subset()` uklanja samo retke, a ne i stupce pa se u njoj nalaze i riječi koje Jay nije koristio. Uz riječi koje su česte u cijeloj zbirci, poput *government* i *people*, među najčešćim riječima u njegovim esejima su *treaties*, *nations*, *war* i *confederacies* jer je pisao o odnosima s drugim državama i opasnostima koje prijete izvana.
+
+### Iz matrice natrag u uredni format
+
+Funkcija `tidy()` i ovu matricu vraća u uredni format.
+
+```{r}
+# Pretvaranje dfm-a u uredni format
+fed_dfm_tidy <- tidy(fed_dfm)
+
+fed_dfm_tidy
+```
+
+Rezultat ima iste stupce kao kod matrice paketa `tm`, odnosno `document`, `term` i `count`. Iako je matrica čuvala autora i naslov, funkcija `tidy()` varijable dokumenata ne prenosi. Vraćamo ih na isti način kao prije, spajanjem s tablicom dokumenata.
+
+```{r}
+# Vraćanje izvornih naziva stupaca i metapodataka
+fed_dfm_tidy |>
+  rename(essay = document, word = term, n = count) |>
+  mutate(essay = as.integer(essay)) |>
+  left_join(federalist |> select(essay, author, title), by = "essay")
+```
+
+Umjesto tablice dokumenata mogli bismo koristiti i varijable dokumenata iz same matrice koje vraća funkcija `docvars()`. Tablica dokumenata ipak je pouzdaniji izvor jer sadrži sve metapodatke, a ne samo one koje smo dodali u matricu.
+
+## Rijetka matrica
+
+Budući da se većina pojmova ne pojavljuje u većini dokumenata, većina vrijednosti u matrici dokumenata i pojmova jednaka je nuli. Zato se takve matrice pohranjuju kao **rijetke matrice** (engl. *sparse matrix*). S njima se može raditi kao s običnim matricama, ali se čuvaju samo vrijednosti koje nisu nula, zajedno s podatkom o tome u kojem su retku i stupcu. Matrice paketa `tm` i `quanteda` i same su rijetke matrice. Osim njih postoji i opća rijetka matrica iz paketa `Matrix` (objekti klase `dgCMatrix`) koja nije vezana uz analizu teksta. Nju koriste mnogi alati koji ne poznaju klase paketa `tm` ili `quanteda`, a osobito alati za strojno učenje.
+
+### Iz urednog formata u rijetku matricu
+
+Tablicu riječi u rijetku matricu paketa `Matrix` pretvaramo funkcijom `cast_sparse()`. Njezini su argumenti redom stupac s retcima matrice, stupac sa stupcima matrice i stupac s vrijednostima. Funkcija `class()` vraća klasu objekta.
+
+```{r}
+# Pretvaranje urednog formata u rijetku matricu
+fed_sparse <- fed_counts |>
+  cast_sparse(essay, word, n)
+
+# Klasa objekta
+class(fed_sparse)
+```
+
+### Rad s rijetkom matricom
+
+S rijetkom matricom radi se kao s običnom matricom. Funkcija `dim()` vraća broj redaka i stupaca, a funkcije `rownames()` i `colnames()` njihove nazive. Retke i stupce izdvajamo uglatim zagradama.
+
+```{r}
+# Broj redaka i stupaca
+dim(fed_sparse)
+
+# Prvih pet eseja i prvih šest riječi
+fed_sparse[1:5, 1:6]
+```
+
+Rezultat je objekt klase `dgCMatrix` s 85 redaka i 8086 stupaca. Pri ispisu dijela matrice ćelije s nulom prikazuju se kao točke, a čime se naglašava da te vrijednosti nisu pohranjene. Na rijetku matricu mogu se primijeniti i funkcije za obične matrice. Funkcija `rowSums()`, primjerice, zbraja vrijednosti u svakom retku, odnosno broj riječi u svakom eseju nakon uklanjanja zaustavnih riječi.
+
+```{r}
+# Broj riječi u prvih deset eseja
+rowSums(fed_sparse)[1:10]
+```
+
+Koliko je rijetka matrica učinkovitija od obične, vidi se kad usporedimo koliko memorije zauzimaju. Funkcija `object.size()` vraća veličinu objekta u memoriji, a funkcija `format()` s argumentom `units = "MB"` ispisuje je u megabajtima.
+
+```{r}
+# Veličina rijetke matrice
+format(object.size(fed_sparse), units = "MB")
+
+# Veličina iste matrice pohranjene kao obična matrica
+format(object.size(as.matrix(fed_sparse)), units = "MB")
+```
+
+Obična matrica zauzima oko pet puta više memorije od rijetke. Razlika raste s brojem dokumenata jer s njim raste i broj različitih riječi, a time i udio ćelija s nulom. Kod zbirke od nekoliko desetaka tisuća dokumenata obična matrica više ne bi stala u memoriju običnog računala.
+
+### Iz rijetke matrice natrag u uredni format
+
+Za rijetke matrice paketa `Matrix` funkcija `tidy()` nema metodu pa ih u uredni format pretvaramo sami. Funkcija `summary()` vraća podatkovni okvir s tri stupca u kojem je svaka vrijednost različita od nule jedan redak. Stupac `i` sadrži redni broj retka, stupac `j` redni broj stupca, a stupac `x` vrijednost.
+
+```{r}
+# Vrijednosti rijetke matrice različite od nule
+fed_sparse_summary <- summary(fed_sparse)
+
+head(fed_sparse_summary)
+```
+
+Takav je zapis već gotovo uredan, samo su umjesto naziva eseja i riječi zapisani redni brojevi redaka i stupaca. Kad nazive redaka i stupaca indeksiramo stupcima `i` i `j`, dobivamo naziv eseja i riječi za svaku vrijednost. Stupcima odmah dajemo izvorne nazive, a oznaku eseja funkcijom `as.integer()` pretvaramo u broj. Metapodatke zatim, kao i kod drugih matrica, dodajemo spajanjem s tablicom dokumenata.
+
+```{r}
+# Pretvaranje rijetke matrice u uredni format
+fed_sparse_tidy <- tibble(
+  essay = as.integer(rownames(fed_sparse)[fed_sparse_summary$i]),
+  word = colnames(fed_sparse)[fed_sparse_summary$j],
+  n = fed_sparse_summary$x
+)
+
+# Vraćanje metapodataka
+fed_sparse_tidy |>
+  left_join(federalist |> select(essay, author, title), by = "essay")
+```
+
+Dobili smo 43.363 retka, isto koliko ih ima tablica riječi `fed_counts` od koje smo matricu stvorili. Pretvorba u rijetku matricu i natrag, dakle, ne mijenja podatke, a metapodatke vraćamo iz tablice dokumenata.
+
+## Korpus
+
+**Korpus** je zbirka dokumenata u kojoj se uz tekst svakog dokumenta čuvaju i njegovi **metapodaci**, primjerice autor, naslov, datum ili jezik. Za razliku od matrica, korpus sadrži tekst prije tokenizacije s riječima redom kojim se pojavljuju i s interpunkcijom. Zato se najčešće koristi kao početna točka analize iz koje se zatim stvaraju druge strukture. Svoje vrste korpusa imaju, primjerice, paket `tm` (objekti klase `Corpus`) i paket `quanteda` (objekti klase `corpus`).
+
+### Iz urednog formata u korpus
+
+Korpus se ne stvara iz tablice riječi, nego iz tablice dokumenata u kojoj je jedan dokument jedan redak. I takva je tablica uredna, samo je jedinica analize dokument, a ne token. Funkcija `cast_` za korpus nema, nego ga stvaramo funkcijama paketa kojem pripada.
+
+U paketu `tm` korpus stvara funkcija `VCorpus()` iz izvora zadanog posebnom funkcijom. Funkcija `DataframeSource()` kao izvor koristi podatkovni okvir koji mora imati stupac `doc_id` s oznakom dokumenta i stupac `text` s tekstom, a ostale stupce sprema kao metapodatke. Zato funkcijom `transmute()` stvaramo podatkovni okvir s tim stupcima. Ona radi kao funkcija `mutate()`, ali zadržava samo stupce koje navedemo.
+
+```{r}
+# Korpus paketa tm
+fed_corpus_tm <- VCorpus(DataframeSource(
+  federalist |>
+    transmute(doc_id = as.character(essay), text, author, title)
+))
+
+# Pregled
+fed_corpus_tm
+```
+
+U paketu `quanteda` korpus stvara funkcija `corpus()`. Argumentom `docid_field` zadajemo stupac s oznakom dokumenta, argumentom `text_field` stupac s tekstom, a ostali stupci postaju varijable dokumenata.
+
+```{r}
+# Korpus paketa quanteda
+fed_corpus_q <- corpus(federalist, docid_field = "essay", text_field = "text")
+
+fed_corpus_q
+```
+
+### Rad s korpusom
+
+Korpus paketa `tm` lista je u kojoj je svaki element jedan dokument. Dokument dohvaćamo dvostrukim uglatim zagradama, a njegov tekst funkcijom `content()`. Metapodatke korpusa dohvaćamo funkcijom `meta()` iz paketa `NLP`.
+
+```{r}
+# Prvih 300 znakova prvog eseja
+content(fed_corpus_tm[[1]]) |>
+  str_sub(start = 1, end = 300)
+
+# Metapodaci korpusa
+head(NLP::meta(fed_corpus_tm))
+```
+
+Paket `quanteda` ima funkciju `summary()` koja za svaki dokument u korpusu vraća broj različitih riječi (`Types`), broj tokena (`Tokens`) i broj rečenica (`Sentences`), zajedno s varijablama dokumenata. Argumentom `n` određujemo za koliko dokumenata. Funkcijom `corpus_subset()` izdvajamo dio korpusa, kao funkcijom `dfm_subset()` kod matrice.
+
+```{r}
+# Sažetak prvih pet dokumenata
+summary(fed_corpus_q, n = 5)
+
+# Korpus samo s Madisonovim esejima
+corpus_subset(fed_corpus_q, author == "Madison")
+```
+
+Iz korpusa se zatim mogu stvoriti tokeni i matrice dokumenata i značajki, a varijable dokumenata pritom se automatski prenose. Zato je korpus u paketu `quanteda` uobičajena početna točka analize.
+
+### Iz korpusa natrag u uredni format
+
+Funkcija `tidy()` korpus pretvara u podatkovni okvir s jednim dokumentom po retku u kojem su tekst i metapodaci stupci.
+
+```{r}
+# Pretvaranje korpusa paketa tm u uredni format
+tidy(fed_corpus_tm)
+```
+
+Ispis pokazuje da korpus može imati metapodatke, a da ih funkcija `tidy()` ipak ne vrati. Paket `tm` svaki dokument sprema sa skupom standardnih metapodataka, poput autora (`author`), vremena stvaranja (`datetimestamp`), naslova (`heading`), oznake (`id`) i jezika (`language`), a funkcija `tidy()` vraća upravo te metapodatke. Podatke o autoru i naslovu koje smo zadali u funkciji `DataframeSource()` paket `tm`, međutim, nije spremio uz svaki dokument, nego u zasebnu tablicu na razini korpusa. Zato je stupac `author` prazan, a u stupcu `datetimestamp` nije datum objave eseja, nego trenutak u kojem smo stvorili korpus. Oznaka dokumenta ipak je sačuvana u stupcu `id` pa metapodatke možemo vratiti spajanjem s tablicom dokumenata. Funkcija `tidy()` uz to svakom elementu stupca `text` daje ime. Takva imena zbunjuju funkciju `unnest_tokens()` koja zbog njih javlja upozorenje pa ih uklanjamo funkcijom `unname()`.
+
+```{r}
+# Uredni podatkovni okvir s oznakom, tekstom i metapodacima
+fed_corpus_tm_tidy <- tidy(fed_corpus_tm) |>
+  transmute(essay = as.integer(id), text = unname(text)) |>
+  left_join(federalist |> select(essay, author, title), by = "essay")
+
+fed_corpus_tm_tidy
+```
+
+Korpus paketa `quanteda` funkcijom `tidy()` pretvaramo na isti način.
+
+```{r}
+# Pretvaranje korpusa paketa quanteda u uredni format
+tidy(fed_corpus_q)
+```
+
+Ovdje su varijable dokumenata sačuvane, ali je izgubljena oznaka dokumenta. Vraćamo je funkcijom `docnames()` koja nazive dokumenata vraća istim redoslijedom kojim su dokumenti u korpusu.
+
+```{r}
+# Vraćanje oznake dokumenta
+fed_corpus_q_tidy <- tidy(fed_corpus_q) |>
+  mutate(essay = as.integer(docnames(fed_corpus_q)), .before = 1)
+
+fed_corpus_q_tidy
+```
+
+Argument `.before = 1` funkcije `mutate()` novi stupac stavlja na prvo mjesto. Dobili smo tablicu dokumenata jednaku onoj s kojom smo počeli pa tekst dalje možemo tokenizirati funkcijom `unnest_tokens()` kao u prethodnim poglavljima.

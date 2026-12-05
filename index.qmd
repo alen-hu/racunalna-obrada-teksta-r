@@ -1,0 +1,48 @@
+---
+title: "Predgovor"
+numbered: false
+number-sections: false
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+title-block-style: "default"
+format:
+  html:
+    toc: true
+    toc-location: right
+---
+
+Velik dio onoga što društveni znanstvenici proučavaju zapisan je u tekstu. Političari govore u parlamentu i pišu na društvenim mrežama, mediji izvještavaju, građani komentiraju, institucije objavljuju zakone, izvješća i odluke, a ispitanici u anketama odgovaraju na otvorena pitanja. Dugo smo takve tekstove mogli čitati samo ručno pa smo analizirali nekoliko desetaka ili stotina dokumenata. Danas su dostupni milijuni, a računalne metode omogućuju da ih obradimo sustavno, ponovljivo i u mjerilu koje ručnim čitanjem nije dostižno.
+
+Te su metode u posljednjih desetak godina napredovale brže nego gotovo bilo koje drugo područje istraživačkih metoda. Brojanje riječi i rječnici dobili su društvo tematskih modela, vektorskih reprezentacija i velikih jezičnih modela. Za istraživača u društvenim znanostima to je velika prilika, ali i problem. Literatura je raspršena, uglavnom na engleskom i pisana za računalne znanstvenike, a primjeri su gotovo uvijek na engleskom tekstu. Ova knjiga nastala je kako bi taj jaz barem djelomično premostila.
+
+## Kome je knjiga namijenjena
+
+Priručnik je namijenjen studentima i istraživačima u sociologiji, politologiji, komunikologiji, psihologiji i drugim društvenim znanostima koji žele tekst analizirati računalnim metodama. Ne pretpostavljam tehničko obrazovanje. Svaku metodu objašnjavam od osnove, s naglaskom na tome što metoda radi, kada je prikladna i gdje griješi, a ne na matematičkim izvodima. Pretpostavljam ipak osnovno znanje R-a, učitavanje podataka, rad s tablicama i paketima iz skupine tidyverse. Tko se s R-om tek upoznaje, može uz knjigu koristiti neki od uvoda u R.
+
+## Što knjigu razlikuje od drugih
+
+Knjiga ima tri obilježja koja je razlikuju od većine postojećih priručnika.
+
+Prvo, pisana je na hrvatskom i jedan njezin dio posvećen je hrvatskom jeziku. Metode razvijene za engleski ne rade uvijek jednako dobro na jeziku u kojem jedna riječ može imati pedesetak oblika. Na raspravama u Hrvatskom saboru pokazujem što se pritom mijenja, od lematizacije i rječnika do tematskih i jezičnih modela i kada preporuke iz literature na engleskom za hrvatski treba obrnuti.
+
+Drugo, svi primjeri rade se na stvarnim podacima i svi rezultati u knjizi stvarno su izračunati. Podaci su raznoliki, od književnih djela i političkih govora do opisa istraživačkih projekata i parlamentarnih rasprava. Rezultati zato nisu uvijek uredni kao u izmišljenim primjerima. Neke metode rade lošije nego što bismo očekivali, a neki se modeli ne slažu ni sami sa sobom. Upravo su to situacije s kojima će se čitatelj susresti u vlastitim istraživanjima.
+
+Treće, jezične modele pokrećemo lokalno, na vlastitom računalu. Tekstovi tako ne napuštaju računalo, model se ne mijenja bez našeg znanja, a rezultati se mogu ponoviti. To je važno i zbog zaštite osobnih podataka i zbog ponovljivosti istraživanja, o čemu govori posljednje poglavlje knjige.
+
+## Kako je knjiga organizirana
+
+Knjiga prati put od sirovog teksta do složenih modela. Počinje pripremom teksta, tokenizacijom i opisnim mjerama poput učestalosti riječi i tf-idf-a. Slijede rječnici i analiza sentimenta, tematsko modeliranje i nadzirano strojno učenje. Zatim prelazi na vektorske reprezentacije riječi i rečenica, velike jezične modele i generiranje potpomognuto pretraživanjem. Dio o hrvatskom jeziku ponovno prolazi kroz te metode na hrvatskim tekstovima. Knjigu zaključuje poglavlje o etici, pravnom okviru i istraživačkoj praksi.
+
+Poglavlja se nadovezuju jedno na drugo pa ih je najbolje čitati redom. Tko već poznaje osnove, može početi od poglavlja koje ga zanima jer svako na početku upućuje na ranija poglavlja na koja se oslanja.
+
+## Kako čitati knjigu
+
+Kod u knjizi namijenjen je pokretanju. Najviše se nauči ako ga čitatelj pokreće uz čitanje, mijenja parametre i gleda kako se rezultati mijenjaju. Podaci nisu dio knjige jer su neki zaštićeni autorskim pravom, a neki su preveliki. Na početku svakog poglavlja u okviru s uputama piše odakle se podaci preuzimaju i gdje ih treba spremiti.
+
+Neki izračuni traju dugo, primjerice vektori za tisuće dokumenata ili odgovori jezičnog modela na stotine pitanja. Kod za njih prikazan je u knjizi, ali označen je tako da se pri renderiranju ne pokreće, nego se učitavaju unaprijed spremljeni rezultati. Čitatelj koji želi ponoviti cijelu analizu može taj kod pokrenuti sam, a u poglavlju piše koliko to otprilike traje.
+
+Svaki zaključak u knjizi temelji se na literaturi navedenoj na kraju poglavlja ili na rezultatima izračunatima u samom poglavlju. Tamo gdje se literatura i naši rezultati ne slažu, to izričito navodim.
+
+Zagreb, prosinac 2026.
+
+Alen Husnjak

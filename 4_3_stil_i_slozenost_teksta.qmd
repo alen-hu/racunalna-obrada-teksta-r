@@ -1,0 +1,584 @@
+---
+title: "Stil i složenost teksta"
+description: "U prethodnim smo poglavljima tekst analizirali prema sadržaju, odnosno prema tome koje se riječi u njemu pojavljuju i koliko često. Dva teksta o istoj temi mogu, međutim, biti napisana vrlo različito. Jedan autor piše kratke rečenice i jednostavne riječi, drugi duge rečenice pune stručnih izraza, a treći se stalno ponavlja. U ovom poglavlju bavimo se upravo takvim osobinama teksta. Najprije mjerimo leksičku raznolikost, odnosno koliko različitih riječi autor koristi. Zatim mjerimo čitljivost, odnosno koliko je tekst lako čitati. Na kraju se bavimo stilometrijom, mjerenjem stila kojim se može utvrditi tko je napisao neki tekst."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(jsonlite)
+library(quanteda)
+library(quanteda.textstats)
+library(nsyllable)
+```
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: usporedba tweetova Donalda Trumpa"}
+Kao primjer koristimo tweetove Donalda Trumpa iz predsjedničke kampanje 2016. i prve godine njegova mandata. Trump je u tom razdoblju objavljivao tweetove s dva uređaja, s mobitela s operacijskim sustavom Android i s iPhonea. U javnosti se tada raširila pretpostavka da je tweetove s Androida pisao sam Trump, a one s iPhonea njegov tim za kampanju. Ako je to točno, tweetovi s dva uređaja trebali bi se razlikovati stilom, a ne samo temama. To je pitanje važno i izvan ovog primjera. Politička komunikacija na društvenim mrežama često se predstavlja kao izravno obraćanje političara građanima, a stvarnost je da mnoge objave piše netko drugi. Pritom treba imati na umu da uređaj nije autor. Pretpostavka o autorstvu tweetova nije potvrđena pa je u ovom poglavlju tretiramo kao hipotezu koju provjeravamo, a ne kao činjenicu.
+
+Tweetove preuzimamo iz arhive Trump Twitter Archive čiji je autor cijelu kolekciju objavio u repozitoriju [`bpb27/trump_tweet_data_archive`](https://github.com/bpb27/trump_tweet_data_archive) na GitHubu. Tweetovi za svaku godinu nalaze se u zasebnoj komprimiranoj datoteci JSON. Za svaki tweet zapisani su tekst, vrijeme objave, broj retweetova i oznaka `source` koja pokazuje s kojeg je uređaja tweet poslan. Preuzimamo datoteke za 2015., 2016. i 2017. godinu i raspakiravamo ih u mapu `data`.
+
+```{r}
+#| eval: false
+years <- 2015:2017
+
+walk(years, \(year) {
+  zip_file <- paste0("data/trump_tweets_", year, ".json.zip")
+
+  # Preuzimanje komprimirane datoteke
+  download.file(
+    paste0(
+      "https://raw.githubusercontent.com/bpb27/trump_tweet_data_archive/master/condensed_",
+      year,
+      ".json.zip"
+    ),
+    zip_file,
+    mode = "wb"
+  )
+
+  # Raspakiravanje u mapu data
+  unzip(zip_file, exdir = "data")
+})
+```
+
+```{r}
+# Učitavanje spremljenih tweetova
+trump_raw <- c("data/condensed_2015.json", "data/condensed_2016.json", "data/condensed_2017.json") |>
+  map(read_json, simplifyVector = TRUE) |>
+  list_rbind() |>
+  as_tibble() |>
+  mutate(created_at = as.POSIXct(created_at, format = "%a %b %d %H:%M:%S +0000 %Y", tz = "UTC"))
+
+# Čišćenje teksta
+clean_tweets <- function(data) {
+  data |>
+    filter(
+      # Bez retweetova i ručnih retweetova koji počinju navodnikom
+      !is_retweet,
+      !str_detect(text, '^"'),
+      !str_detect(text, "^RT ")
+    ) |>
+    mutate(
+      text = text |>
+        # Uklanjanje poveznica
+        str_remove_all("https?://\\S+") |>
+        str_replace_all("&amp;", "&") |>
+        str_replace_all("’", "'") |>
+        str_squish()
+    ) |>
+    filter(text != "") |>
+    arrange(created_at)
+}
+
+# Tweetovi s Androida i iPhonea od početka kampanje do ožujka 2017.
+trump_tweets <- trump_raw |>
+  filter(
+    source %in% c("Twitter for Android", "Twitter for iPhone"),
+    created_at >= as.POSIXct("2015-06-16", tz = "UTC"),
+    created_at < as.POSIXct("2017-03-09", tz = "UTC")
+  ) |>
+  clean_tweets() |>
+  transmute(id = id_str, created_at, device = str_remove(source, "Twitter for "), text)
+
+# Tweetovi s iPhonea nakon što se Android prestao koristiti
+trump_tweets_later <- trump_raw |>
+  filter(
+    source == "Twitter for iPhone",
+    created_at >= as.POSIXct("2017-03-26", tz = "UTC"),
+    created_at < as.POSIXct("2018-01-01", tz = "UTC")
+  ) |>
+  clean_tweets() |>
+  transmute(id = id_str, created_at, text)
+```
+
+Repozitorij nema licencu, a tweetovi nisu u javnom vlasništvu. Zato preuzete datoteke držimo samo na vlastitom računalu i ne objavljujemo ih zajedno s kodom.
+
+Iz preuzetih datoteka zadržali smo samo tweetove poslane s Androida i iPhonea u razdoblju od 16. lipnja 2015., kad je Trump objavio kandidaturu, do 8. ožujka 2017. U tom su se razdoblju redovito koristila oba uređaja, a nakon toga tweetovi su se objavljivali gotovo samo s iPhonea. Izostavili smo retweetove i tweetove koji počinju navodnikom jer je Trump tako često citirao tuđe tweetove pa njihov tekst nije njegov. Takvih je tweetova na Androidu bilo gotovo koliko i izvornih. Iz teksta smo uklonili i poveznice. Tako smo dobili podatkovni okvir `trump_tweets` s jednim tweetom po retku. Stupac `id` sadrži oznaku tweeta, stupac `created_at` vrijeme objave, stupac `device` uređaj, a stupac `text` tekst tweeta.
+
+```{r}
+# Broj tweetova po uređaju
+trump_tweets |>
+  count(device)
+```
+
+S Androida je u tom razdoblju objavljeno 2269 tweetova, a s iPhonea 2270. Skupine su po broju tweetova gotovo jednake, ali, kao što ćemo vidjeti, ne i po broju riječi.
+:::
+
+## Leksička raznolikost
+
+**Leksička raznolikost** (engl. *lexical diversity*) pokazuje koliko je bogat rječnik kojim je tekst napisan. Tekst u kojem se iste riječi stalno ponavljaju ima malu leksičku raznolikost, a tekst u kojem se riječi rijetko ponavljaju veliku. Za mjerenje leksičke raznolikosti važno je razlikovati dva pojma. **Pojavnice** (engl. *tokens*) su sve riječi u tekstu, uključujući i ponovljene, a **različnice** (engl. *types*) su različite riječi. Rečenica *the people and the country* ima pet pojavnica, ali samo četiri različnice, jer se *the* pojavljuje dvaput.
+
+Najjednostavnija mjera leksičke raznolikosti je **omjer različnica i pojavnica** (engl. *type-token ratio*, TTR), odnosno broj različitih riječi podijeljen s ukupnim brojem riječi. Ako se nijedna riječ ne ponavlja, TTR je 1, a što se riječi više ponavljaju, to je manji. Tweetove najprije tokeniziramo na riječi, a zatim za svaki uređaj računamo broj pojavnica, broj različnica i njihov omjer. Za leksičku raznolikost ne uklanjamo zaustavne riječi jer i one pripadaju rječniku autora.
+
+```{r}
+# Tokenizacija tweetova na riječi
+trump_words <- trump_tweets |>
+  unnest_tokens(word, text)
+
+# Pojavnice, različnice i TTR po uređaju
+trump_words |>
+  group_by(device) |>
+  summarise(
+    tokens = n(),
+    types = n_distinct(word),
+    ttr = types / tokens
+  )
+```
+
+Tweetovi s Androida imaju 48.939 pojavnica i 4864 različnice, a tweetovi s iPhonea 30.945 pojavnice i 4473 različnica. Iako je tweetova s oba uređaja gotovo jednako mnogo, tweetovi s Androida u prosjeku su dulji, oko 22 riječi prema 14 na iPhoneu. TTR za Android iznosi 0,0994, a za iPhone 0,145. Na prvi pogled, dakle, tweetovi s iPhonea imaju bogatiji rječnik.
+
+Takav je zaključak, međutim, prenagljen jer TTR ovisi o duljini teksta. Na početku teksta gotovo je svaka riječ nova. Što je tekst dulji, to se više riječi ponavlja, osobito zaustavne riječi poput *the* i *and*, pa TTR pada. Duljem tekstu TTR je zato gotovo uvijek manji nego kraćem bez obzira na to kako je napisan. To možemo pokazati tako da TTR računamo kumulativno, riječ po riječ. Funkcija `row_number()` daje broj dotad pročitanih riječi, a funkcija `duplicated()` za svaku riječ pokazuje je li se već pojavila pa `cumsum(!duplicated(word))` daje broj dotad pročitanih različitih riječi.
+
+```{r}
+# Kumulativni TTR po uređaju
+ttr_curve <- trump_words |>
+  group_by(device) |>
+  mutate(
+    tokens = row_number(),
+    types = cumsum(!duplicated(word)),
+    ttr = types / tokens
+  ) |>
+  ungroup()
+
+# TTR nakon 1000, 10.000 i 30.000 riječi
+ttr_curve |>
+  filter(tokens %in% c(1000, 10000, 30000)) |>
+  select(device, tokens, types, ttr)
+```
+
+```{r}
+# Grafički prikaz kumulativnog TTR-a
+ggplot(ttr_curve, aes(x = tokens, y = ttr, colour = device)) +
+  geom_line() +
+  scale_x_log10(labels = scales::label_comma()) +
+  labs(x = "Broj riječi (logaritamska skala)", y = "TTR", colour = "Uređaj")
+```
+
+Graf pokazuje da TTR za oba uređaja s duljinom teksta brzo pada. Nakon 1000 riječi iznosi 0,46 za Android i 0,48 za iPhone, nakon 10.000 riječi 0,20 i 0,22, a nakon 30.000 riječi 0,12 i 0,15. Dio razlike koju smo vidjeli u ukupnom TTR-u posljedica je, dakle, samo toga što je tekst s Androida dulji. Usporedimo li tekstove iste duljine, razlika je mnogo manja, iako ne nestaje.
+
+Zato se leksička raznolikost uspoređuje na tekstovima iste duljine. Jedan je način podijeliti tekst na odsječke s jednakim brojem riječi i izračunati TTR za svaki odsječak. Riječi svakog uređaja dijelimo na odsječke od 1000 uzastopnih riječi. Cjelobrojnim dijeljenjem rednog broja riječi s 1000 (`%/%`) dobivamo redni broj odsječka, a posljednji, nepotpuni odsječak izostavljamo.
+
+```{r}
+# TTR za odsječke od 1000 riječi
+ttr_chunks <- trump_words |>
+  group_by(device) |>
+  mutate(chunk = (row_number() - 1) %/% 1000 + 1) |>
+  group_by(device, chunk) |>
+  filter(n() == 1000) |>
+  summarise(ttr = n_distinct(word) / n(), .groups = "drop")
+
+# Prosječni TTR odsječaka po uređaju
+ttr_chunks |>
+  group_by(device) |>
+  summarise(chunks = n(), mean_ttr = mean(ttr), min_ttr = min(ttr), max_ttr = max(ttr))
+```
+
+Tekst s Androida dao je 48 odsječaka, a tekst s iPhonea 30. Prosječni TTR odsječaka iznosi 0,45 za Android i 0,453 za iPhone, a raspon vrijednosti za oba se uređaja preklapa. Kad se uspoređuju tekstovi iste duljine, razlika u leksičkoj raznolikosti gotovo nestaje.
+
+Drugi je način **pomični prosjek omjera različnica i pojavnica** (engl. *moving-average type-token ratio*, MATTR). Kroz tekst se pomiče prozor od određenog broja riječi, primjerice 100, za jednu riječ. Za svaki se položaj prozora izračuna TTR, a MATTR je prosjek svih tih vrijednosti. Budući da je prozor uvijek iste duljine, MATTR ne ovisi o duljini teksta. Može se izračunati jednostavnom funkcijom.
+
+```{r}
+# Funkcija za izračun MATTR-a
+mattr <- function(words, window = 100) {
+  # Početni položaji prozora
+  starts <- seq_len(length(words) - window + 1)
+  # Broj različitih riječi u svakom prozoru
+  types <- map_dbl(starts, \(i) n_distinct(words[i:(i + window - 1)]))
+  # Prosječni TTR svih prozora
+  mean(types / window)
+}
+
+# MATTR po uređaju
+trump_words |>
+  group_by(device) |>
+  summarise(mattr = mattr(word, window = 100))
+```
+
+MATTR s prozorom od 100 riječi iznosi 0,775 za Android i 0,756 za iPhone. Na kratkim dijelovima teksta tweetovi s Androida, dakle, imaju nešto raznolikiji rječnik, iako je kumulativni TTR na dugim dijelovima teksta bio veći za iPhone. Ta dva rezultata nisu proturječna jer mjere različite stvari. Tweetovi s iPhonea često sadrže iste ustaljene izraze i oznake, poput *thank you* i *#Trump2016* pa se riječi na kratkim razmacima ponavljaju. Istodobno se u njima spominju brojna mjesta, skupovi i osobe pa se na dugim razmacima stalno pojavljuju nove riječi. Leksička raznolikost, dakle, nije jedan broj, nego ovisi o tome na kolikom je dijelu teksta mjerimo.
+
+Paket `quanteda.textstats` sadrži funkciju `textstat_lexdiv()` koja računa velik broj mjera leksičke raznolikosti. Funkcija kao ulaz prima tokene iz paketa `quanteda`. Zato od odsječaka od 1000 riječi stvaramo korpus, tokeniziramo ga i računamo četiri mjere. Uz TTR i MATTR to su Carrollov korigirani TTR (CTTR), koji broj različnica dijeli s korijenom dvostrukog broja pojavnica kako bi smanjio ovisnost o duljini teksta, i Yuleov K, koji mjeri vjerojatnost da su dvije nasumično odabrane riječi iz teksta iste. Za razliku od ostalih mjera, veći K znači manju raznolikost.
+
+```{r}
+# Tekst odsječaka od 1000 riječi
+chunk_texts <- trump_words |>
+  group_by(device) |>
+  mutate(chunk = (row_number() - 1) %/% 1000 + 1) |>
+  group_by(device, chunk) |>
+  filter(n() == 1000) |>
+  summarise(text = paste(word, collapse = " "), .groups = "drop")
+
+# Mjere leksičke raznolikosti za svaki odsječak
+lexdiv <- corpus(chunk_texts, text_field = "text") |>
+  tokens() |>
+  textstat_lexdiv(measure = c("TTR", "CTTR", "K", "MATTR"), MATTR_window = 100) |>
+  as_tibble() |>
+  mutate(device = chunk_texts$device)
+
+# Prosjek mjera po uređaju
+lexdiv |>
+  group_by(device) |>
+  summarise(across(c(TTR, CTTR, K, MATTR), mean))
+```
+
+Sve četiri mjere daju sličnu sliku. TTR iznosi 0,447 za Android i 0,449 za iPhone, a vrijednosti se malo razlikuju od onih koje smo izračunali sami jer `quanteda` neke riječi tokenizira drugačije od paketa `tidytext`. CTTR je 9,93 za Android i 9,96 za iPhone, a Yuleov K 66,8 i 68,7 pa ni prema jednoj od tih mjera razlika nije velika. MATTR je i ovdje nešto veći za Android (0,771 prema 0,752). Leksička raznolikost, dakle, ne razlikuje dobro tweetove s dva uređaja. Ako ih je pisalo više autora, onda razlike među njima treba tražiti negdje drugdje.
+
+## Čitljivost
+
+**Čitljivost** (engl. *readability*) pokazuje koliko je tekst lako pročitati i razumjeti. Formule za čitljivost razvijene su sredinom 20. stoljeća u SAD-u kako bi se procijenilo jesu li školski udžbenici, novinski članci ili vojni priručnici primjereni čitateljima kojima su namijenjeni. Sve se temelje na dvije pretpostavke. Duge rečenice teže je pratiti od kratkih, a duge riječi teže je razumjeti od kratkih. Duljina riječi pritom se obično mjeri brojem slogova.
+
+Najpoznatija je **Fleschova formula lakoće čitanja** (engl. *Flesch Reading Ease*).
+
+$\text{Flesch} = 206{,}835 - 1{,}015 \cdot \frac{\text{broj riječi}}{\text{broj rečenica}} - 84{,}6 \cdot \frac{\text{broj slogova}}{\text{broj riječi}}$
+
+Vrijednosti se obično kreću od 0 do 100, a veća vrijednost znači da je tekst lakše čitati. Tekst s vrijednošću od 60 do 70 razumije prosječan petnaestogodišnjak, a tekst s vrijednošću ispod 30 uglavnom samo visokoobrazovani čitatelji. Iz iste je formule izvedena **Flesch-Kincaidova razina** (engl. *Flesch-Kincaid Grade Level*) koja iste sastojke preračunava u razred američke škole čiji bi učenik trebao razumjeti tekst.
+
+$\text{Flesch-Kincaid} = 0{,}39 \cdot \frac{\text{broj riječi}}{\text{broj rečenica}} + 11{,}8 \cdot \frac{\text{broj slogova}}{\text{broj riječi}} - 15{,}59$
+
+Kod te mjere veća vrijednost znači teži tekst. Vrijednost od 8 znači, primjerice, da bi tekst trebao razumjeti učenik osmog razreda.
+
+Obje formule možemo izračunati sami. Tweetove najprije tokeniziramo na rečenice, a zatim rečenice na riječi. Pritom svakoj rečenici dajemo redni broj kako bismo mogli prebrojati rečenice. Broj slogova svake riječi računamo funkcijom `nsyllable()` iz istoimenog paketa. Ona slogove broji prema rječniku izgovora engleskih riječi, a za riječi kojih nema u rječniku procjenjuje ih prema slovima. Za brojeve vraća `NA` pa njih pri zbrajanju izostavljamo.
+
+```{r}
+# Tokenizacija na rečenice, a zatim na riječi
+trump_syllables <- trump_tweets |>
+  unnest_tokens(sentence, text, token = "sentences") |>
+  mutate(sentence_id = row_number()) |>
+  unnest_tokens(word, sentence) |>
+  mutate(syllables = nsyllable(word))
+
+# Sastojci formula i čitljivost po uređaju
+trump_syllables |>
+  group_by(device) |>
+  summarise(
+    sentences = n_distinct(sentence_id),
+    words = n(),
+    syllables = sum(syllables, na.rm = TRUE)
+  ) |>
+  mutate(
+    words_per_sentence = words / sentences,
+    syllables_per_word = syllables / words,
+    flesch = 206.835 - 1.015 * words_per_sentence - 84.6 * syllables_per_word,
+    flesch_kincaid = 0.39 * words_per_sentence + 11.8 * syllables_per_word - 15.59
+  )
+```
+
+Tweetovi s Androida imaju 4660 rečenica, a tweetovi s iPhonea 4500. Rečenice s Androida dulje su, s prosječno 10,5 riječi prema 6,88 na iPhoneu, ali su riječi s iPhonea dulje, s prosječno 1,5 slogova prema 1,66 na Androidu. Fleschova vrijednost za Android iznosi 69,6, a za iPhone 59,1 pa je prema njoj tekst s Androida lakše čitati. Flesch-Kincaidova razina iznosi 6,16 za Android i 6,73 za iPhone pa za oba uređaja odgovara razini šestog ili sedmog razreda. Iako tweetovi s Androida imaju dulje rečenice, obje formule pokazuju da je tekst s iPhonea nešto teži jer obje veću težinu daju duljini riječi. Duljina riječi u Fleschovoj se formuli množi s 84,6, a duljina rečenica samo s 1,015.
+
+Odakle dolaze dulje riječi na iPhoneu? Odgovor je u oznakama (engl. *hashtags*). Na iPhoneu je 5,4 % riječi oznaka, a na Androidu manje od 0,1 %. Funkcija `unnest_tokens()` uklanja znak `#`, ali oznaku ostavlja kao jednu riječ pa se *#MakeAmericaGreatAgain*, koja se na iPhoneu pojavljuje 260 puta broji kao jedna riječ s osam slogova. Formula takvu riječ smatra jednako teškom kao neku dugačku stručnu riječ, iako je čitatelj prepoznaje kao poznati slogan.
+
+Paket `quanteda.textstats` sadrži funkciju `textstat_readability()` koja računa više od 40 mjera čitljivosti. Uz Fleschovu formulu i Flesch-Kincaidovu razinu računamo još dvije česte mjere. **Gunningov indeks magle** (engl. *Gunning Fog Index*) i **SMOG** (engl. *Simple Measure of Gobbledygook*) umjesto prosječnog broja slogova broje riječi s tri sloga ili više, a rezultat, kao i Flesch-Kincaidova razina, odgovara broju godina školovanja potrebnih za razumijevanje teksta. Tweetove svakog uređaja spajamo u jedan dokument i od njih stvaramo korpus.
+
+```{r}
+# Svi tweetovi jednog uređaja kao jedan dokument
+device_texts <- trump_tweets |>
+  group_by(device) |>
+  summarise(text = paste(text, collapse = " "))
+
+# Mjere čitljivosti po uređaju
+corpus(device_texts, docid_field = "device", text_field = "text") |>
+  textstat_readability(measure = c("Flesch", "Flesch.Kincaid", "FOG", "SMOG"))
+```
+
+Fleschova vrijednost iznosi 67,5 za Android i 54,4 za iPhone, a Flesch-Kincaidova razina 6,7 i 8,1. Vrijednosti se malo razlikuju od onih koje smo izračunali sami jer `quanteda` rečenice, riječi i slogove broji na drugačiji način, ali je odnos među uređajima jednak. I ostale dvije mjere pokazuju da je tekst s iPhonea nešto teži. Indeks magle iznosi 9,8 za Android i 11,2 za iPhone, a SMOG 10,1 i 10,7.
+
+Mjere čitljivosti treba računati na dovoljno dugim tekstovima. Na jednom tweetu koji ima tek jednu ili dvije rečenice formula može dati besmislene vrijednosti. To se vidi kad čitljivost izračunamo za svaki tweet posebno.
+
+```{r}
+# Fleschova vrijednost za svaki tweet
+tweet_readability <- corpus(trump_tweets, docid_field = "id", text_field = "text") |>
+  textstat_readability(measure = "Flesch") |>
+  as_tibble() |>
+  mutate(device = trump_tweets$device, text = trump_tweets$text)
+
+# Tweetovi s najmanjom i najvećom vrijednošću
+tweet_readability |>
+  arrange(Flesch) |>
+  slice(c(1:3, (n() - 2):n())) |>
+  select(device, Flesch, text)
+```
+
+Tweet *Unbelievable.* ima Fleschovu vrijednost od -217, a *THANK YOU!* i *Thanks!* oko 121, iako bi obje vrijednosti trebale biti između 0 i 100. Riječ *unbelievable* ima pet slogova, a kad se rečenica sastoji od samo jedne takve riječi, formula je proglašava iznimno teškom. Za pouzdanu procjenu čitljivosti potrebno je, dakle, barem nekoliko stotina riječi.
+
+Čitljivost možemo pratiti i kroz vrijeme. Tweetove spajamo u dokumente po uređaju i mjesecu, a funkcijom `floor_date()` iz paketa `lubridate` vrijeme objave zaokružujemo na prvi dan u mjesecu. Kako bi procjene bile pouzdanije, zadržavamo samo mjesece u kojima je s uređaja objavljeno barem 20 tweetova.
+
+```{r}
+# Tweetovi spojeni po uređaju i mjesecu
+monthly_texts <- trump_tweets |>
+  mutate(month = floor_date(created_at, "month")) |>
+  group_by(device, month) |>
+  summarise(text = paste(text, collapse = " "), tweets = n(), .groups = "drop") |>
+  filter(tweets >= 20)
+
+# Flesch-Kincaidova razina po mjesecima
+monthly_readability <- monthly_texts |>
+  mutate(
+    flesch_kincaid = corpus(monthly_texts, text_field = "text") |>
+      textstat_readability(measure = "Flesch.Kincaid") |>
+      pull(Flesch.Kincaid)
+  )
+
+# Grafički prikaz
+ggplot(monthly_readability, aes(x = month, y = flesch_kincaid, colour = device)) +
+  geom_line() +
+  geom_point() +
+  geom_vline(xintercept = as.POSIXct("2016-11-08", tz = "UTC"), linetype = "dashed") +
+  labs(x = NULL, y = "Flesch-Kincaidova razina", colour = "Uređaj")
+```
+
+Graf pokazuje da se tweetovi s dvaju uređaja razlikuju i u tome kako se njihova čitljivost mijenja. Flesch-Kincaidova razina tweetova s Androida kroz cijelo je razdoblje razmjerno stabilna. Tijekom kampanje uglavnom se kreće između 6,0 i 6,8, a nakon izbora, označenih isprekidanom crtom, između 7,3 i 7,7. Razina tweetova s iPhonea, naprotiv, kroz kampanju raste. Do svibnja 2016. kreće se između 6,3 i 7,5, od ljeta 2016. iznad 8, u listopadu 2016. iznosi 8,7, a u veljači 2017. doseže čak 10,4. Tweetovi s iPhonea, dakle, postaju sve složeniji, a što je u skladu s pretpostavkom da ih je pisalo osoblje koje se sve više bavilo službenom komunikacijom kampanje, a zatim i predsjednika. Formula, međutim, ne može reći je li tome razlog promjena autora ili promjena teme. Nakon izbora tweetovi s iPhonea češće govore o imenovanjima, sastancima i zakonima, a ti su tekstovi, bez obzira na autora, puni dugih riječi.
+
+To je i opće ograničenje formula za čitljivost. One mjere samo površinu teksta, duljinu rečenica i riječi, a ne i to koliko je tekst zaista razumljiv. Kratka rečenica s nepoznatim riječima može biti teža od duge rečenice s poznatim riječima, a formule to ne vide. Uz to, formule su razvijene za engleski jezik pa se njihovi koeficijenti ne mogu izravno primijeniti na druge jezike u kojima su riječi prosječno dulje ili se slogovi broje drugačije.
+
+## Stilometrija
+
+**Stilometrija** (engl. *stylometry*) mjeri stil kojim je tekst napisan, najčešće kako bi utvrdila tko je njegov autor. Polazi od pretpostavke da svaki autor ima prepoznatljive navike kojih uglavnom nije ni svjestan. Pritom se ne promatraju riječi koje nose sadržaj jer one ovise o temi teksta, nego najčešće riječi u tekstu, a to su uglavnom **funkcijske riječi** poput članova, prijedloga, veznika i zamjenica. Svi autori koriste riječi *the*, *and* ili *that*, ali ih ne koriste jednako često, a ta je učestalost kod istog autora razmjerno stalna bez obzira na to o čemu piše.
+
+Postupak koji ćemo provesti ima četiri koraka:
+
+1. tekst dijelimo na odsječke iste duljine,
+
+2. za svaki odsječak računamo relativnu učestalost najčešćih funkcijskih riječi,
+
+3. učestalosti standardiziramo kako bi sve riječi imale jednaku težinu,
+
+4. računamo udaljenost među odsječcima i provjeravamo grupiraju li se odsječci prema autoru.
+
+### Učestalost funkcijskih riječi
+
+Kao i u analizi leksičke raznolikosti, tekst svakog uređaja dijelimo na odsječke od 1000 uzastopnih riječi. Odsječke označavamo nazivom uređaja i rednim brojem odsječka, primjerice *Android 01*. Funkcija `str_pad()` broju dodaje nulu na početak kako bi se oznake ispravno poredale.
+
+```{r}
+# Riječi podijeljene na odsječke od 1000 riječi
+trump_chunks <- trump_words |>
+  group_by(device) |>
+  mutate(chunk = paste(device, str_pad((row_number() - 1) %/% 1000 + 1, width = 2, pad = "0"))) |>
+  group_by(chunk) |>
+  filter(n() == 1000) |>
+  ungroup()
+```
+
+Kao funkcijske riječi koristimo popis zaustavnih riječi *snowball*, jedan od tri popisa u podatkovnom okviru `stop_words` iz paketa `tidytext`. Taj popis sadrži samo funkcijske riječi, za razliku od drugih dvaju popisa, u kojima su i neke riječi sa sadržajem, poput *thank*, *great* ili *new*. One bi u tweetovima tima za kampanju bile česte zbog teme, a ne zbog stila. Od funkcijskih riječi zadržavamo 100 najčešćih u tweetovima.
+
+```{r}
+# 100 najčešćih funkcijskih riječi
+function_words <- trump_words |>
+  filter(word %in% filter(stop_words, lexicon == "snowball")$word) |>
+  count(word, sort = TRUE) |>
+  slice_head(n = 100) |>
+  pull(word)
+
+# Pregled
+function_words
+```
+
+Najčešće su funkcijske riječi *the*, *to*, *and*, *a* i *in*. Zatim za svaki odsječak brojimo koliko se puta pojavljuje svaka od tih riječi. Funkcija `complete()` iz paketa `tidyr` dodaje retke s nulom za riječi koje se u nekom odsječku ne pojavljuju jer i to što autor neku riječ ne koristi govori nešto o njegovu stilu. Budući da svaki odsječak ima točno 1000 riječi, broj pojavljivanja ujedno je i relativna učestalost riječi na 1000 riječi.
+
+```{r}
+# Učestalost funkcijskih riječi u svakom odsječku
+chunk_freq <- trump_chunks |>
+  filter(word %in% function_words) |>
+  count(device, chunk, word) |>
+  complete(nesting(device, chunk), word, fill = list(n = 0))
+
+# Prosječna učestalost na 1000 riječi po uređaju
+chunk_freq |>
+  group_by(device, word) |>
+  summarise(n = mean(n), .groups = "drop") |>
+  pivot_wider(names_from = device, values_from = n) |>
+  mutate(log_ratio = log2(Android / iPhone)) |>
+  arrange(log_ratio) |>
+  slice(c(1:8, (n() - 7):n()))
+```
+
+Stupac `log_ratio` sadrži logaritam omjera učestalosti s bazom 2. Pozitivna vrijednost znači da je riječ češća na Androidu, a negativna da je češća na iPhoneu. Vrijednost 1 znači da je riječ dvostruko češća na Androidu, a -1 da je dvostruko češća na iPhoneu. Razlike su velike. Tweetovi s iPhonea gotovo pet puta češće sadrže riječi *you* (26,3 prema 5,5 pojavljivanja na 1000 riječi) i *here* te tri puta češće riječ *your*. Oni se, dakle, obraćaju izravno čitatelju, često zahvaljujući (*thank you*) ili pozivajući na skupove (*join us*, *see you*). Tweetovi s Androida, naprotiv, gotovo četiri puta češće sadrže riječ *against*, a tri puta češće riječi *were*, *because* i *but*. Riječi *so*, *other*, *before* i *being* na Androidu su više nego dvostruko češće. To su riječi kojima se pripovijeda, obrazlaže i suprotstavlja. Već i ova usporedba pokazuje dva različita načina pisanja, iako su sve te riječi funkcijske.
+
+### Udaljenost među odsječcima
+
+Neke su funkcijske riječi mnogo češće od drugih. Riječ *the* pojavljuje se dvadesetak puta na 1000 riječi, a riječ *against* jedanput. Kad bismo udaljenost među odsječcima računali izravno iz učestalosti, česte bi riječi u potpunosti nadjačale rijetke. Zato učestalosti najprije **standardiziramo**. Za svaku riječ od učestalosti u odsječku oduzimamo prosječnu učestalost te riječi u svim odsječcima i razliku dijelimo sa standardnom devijacijom. Dobivena **z-vrijednost** pokazuje za koliko se standardnih devijacija učestalost riječi u odsječku razlikuje od prosjeka pa sve riječi dobivaju jednaku težinu.
+
+```{r}
+# Standardizacija učestalosti
+chunk_z <- chunk_freq |>
+  group_by(word) |>
+  mutate(z = (n - mean(n)) / sd(n)) |>
+  ungroup()
+
+# Matrica z-vrijednosti s jednim odsječkom po retku
+z_matrix <- chunk_z |>
+  select(chunk, word, z) |>
+  pivot_wider(names_from = word, values_from = z) |>
+  column_to_rownames("chunk") |>
+  as.matrix()
+```
+
+Udaljenost među odsječcima računamo mjerom **Burrowsova Delta**, najpoznatijom mjerom udaljenosti u stilometriji. Delta je prosječna apsolutna razlika z-vrijednosti dva odsječaka po svim riječima.
+
+$\Delta(A, B) = \frac{1}{n} \sum_{i=1}^{n} |z_i(A) - z_i(B)|$
+
+U formuli *n* označava broj riječi, a *z~i~*(*A*) i *z~i~*(*B*) z-vrijednosti riječi *i* u odsječcima *A* i *B*. Što je Delta manja, to su odsječci stilski sličniji. Delta je zapravo manhattanska udaljenost podijeljena s brojem riječi pa je možemo izračunati funkcijom `dist()`.
+
+```{r}
+# Burrowsova Delta među svim parovima odsječaka
+delta <- dist(z_matrix, method = "manhattan") / ncol(z_matrix)
+```
+
+### Grupiranje odsječaka
+
+Ako se stil tweetova s dva uređaja razlikuje, odsječci s istog uređaja trebali bi biti međusobno bliži nego odsječci s različitih uređaja. To provjeravamo **hijerarhijskom klasterskom analizom**. Funkcija `hclust()` najprije spaja dva najbliža odsječka, zatim sljedeća dva najbliža odsječka ili skupine i tako dalje, dok svi odsječci ne budu u jednoj skupini. Argument `method = "ward.D2"` određuje Wardovu metodu koja odsječke spaja tako da skupine budu što ujednačenije. Rezultat se prikazuje **dendrogramom**, stablom u kojem visina na kojoj se dvije grane spajaju pokazuje koliko su udaljene.
+
+```{r}
+#| fig-height: 9
+# Hijerarhijska klasterska analiza
+trump_clusters <- hclust(delta, method = "ward.D2")
+
+# Dendrogram
+plot(trump_clusters, cex = 0.6, main = "", xlab = "", sub = "", ylab = "Visina")
+```
+
+Dendrogram se već na najvišoj razini dijeli na dvije grane. Jedna sadrži svih 49 odsječaka s Androida, a druga svih 30 odsječaka s iPhonea, pa se nijedan odsječak nije našao u skupini drugog uređaja. To možemo provjeriti i funkcijom `cutree()` koja stablo dijeli na zadani broj skupina.
+
+```{r}
+# Podjela odsječaka u dvije skupine
+tibble(
+  chunk = names(cutree(trump_clusters, k = 2)),
+  cluster = cutree(trump_clusters, k = 2)
+) |>
+  mutate(device = word(chunk, 1)) |>
+  count(device, cluster)
+```
+
+Drugi je način prikaza **analiza glavnih komponenti** (engl. *principal component analysis*, PCA). Ona 100 varijabli, z-vrijednosti funkcijskih riječi, sažima u manji broj novih varijabli, glavnih komponenti, koje zadržavaju što više razlika među odsječcima. Prve dvije komponente možemo prikazati na grafu na kojem je svaki odsječak jedna točka. Analizu provodimo funkcijom `prcomp()`.
+
+```{r}
+# Analiza glavnih komponenti
+trump_pca <- prcomp(z_matrix)
+
+# Udio varijance koji objašnjavaju prve tri komponente
+summary(trump_pca)$importance[, 1:3]
+
+# Grafički prikaz prvih dviju komponenti
+trump_pca$x |>
+  as_tibble(rownames = "chunk") |>
+  mutate(device = word(chunk, 1)) |>
+  ggplot(aes(x = PC1, y = PC2, colour = device)) +
+  geom_point(size = 2) +
+  labs(x = "Prva glavna komponenta", y = "Druga glavna komponenta", colour = "Uređaj")
+```
+
+Prva glavna komponenta objašnjava 11,4 % varijance, a druga 5,7 %. To nije mnogo jer se odsječci razlikuju na mnogo načina, no prva komponenta gotovo savršeno razdvaja uređaje. Odsječci s Androida nalaze se desno, a odsječci s iPhonea lijevo, a pri čemu su odsječci s iPhonea raspršeniji. Koje riječi određuju prvu komponentu možemo vidjeti iz njezinih **opterećenja** (engl. *loadings*) koja se nalaze u elementu `rotation`.
+
+```{r}
+# Riječi s najvećim negativnim i pozitivnim opterećenjima na prvoj komponenti
+trump_pca$rotation[, "PC1"] |>
+  sort() |>
+  (\(x) c(head(x, 6), tail(x, 6)))()
+```
+
+Na strani iPhonea najveća opterećenja imaju riječi *you*, *your*, *here*, *we*, *in* i *from*, a na strani Androida *that*, *the*, *is*, *so*, *a* i *not*. To su iste riječi koje smo uočili i usporedbom učestalosti. Prva komponenta, dakle, razdvaja stil izravnog obraćanja čitatelju od stila pripovijedanja i tumačenja.
+
+### Pripisivanje autorstva
+
+Klasterska analiza i analiza glavnih komponenti pokazuju da se odsječci s dva uređaja stilski razlikuju. Stilometrija se, međutim, najčešće koristi kako bi se tekst nepoznatog autora pripisao jednom od poznatih autora. Najjednostavniji je postupak izračunati prosječnu Deltu između novog teksta i tekstova svakog poznatog autora te tekst pripisati onom autoru kojem je u prosjeku najbliži.
+
+Prije nego što postupak primijenimo na tekstove nepoznatog autora, provjeravamo koliko je točan na tekstovima čiji autor, odnosno uređaj, znamo. Svaki odsječak pritom pripisujemo uređaju čijim je ostalim odsječcima u prosjeku najbliži. Matricu udaljenosti najprije pretvaramo u uredan podatkovni okvir s jednim parom odsječaka po retku i izostavljamo udaljenost odsječka od samog sebe.
+
+```{r}
+# Udaljenosti među odsječcima u urednom obliku
+delta_pairs <- as.matrix(delta) |>
+  as_tibble(rownames = "chunk1") |>
+  pivot_longer(-chunk1, names_to = "chunk2", values_to = "delta") |>
+  filter(chunk1 != chunk2) |>
+  mutate(device1 = word(chunk1, 1), device2 = word(chunk2, 1))
+
+# Prosječna udaljenost svakog odsječka od odsječaka svakog uređaja
+delta_known <- delta_pairs |>
+  group_by(chunk1, device1, device2) |>
+  summarise(mean_delta = mean(delta), .groups = "drop")
+
+# Pripisivanje uređaju s najmanjom prosječnom udaljenošću
+delta_known |>
+  group_by(chunk1) |>
+  slice_min(mean_delta) |>
+  ungroup() |>
+  count(device1, predicted = device2)
+```
+
+Svih 30 odsječaka s iPhonea ispravno je pripisano iPhoneu, a od 48 odsječaka s Androida njih 41 Androidu, a 7 iPhoneu. Ukupno je, dakle, ispravno pripisano 71 od 78 odsječaka. Postupak je, dakle, prilično točan, iako ne savršen. Pogrešno pripisani odsječci s Androida stilom su negdje između dvaju uređaja pa su gotovo jednako udaljeni od odsječaka oba uređaja, a što ćemo vidjeti i na grafu u nastavku.
+
+Sada postupak možemo primijeniti na tweetove čiji autor nije poznat. Nakon ožujka 2017. Trump je tweetove objavljivao samo s iPhonea pa se iz uređaja više ne može zaključiti tko je tweet napisao. Podatkovni okvir `trump_tweets_later` sadrži tweetove s iPhonea od 26. ožujka, dan nakon posljednjeg tweeta s Androida, do kraja 2017. godine, pripremljene na isti način kao i ostale tweetove.
+
+```{r}
+# Broj kasnijih tweetova
+nrow(trump_tweets_later)
+```
+
+Kasnije tweetove dijelimo na odsječke od 1000 riječi i brojimo funkcijske riječi. Pri standardizaciji koristimo prosjeke i standardne devijacije izračunate na poznatim odsječcima kako bi z-vrijednosti novih i poznatih odsječaka bile usporedive. Zatim za svaki novi odsječak računamo Deltu prema svakom poznatom odsječku i prosječnu Deltu prema odsječcima svakog uređaja.
+
+```{r}
+# Prosjeci i standardne devijacije učestalosti iz poznatih odsječaka
+word_stats <- chunk_freq |>
+  group_by(word) |>
+  summarise(mean_n = mean(n), sd_n = sd(n))
+
+# z-vrijednosti funkcijskih riječi u kasnijim odsječcima
+later_z <- trump_tweets_later |>
+  unnest_tokens(word, text) |>
+  mutate(chunk = paste("Kasnije", str_pad((row_number() - 1) %/% 1000 + 1, width = 2, pad = "0"))) |>
+  group_by(chunk) |>
+  filter(n() == 1000) |>
+  ungroup() |>
+  filter(word %in% function_words) |>
+  count(chunk, word) |>
+  complete(chunk, word = function_words, fill = list(n = 0)) |>
+  left_join(word_stats, by = "word") |>
+  mutate(z = (n - mean_n) / sd_n)
+
+# Prosječna Delta prema odsječcima svakog uređaja
+delta_later <- later_z |>
+  select(chunk1 = chunk, word, z1 = z) |>
+  inner_join(
+    chunk_z |> select(chunk2 = chunk, device2 = device, word, z2 = z),
+    by = "word",
+    relationship = "many-to-many"
+  ) |>
+  group_by(chunk1, chunk2, device2) |>
+  summarise(delta = mean(abs(z1 - z2)), .groups = "drop") |>
+  group_by(chunk1, device2) |>
+  summarise(mean_delta = mean(delta), .groups = "drop")
+
+# Pripisivanje kasnijih odsječaka
+delta_later |>
+  group_by(chunk1) |>
+  slice_min(mean_delta) |>
+  ungroup() |>
+  count(predicted = device2)
+```
+
+Kasnijih 1603 tweeta dala su 35 odsječaka. Od njih je 22 bliže odsječcima s iPhonea, a 12 odsječcima s Androida. Koliko su te razlike velike, najbolje se vidi na grafu na kojem je za svaki odsječak prikazana prosječna Delta prema odsječcima s Androida i prosječna Delta prema odsječcima s iPhonea. Na grafu prikazujemo i poznate odsječke, kako bismo vidjeli gdje se nalaze kasniji odsječci u odnosu na njih.
+
+```{r}
+# Poznati i kasniji odsječci zajedno
+bind_rows(
+  delta_known |> mutate(group = device1),
+  delta_later |> mutate(group = "Kasnije (iPhone)")
+) |>
+  select(chunk1, group, device2, mean_delta) |>
+  pivot_wider(names_from = device2, values_from = mean_delta) |>
+  ggplot(aes(x = Android, y = iPhone, colour = group)) +
+  geom_abline(linetype = "dashed") +
+  geom_point(size = 2) +
+  coord_equal() +
+  labs(
+    x = "Prosječna Delta prema odsječcima s Androida",
+    y = "Prosječna Delta prema odsječcima s iPhonea",
+    colour = NULL
+  )
+```
+
+Odsječci iznad isprekidane crte bliži su odsječcima s Androida, a odsječci ispod nje odsječcima s iPhonea. Poznati odsječci s iPhonea nalaze se daleko ispod crte, a većina poznatih odsječaka s Androida iznad nje. Kasniji odsječci nalaze se između te dvije skupine, uglavnom blizu crte, pa su gotovo jednako udaljeni od odsječaka obaju uređaja. Većina ih je nešto bliža iPhoneu, ali nijedan nije ni približno tako jasno na strani iPhonea kao poznati odsječci s iPhonea. Kasniji tweetovi, dakle, nisu napisani ni stilom poznatih tweetova s Androida ni stilom poznatih tweetova s iPhonea, nego nečim između. Takav je rezultat u skladu s pretpostavkom da je nakon ožujka 2017. s istog uređaja tweetove pisalo više ljudi pa se u istom odsječku od 1000 riječi miješaju tweetovi različitih autora. Moguće je i da se stil samog Trumpa ili njegova tima s vremenom promijenio, primjerice zato što su predsjednički tweetovi drugačiji od tweetova iz kampanje. Stilometrija, dakle, može pokazati da se kasniji tweetovi stilom razlikuju od obje poznate skupine, ali ne može pouzdano utvrditi tko je napisao koji tweet.
+
+Ovaj primjer pokazuje i mogućnosti i ograničenja stilometrije. Kad postoje dovoljno dugi tekstovi poznatih autora, učestalost nekoliko desetaka funkcijskih riječi može ih razlikovati vrlo pouzdano. Pritom treba imati na umu da stilometrija ne mjeri autora, nego stil teksta. Na stil, osim autora, utječu i vrsta teksta, tema i svrha. Tweetovi s iPhonea razlikuju se od tweetova s Androida i zato što su to češće bile objave o skupovima i zahvale pristašama, a takve objave i drugi autor piše drugačije. Zaključak o autorstvu zato uvijek treba potkrijepiti i drugim podacima, a ne samo stilometrijom.

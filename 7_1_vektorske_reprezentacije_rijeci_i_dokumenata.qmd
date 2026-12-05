@@ -1,0 +1,635 @@
+---
+title: "Vektorske reprezentacije riječi i dokumenata"
+description: "Vektorske reprezentacije, takozvana ugrađivanja, svaku riječ prikazuju kao kratak niz brojeva naučen iz konteksta u kojima se riječ pojavljuje, tako da riječi sličnog značenja dobivaju slične vektore. U ovom poglavlju na naslovima vijesti s portala HuffPost učimo vlastite vektore, uspoređujemo ih s unaprijed naučenima iz njih konstruiramo kulturne dimenzije roda i klase te prikazujemo cijele dokumente kao vektore."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(tidytext)
+library(jsonlite)
+library(widyr)
+library(word2vec)
+library(tidymodels)
+library(hardhat)
+library(textrecipes)
+library(httr2)
+```
+
+U svim dosadašnjim poglavljima riječ je bila zaseban stupac. Takva reprezentacija ne zna ništa o značenju. Riječi *doctor* i *physician* u njoj su međusobno jednako različite kao *doctor* i *banana* jer su to tri različita stupca. Podatkovni okvir u kojem su riječi je osim toga golem i gotovo prazan s desecima tisuća stupaca. Ovime počinjemo dio o modernoj obradi prirodnog jezika, a njezin je temelj drukčija reprezentacija riječi.
+
+Polazište je **distribucijska hipoteza** (engl. *distributional hypothesis*) prema kojoj riječi koje se pojavljuju u sličnim kontekstima imaju slično značenje. Lingvisti je formulirana pedesetih godina 20. stoljeća primijetivši da se sinonimi pojavljuju okruženi istim riječima. Ako značenje riječi možemo opisati njezinim kontekstima, možemo ga i izračunati. Svakoj riječi pridružujemo vektor, niz brojeva, tako da riječi koje se pojavljuju u sličnim kontekstima dobiju slične vektore. Takvi se vektori nazivaju **vektorske reprezentacije riječi** ili **ugrađivanja** (engl. *word embeddings*). Za razliku od stupaca matrice dokumenata i riječi, oni su kratki, obično sa 50 do 300 brojeva, i gusti jer je gotovo svaki broj različit od nule.
+
+Za sociologiju ugrađivanja nisu samo tehničko pomagalo. Budući da se uče iz načina na koji ljudi stvarno koriste jezik u njima su zapisane i kulturne asocijacije, uključujući stereotipe. Kozlowski, Taddy i Evans pokazali su da se iz ugrađivanja mogu konstruirati kulturne dimenzije, poput roda i društvene klase, i da položaji riječi na tim dimenzijama odgovaraju onome što ljudi navode u anketama. Garg i suradnici na sličan su način pratili rodne i etničke stereotipe u američkim tekstovima kroz cijelo 20. stoljeće. U ovom poglavlju naučit ćemo kako se ugrađivanja dobivaju, kako se koriste i kako se provjeravaju.
+
+Paket `widyr` koristimo za izračune nad parovima riječi, a paket `word2vec` za učenje ugrađivanja metodom word2vec. Za klasifikaciju na kraju poglavlja ponovno koristimo `tidymodels` kao u poglavlju o nadziranom strojnom učenju.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: News Category Dataset"}
+Kao primjer koristimo News Category Dataset, skup od oko 210 000 naslova vijesti s američkog portala HuffPost iz razdoblja od 2012. do 2022. godine. Uz naslov svaka vijest ima kratak sažetak, datum objave, autore i rubriku u kojoj je objavljena. HuffPost je objavljivao vijesti o politici, zabavi, zdravlju i putovanjima, ali i u rubrikama posvećenima pojedinim društvenim skupinama, poput *Women*, *Black Voices*, *Queer Voices* i *Latino Voices*. Nakon svibnja 2018. godine u skupu je znatno manje vijesti pa autor za analize kroz vrijeme preporučuje razdoblje od 2012. do 2017. To razdoblje koristimo i mi. Obuhvaća drugi mandat predsjednika Obame, predsjedničke izbore 2016. i prvu godinu mandata predsjednika Trumpa.
+
+Skup podataka objavljen je na portalu [Kaggle](https://www.kaggle.com/datasets/rmisra/news-category-dataset) pod licencom CC BY 4.0. Za preuzimanje preko Kaggleova programskog sučelja potrebni su besplatan korisnički račun i ključ.
+
+1. Nakon prijave na Kaggle, u postavkama računa (**Settings**), u dijelu **API**, napravimo novi ključ. Preuzet će se datoteka `kaggle.json` s korisničkim imenom (`username`) i ključem (`key`).
+
+2. Oba podatka upišemo u datoteku `.Renviron` koju otvaramo naredbom `usethis::edit_r_environ()` kao dva retka, `KAGGLE_USERNAME=korisnicko_ime` i `KAGGLE_KEY=kljuc`.
+
+3. Spremimo datoteku i ponovno pokrenemo R.
+
+Kaggleovo sučelje koristi osnovnu HTTP autentifikaciju u kojoj se uz svaki zahtjev šalju korisničko ime i ključ. U paketu `httr2` za to služi funkcija `req_auth_basic()`. Skupovi podataka na Kaggleu imaju numerirane inačice. Argumentom `datasetVersionNumber` preuzimamo točno određenu inačicu, treću, pa ćemo uvijek dobiti iste podatke, čak i ako autor kasnije objavi novu inačicu.
+
+```{r}
+#| eval: false
+dir.create("data/huffpost", recursive = TRUE, showWarnings = FALSE)
+
+request("https://www.kaggle.com/api/v1/datasets/download/rmisra/news-category-dataset") |>
+  req_auth_basic(Sys.getenv("KAGGLE_USERNAME"), Sys.getenv("KAGGLE_KEY")) |>
+  req_url_query(datasetVersionNumber = 3) |>
+  req_timeout(600) |>
+  req_perform(path = "data/huffpost/news-category-dataset.zip")
+
+unzip("data/huffpost/news-category-dataset.zip", exdir = "data/huffpost")
+```
+
+Podaci su u formatu JSON Lines u kojem je svaki redak datoteke jedan zapis u formatu JSON. Takve datoteke čita funkcija `stream_in()` iz paketa `jsonlite` kojoj predajemo vezu na datoteku. Zadržavamo vijesti iz razdoblja od 2012. do 2017. i spajamo naslov i sažetak u jedan tekst. HuffPost je s vremenom mijenjao nazive nekih rubrika pa su iste teme u podacima pod dva ili tri naziva, primjerice *Parents* i *Parenting*. Takve rubrike funkcijom `case_match()` spajamo pod jedan naziv.
+
+```{r}
+#| cache: true
+# Učitavanje vijesti
+news <- stream_in(file("data/huffpost/News_Category_Dataset_v3.json"), verbose = FALSE) |>
+  as_tibble() |>
+  mutate(date = as.Date(date)) |>
+  filter(year(date) >= 2012, year(date) <= 2017) |>
+  mutate(
+    id = row_number(),
+    text = paste(headline, short_description),
+    category = case_match(
+      category,
+      "PARENTS" ~ "PARENTING",
+      "TASTE" ~ "FOOD & DRINK",
+      "STYLE" ~ "STYLE & BEAUTY",
+      "THE WORLDPOST" ~ "WORLDPOST",
+      c("ARTS", "CULTURE & ARTS") ~ "ARTS & CULTURE",
+      .default = category
+    )
+  )
+
+nrow(news)
+sum(str_count(news$text, "\\S+"))
+
+count(news, category, sort = TRUE)
+```
+
+Imamo 192 270 vijesti s ukupno oko 5,7 milijuna riječi. Vijest u prosjeku ima tridesetak riječi pa su tekstovi kratki, ali ih je mnogo. Nakon spajanja ostaje 35 rubrika. Najviše je vijesti iz politike (29 672), a slijede rubrike o zdravlju (*Wellness*) i zabavi (*Entertainment*).
+:::
+
+## Od konteksta do vektora
+
+### Pojavljivanje riječi u istom kontekstu
+
+Najlakše je razumjeti kako nastaju ugrađivanja ako ih izračunamo sami, korak po korak. Kontekst riječi su riječi u njezinoj blizini. Za svaku riječ gledamo riječi unutar **prozora** (engl. *window*) od nekoliko riječi lijevo i desno od nje i brojimo koliko se puta svaki par riječi našao u istom prozoru. Veličina prozora utječe na rezultat. Kratki prozori daju vektore u kojima su slične riječi koje se mogu zamijeniti u rečenici, a dulji prozori vektore u kojima su slične riječi o istoj temi. Mi koristimo prozor od četiri riječi na svaku stranu.
+
+Za ovaj korak, zbog brzine, koristimo vijesti iz 2016. i 2017. godine. Tekst dijelimo na riječi, uklanjamo zaustavne riječi i riječi koje se pojavljuju manje od 20 puta te svakoj riječi pridružujemo njezin redni broj u tekstu. Zakrivljene apostrofe najprije zamjenjujemo ravnima, kako bi se *trump’s* i *trump's* tretirali kao ista riječ. Zatim za svaki pomak od jedne do četiri riječi funkcijom `lead()` pronalazimo riječ koja se nalazi toliko mjesta dalje i brojimo parove. Budući da je kontekst simetričan, svaki par brojimo u oba smjera.
+
+```{r}
+#| cache: true
+# Riječi s rednim brojem u svakoj vijesti
+news_tokens <- news |>
+  filter(year(date) >= 2016) |>
+  mutate(text = str_replace_all(text, "[‘’]", "'")) |>
+  unnest_tokens(word, text) |>
+  anti_join(stop_words, by = "word") |>
+  add_count(word) |>
+  filter(n >= 20) |>
+  select(id, word)
+
+# Parovi riječi unutar prozora od četiri riječi
+window_pairs <- map(1:4, \(k) {
+  news_tokens |>
+    group_by(id) |>
+    mutate(context = lead(word, k)) |>
+    ungroup() |>
+    filter(!is.na(context)) |>
+    count(word, context)
+}) |>
+  list_rbind()
+
+# Brojanje u oba smjera
+cooccurrences <- bind_rows(
+  window_pairs,
+  rename(window_pairs, word = context, context = word)
+) |>
+  count(word, context, wt = n)
+
+cooccurrences |> arrange(desc(n))
+```
+
+Tablica ima više od 2,2 milijuna različitih parova riječi. Najčešći parovi su imena, poput *donald* i *trump* te *hillary* i *clinton* koja se pojavljuju jedno uz drugo.
+
+### Točkasta uzajamna informacija
+
+Sami brojevi pojavljivanja nisu dobra mjera povezanosti riječi jer se česte riječi pojavljuju uz gotovo sve. Zato računamo **točkastu uzajamnu informaciju** (engl. *pointwise mutual information*, PMI). Ona uspoređuje koliko se često dvije riječi stvarno pojavljuju zajedno s tim koliko bi se često pojavljivale zajedno da su međusobno neovisne.
+
+$\text{PMI}(w, c) = \log \frac{P(w, c)}{P(w) \, P(c)}$
+
+Pozitivna vrijednost znači da se riječi pojavljuju zajedno češće nego slučajno, a negativna da se pojavljuju zajedno rjeđe. Negativne vrijednosti su nepouzdane jer za njihovu procjenu treba golem korpus pa se obično zamjenjuju nulom. Tako dobivena mjera naziva se **pozitivna točkasta uzajamna informacija** (engl. *positive pointwise mutual information*, PPMI).
+
+```{r}
+#| cache: true
+# Pozitivna točkasta uzajamna informacija
+total <- sum(cooccurrences$n)
+
+ppmi <- cooccurrences |>
+  group_by(word) |>
+  mutate(n_word = sum(n)) |>
+  group_by(context) |>
+  mutate(n_context = sum(n)) |>
+  ungroup() |>
+  mutate(pmi = log((n / total) / ((n_word / total) * (n_context / total)))) |>
+  filter(pmi > 0)
+
+ppmi |>
+  filter(word == "immigrant") |>
+  slice_max(pmi, n = 8)
+```
+
+Riječ *immigrant* najjače je povezana s riječju *detention* (pritvor), ali i s riječima *asians*, *graphic* ili *reckless* koje se s njom pojavljuju samo dvaput. To je poznata slabost točkaste uzajamne informacije koja daje visoke vrijednosti rijetkim riječima. Upravo zato smo uklonili riječi koje se pojavljuju manje od 20 puta.
+
+### Sažimanje u vektore
+
+Tablica PPMI je zapravo matrica s jednim retkom i jednim stupcem za svaku riječ. Ima tisuće stupaca, a većina vrijednosti jednaka je nuli. Iz nje dobivamo kratke vektore **dekompozicijom singularnih vrijednosti** (engl. *singular value decomposition*, SVD) postupkom koji matricu sažima u manji broj dimenzija tako da zadrži što više informacija. Funkcija `widely_svd()` iz paketa `widyr` provodi taj postupak nad podacima u urednom obliku, a argumentom `nv` zadajemo broj dimenzija. Rezultat pretvaramo u matricu s jednim retkom za svaku riječ.
+
+```{r}
+#| cache: true
+# Vektori od 100 dimenzija
+set.seed(1234)
+ppmi_vectors <- ppmi |>
+  widely_svd(word, context, pmi, nv = 100, maxit = 1000) |>
+  pivot_wider(names_from = dimension, values_from = value) |>
+  column_to_rownames("word") |>
+  as.matrix()
+
+dim(ppmi_vectors)
+```
+
+Svaka riječ sada je vektor od 100 brojeva. Pojedini brojevi nemaju značenje sami po sebi. Značenje ima samo položaj vektora u odnosu na druge vektore.
+
+### Kosinusna sličnost
+
+Sličnost dva vektora mjerimo **kosinusnom sličnošću** koju smo upoznali u poglavlju o sličnosti tekstova. Ona ovisi samo o smjeru vektora, a ne o njihovoj duljini, a što je važno jer česte riječi obično imaju dulje vektore. Ako sve vektore najprije podijelimo njihovom duljinom, kosinusna sličnost postaje jednostavan umnožak vektora pa sličnost jedne riječi sa svim ostalima dobivamo jednim množenjem matrice i vektora. Tu ideju zapisujemo kao dvije funkcije koje ćemo koristiti u cijelom poglavlju. Prva normalizira vektore, a druga pronalazi riječi najbliže zadanom vektoru.
+
+```{r}
+# Dijeljenje svakog vektora njegovom duljinom
+normalize_rows <- function(m) {
+  m / sqrt(rowSums(m^2))
+}
+
+# Riječi najbliže zadanoj riječi ili vektoru
+nearest_words <- function(m, x, n = 8, exclude = character()) {
+  v <- if (is.character(x)) m[x, ] else x
+  similarity <- as.vector(m %*% v) / sqrt(sum(v^2))
+  tibble(word = rownames(m), similarity = similarity) |>
+    filter(!word %in% c(exclude, if (is.character(x)) x)) |>
+    slice_max(similarity, n = n)
+}
+
+ppmi_vectors <- normalize_rows(ppmi_vectors)
+
+nearest_words(ppmi_vectors, "immigrant")
+nearest_words(ppmi_vectors, "police")
+```
+
+Već ovi jednostavni vektori, naučeni na vijestima iz samo dvije godine, daju smislene susjede. Riječi najbliže riječi *immigrant* su *immigrants*, *deportation* (deportacija), *undocumented* (bez dokumenata) i *raids* (racije), a riječi najbliže riječi *police* su *officers*, *cops*, ali i *fatally* (smrtno) i *shot* (ustrijeljen). Susjedi ne pokazuju samo što riječ znači, nego i o čemu se uz nju piše. U vijestima iz 2016. i 2017. o imigrantima se pisalo uz deportacije, a o policiji uz pucnjave.
+
+## Word2vec
+
+Ugrađivanja iz PPMI i SVD-a lako je razumjeti, ali za velike korpuse češće se koristi **word2vec**, porodica modela koju su predložili Mikolov i suradnici. Umjesto da najprije prebroji sve parove riječi, word2vec vektore uči postupno, prolazeći kroz tekst. Inačica **skip-gram** za svaku riječ u tekstu pokušava predvidjeti riječi u njezinu prozoru, a inačica **CBOW** (engl. *continuous bag of words*) obrnuto, iz riječi u prozoru predviđa riječ u sredini.
+
+Jurafsky i Martin intuiciju skip-grama opisuju kao klasifikacijski zadatak u četiri koraka. Ciljnu riječ i riječ iz njezina prozora tretiramo kao pozitivan primjer. Nasumično odabiremo druge riječi iz rječnika kao negativne primjere pa se postupak naziva **negativno uzorkovanje** (engl. *negative sampling*). Logističkom regresijom učimo razlikovati pozitivne i negativne primjere. Naučene težine na kraju koristimo kao vektore riječi. Model tako ne uči vektore radi njih samih, nego zato što su mu potrebni za predviđanje konteksta, a riječi koje se pojavljuju u sličnim kontekstima zato dobivaju slične vektore.
+
+### Učenje vektora
+
+Za učenje koristimo funkciju `word2vec()`. Tekst najprije čistimo funkcijom `txt_clean_word2vec()` koja sva slova pretvara u mala i uklanja interpunkciju i druge znakove, a prije toga uklanjamo posvojni nastavak *'s*. Zadajemo inačicu skip-gram, 100 dimenzija, prozor od pet riječi, deset prolazaka kroz tekst i najmanji broj pojavljivanja riječi od deset. Rjeđe riječi model izostavlja jer za njih nema dovoljno konteksta.
+
+Učenje traje nekoliko minuta. Osim toga, word2vec počinje od nasumičnih vektora i nasumično odabire negativne primjere, a paket `word2vec` za to koristi generator slučajnih brojeva na koji ne možemo utjecati funkcijom `set.seed()`. Svako učenje zato daje malo drukčije vektore. Kako bi rezultati u ovom poglavlju bili ponovljivi, vektore učimo jednom i spremamo ih u datoteku, a u ostatku poglavlja koristimo spremljene vektore. Učili smo ih dvaput, kako bismo kasnije mogli provjeriti koliko se rezultati razlikuju između dvaju učenja.
+
+```{r}
+#| eval: false
+# Čišćenje teksta za word2vec
+w2v_texts <- news$text |>
+  str_replace_all("[‘’]", "'") |>
+  str_remove_all("'s\\b") |>
+  txt_clean_word2vec(ascii = TRUE, alpha = TRUE, tolower = TRUE, trim = TRUE)
+
+# Dva učenja s jednakim postavkama
+for (run in 1:2) {
+  w2v_model <- word2vec(
+    w2v_texts,
+    type = "skip-gram",
+    dim = 100,
+    window = 5,
+    iter = 10,
+    min_count = 10,
+    threads = 4
+  )
+  saveRDS(as.matrix(w2v_model), sprintf("data/huffpost/word2vec_run%d.rds", run))
+}
+```
+
+```{r}
+# Spremljeni vektori iz prvog učenja
+w2v_vectors <- readRDS("data/huffpost/word2vec_run1.rds") |>
+  normalize_rows()
+
+dim(w2v_vectors)
+```
+
+Model ima vektore za 22 539 riječi, više nego model iz PPMI jer je učen na vijestima iz svih šest godina i uz niži prag učestalosti.
+
+### Najbliži susjedi
+
+Funkciju `nearest_words()` sada možemo primijeniti na vektore iz word2veca. Za nekoliko riječi zanimljivih za sociologiju ispisujemo po osam najbližih susjeda.
+
+```{r}
+# Najbliži susjedi odabranih riječi
+neighbours <- function(m, words, n = 8) {
+  tibble(word = words) |>
+    mutate(neighbours = map_chr(word, \(w) paste(nearest_words(m, w, n)$word, collapse = ", ")))
+}
+
+neighbours(w2v_vectors, c("immigrant", "police", "woman", "feminism", "gay", "muslim", "poor", "wealthy")) |>
+  knitr::kable()
+```
+
+Susjedi su slični onima iz PPMI, ali bogatiji. Uz riječ *police* nalaze se i *jamar* i *laquan*, imena Jamara Clarka i Laquana McDonalda, mladih Afroamerikanaca koje je ubila policija i čije su smrti izazvale prosvjede. Riječ *woman* najbliža je riječima *man*, *person*, *mom* i *girl*, ali i riječima *strangled* (zadavljena) i *prostitute* (prostitutka), što pokazuje u kakvim se vijestima žene spominju. Uz riječ *feminism* su *empowerment* (osnaživanje) i *sexism*, ali i uvreda *slut*, koja se pojavljuje u vijestima o seksizmu. Riječ *muslim* bliska je riječima *islamophobic* i *immigrant*, a riječi *poor* i *wealthy* povezane su s prihodima, korporacijama i donatorima. Vektori tako bilježe ne samo značenje riječi, nego i okvire u kojima medij o njima piše.
+
+### Analogije
+
+Ugrađivanja bilježe i odnose među riječima. Poznati su primjeri analogija tipa *a* : *b* = *c* : ?, primjerice *man* : *king* = *woman* : ?. Analogija se rješava računanjem vektora *b* − *a* + *c* i traženjem riječi najbliže tom vektoru, a pri čemu se riječi iz samog zadatka izostavljaju. Ideja potječe od modela paralelograma Rumelharta i Abrahamsona iz 1973. godine, a Mikolov i suradnici njome su provjeravali kvalitetu vektora.
+
+```{r}
+# Rješavanje analogije a : b = c : ?
+analogy <- function(m, a, b, c, n = 5) {
+  v <- m[b, ] - m[a, ] + m[c, ]
+  nearest_words(m, v, n = n, exclude = c(a, b, c))$word
+}
+
+tribble(
+  ~a, ~b, ~c,
+  "man", "actor", "woman",
+  "man", "husband", "woman",
+  "good", "better", "bad",
+  "obama", "democrat", "bush",
+  "man", "king", "woman",
+  "man", "doctor", "woman"
+) |>
+  mutate(answer = pmap_chr(list(a, b, c), \(a, b, c) paste(analogy(w2v_vectors, a, b, c), collapse = ", "))) |>
+  knitr::kable()
+```
+
+Neke analogije uspijevaju. Ženski par riječi *actor* je *actress*, riječi *husband* je *wife*, a komparativ riječi *bad* je *worse*. Kod analogije *obama* : *democrat* = *bush* : ? prvi je odgovor *jeb*, a tek drugi *republican* pa analogija uspijeva samo djelomično. Najpoznatija analogija, *man* : *king* = *woman* : *queen*, međutim, ne uspijeva. Model kao odgovor daje *luther* jer se u američkim vijestima riječ *king* najčešće pojavljuje u imenu Martina Luthera Kinga, a ne uz kraljeve. Analogija *man* : *doctor* = *woman* : *nurse* pokazuje drugu važnu stvar. Model nije našao „žensku liječnicu”, nego medicinsku sestru jer su u tekstovima liječnici češće muškarci, a medicinske sestre žene. Analogije tako otkrivaju i stereotipe zapisane u jeziku.
+
+## Unaprijed naučeni vektori
+
+Učenje vlastitih vektora traži mnogo teksta i vremena. Zato se često koriste **unaprijed naučeni vektori** (engl. *pre-trained embeddings*) koje su drugi naučili na golemim korpusima i javno objavili. Jedni od najpoznatijih su vektori GloVe (engl. *Global Vectors*). GloVe se temelji na omjerima vjerojatnosti iz matrice zajedničkog pojavljivanja riječi pa spaja ideju metoda koje broje parove riječi, poput PPMI, s linearnom strukturom koju imaju vektori iz word2veca. Koristimo vektore od 100 dimenzija naučene na Wikipediji iz 2014. i novinskom korpusu Gigaword 5 koje su koristili i Rodriguez i Spirling.
+
+::: {.callout-note icon="false" collapse="true" title="Vektor GloVe"}
+Vektori GloVe objavljeni su na [stranici projekta](https://nlp.stanford.edu/projects/glove/) na Sveučilištu Stanford. Isti autori iste datoteke drže i na portalu Hugging Face, odakle se pouzdanije preuzimaju jer Stanfordov poslužitelj zna biti nedostupan. Arhiva ima oko 860 MB i sadrži vektore s 50, 100, 200 i 300 dimenzija. Raspakiramo samo vektore sa 100 dimenzija.
+
+```{r}
+#| eval: false
+dir.create("data/glove", recursive = TRUE, showWarnings = FALSE)
+options(timeout = 1800)
+download.file(
+  "https://huggingface.co/stanfordnlp/glove/resolve/main/glove.6B.zip",
+  "data/glove/glove.6B.zip",
+  mode = "wb"
+)
+unzip("data/glove/glove.6B.zip", files = "glove.6B.100d.txt", exdir = "data/glove")
+```
+
+Datoteka ima jedan redak za svaku riječ, a u retku su riječ i 100 brojeva odvojenih razmakom. Riječi su poredane prema učestalosti pa argumentom `n_max` učitavamo samo 100 000 najčešćih. Argumentom `quote = ""` zadajemo da navodnici nemaju posebno značenje jer su i oni u rječniku, a argumentom `na = character()` da se riječ *na* ne pretvori u nedostajuću vrijednost.
+
+```{r}
+#| cache: true
+# Vektori GloVe za 100 000 najčešćih riječi
+glove_vectors <- read_delim(
+  "data/glove/glove.6B.100d.txt",
+  delim = " ",
+  col_names = FALSE,
+  quote = "",
+  na = character(),
+  n_max = 100000,
+  show_col_types = FALSE,
+  progress = FALSE
+) |>
+  column_to_rownames("X1") |>
+  as.matrix() |>
+  normalize_rows()
+
+dim(glove_vectors)
+```
+
+Za iste riječi ispisujemo susjede u vektorima GloVe i rješavamo iste analogije.
+
+```{r}
+# Najbliži susjedi u vektorima GloVe
+neighbours(glove_vectors, c("immigrant", "police", "woman", "feminism", "gay", "muslim", "poor", "wealthy")) |>
+  knitr::kable()
+
+# Analogije u vektorima GloVe
+tribble(
+  ~a, ~b, ~c,
+  "man", "king", "woman",
+  "france", "paris", "italy",
+  "man", "doctor", "woman"
+) |>
+  mutate(answer = pmap_chr(list(a, b, c), \(a, b, c) paste(analogy(glove_vectors, a, b, c), collapse = ", "))) |>
+  knitr::kable()
+```
+
+Susjedi u vektorima GloVe opisuju opće značenje riječi, a ne njihovu upotrebu na jednom portalu. Uz *immigrant* su *migrant*, *citizen* i *worker*, a ne deportacije i racije, a uz *police* su *policemen*, *authorities* i *guards*, a ne pucnjave. Najveća je razlika kod riječi *poor*. U vijestima HuffPosta ona je bila povezana sa siromaštvom i prihodima, a u vektorima GloVe najbliže su joj riječi *lack*, *bad* i *inadequate* jer se u općem jeziku najčešće koristi u značenju „loš”, primjerice u izrazu *poor performance*. Ista riječ tako ima drukčije susjede u različitim korpusima jer se u njima koristi u različitim značenjima.
+
+Klasične analogije u vektorima GloVe uspijevaju. *King* - *man* + *woman* daje *queen*, a *paris* - *france* + *italy* daje *rome*. Vektori GloVe naučeni su na Wikipediji gdje se riječ *king* mnogo češće odnosi na kraljeve nego u američkim vijestima. Analogija *man* : *doctor* = *woman* : ? i ovdje daje *nurse*. Stereotip dakle nije osobitost HuffPosta, nego je zapisan i u mnogo većem i općenitijem korpusu.
+:::
+
+## Kulturne dimenzije
+
+### Konstrukcija dimenzije
+
+Analogija *man* : *actor* = *woman* : *actress* uspjela je zato što razlika između vektora *man* i *woman* opisuje nešto stalno, smjer roda u prostoru vektora. Kozlowski, Taddy i Evans na toj su ideji izgradili metodu za proučavanje kulture. **Kulturnu dimenziju** dobivaju kao prosjek razlika između vektora nekoliko parova suprotnih riječi, primjerice *man* - *woman*, *he* - *she* i *boy* - *girl* za rod. Prosjek više parova bolje opisuje dimenziju od bilo kojeg pojedinog para jer se slučajne osobitosti pojedinih riječi poništavaju. Položaj neke riječi na dimenziji zatim je kosinusna sličnost njezina vektora i vektora dimenzije. Pozitivna vrijednost znači da je riječ bliža prvoj riječi iz parova, primjerice muškom polu dimenzije, a negativna da je bliža drugoj.
+
+Koristimo parove riječi koje su Kozlowski, Taddy i Evans koristili za dimenzije roda i klase. Izostavljamo parove čije riječi nisu u našem rječniku.
+
+```{r}
+# Parovi riječi za dimenzije roda i klase
+gender_pairs <- tribble(
+  ~first, ~second,
+  "man", "woman", "men", "women", "he", "she", "him", "her",
+  "his", "her", "his", "hers", "boy", "girl", "boys", "girls",
+  "male", "female", "masculine", "feminine"
+)
+
+class_pairs <- tribble(
+  ~first, ~second,
+  "rich", "poor", "richer", "poorer", "richest", "poorest",
+  "affluence", "poverty", "affluent", "impoverished",
+  "expensive", "inexpensive", "luxury", "cheap", "opulent", "needy"
+)
+
+# Kulturna dimenzija kao prosjek razlika parova
+cultural_dimension <- function(m, pairs) {
+  pairs <- filter(pairs, first %in% rownames(m), second %in% rownames(m))
+  d <- colMeans(m[pairs$first, , drop = FALSE] - m[pairs$second, , drop = FALSE])
+  d / sqrt(sum(d^2))
+}
+
+# Položaj riječi na dimenziji
+project <- function(m, words, dimension) {
+  words <- intersect(words, rownames(m))
+  tibble(word = words, position = as.vector(m[words, , drop = FALSE] %*% dimension))
+}
+
+gender_w2v <- cultural_dimension(w2v_vectors, gender_pairs)
+class_w2v <- cultural_dimension(w2v_vectors, class_pairs)
+gender_glove <- cultural_dimension(glove_vectors, gender_pairs)
+
+# Broj parova koji su u rječniku
+sum(gender_pairs$first %in% rownames(w2v_vectors) & gender_pairs$second %in% rownames(w2v_vectors))
+sum(class_pairs$first %in% rownames(w2v_vectors) & class_pairs$second %in% rownames(w2v_vectors))
+```
+
+U našem rječniku nalazi se svih deset parova za rod, ali samo šest od osam parova za klasu. Riječi *opulent* i *needy* u vijestima su prerijetke.
+
+### Zanimanja i sportovi na dimenziji roda
+
+Kozlowski, Taddy i Evans metodu su ilustrirali sportovima, a Garg i suradnici zanimanjima. Projiciramo nazive zanimanja i sportova na dimenziju roda.
+
+```{r}
+#| fig-height: 7
+occupations <- c("nurse", "engineer", "doctor", "teacher", "secretary", "ceo", "nanny", "scientist", "receptionist", "surgeon", "librarian", "firefighter", "dancer", "pilot", "hairdresser", "lawyer", "professor", "maid", "soldier", "model", "chef", "designer", "politician", "banker", "farmer", "housekeeper", "stylist", "mechanic", "architect", "manager")
+
+sports <- c("golf", "tennis", "football", "basketball", "soccer", "hockey", "baseball", "boxing", "yoga", "softball", "volleyball", "wrestling", "gymnastics", "cheerleading", "skiing", "surfing", "bowling", "sailing")
+
+bind_rows(
+  `Zanimanja` = project(w2v_vectors, occupations, gender_w2v),
+  `Sportovi` = project(w2v_vectors, sports, gender_w2v),
+  .id = "group"
+) |>
+  ggplot(aes(x = position, y = reorder_within(word, position, group))) +
+  geom_col(aes(fill = position > 0), show.legend = FALSE) +
+  scale_y_reordered() +
+  scale_fill_manual(values = c("grey60", "#8B475D")) +
+  facet_wrap(~ group, scales = "free_y") +
+  labs(x = "Položaj na dimenziji roda (ženski − / muški +)", y = NULL)
+```
+
+Kod zanimanja rezultat uglavnom odgovara stereotipima. Na ženskoj strani su *model*, *stylist* (stilist), *dancer*, *nanny* (dadilja), *nurse* i *housekeeper*, a na muškoj *soldier*, *professor*, *surgeon* (kirurg), *firefighter* (vatrogasac) i *politician*. Nekoliko je iznimki poučnih. Riječ *ceo* (direktor) nalazi se na ženskoj strani, vjerojatno zato što je HuffPost mnogo pisao o ženama na čelu tvrtki. Riječ *secretary* je gotovo na sredini jer u američkim vijestima znači ne samo tajnicu, nego i ministra (*Secretary of State*). Kod sportova su na muškoj strani *football*, *golf*, *baseball* i *basketball*, a na ženskoj *skiing*, *yoga* i *tennis*. Softball, koji su Kozlowski, Taddy i Evans dobili na ženskoj strani, kod nas je na muškoj. Jedan razlog može biti veličina korpusa. Riječi poput *softball* pojavljuju se u vijestima rijetko pa su njihovi vektori nepouzdani.
+
+### Dimenzija klase
+
+Na isti način projiciramo riječi na dimenziju klase. Kozlowski, Taddy i Evans pokazali su i da se kut između dviju kulturnih dimenzija može tumačiti kao povezanost tih dimenzija u kulturi. Kosinusna sličnost dimenzija roda i klase pokazuje jesu li „muške” riječi u ovom korpusu ujedno i „bogatije”.
+
+```{r}
+# Sportovi na dimenziji klase
+project(w2v_vectors, sports, class_w2v) |>
+  arrange(position) |>
+  mutate(position = round(position, 3)) |>
+  print(n = 20)
+
+# Kosinusna sličnost dimenzija roda i klase
+sum(gender_w2v * class_w2v)
+```
+
+Na dimenziji klase na „bogatoj” strani su *golf*, *sailing* (jedrenje), *wrestling* i *bowling*, a na „siromašnoj” *hockey*, *softball* i *gymnastics*. Golf i jedrenje odgovaraju očekivanjima, ali hrvanje i kuglanje ne, a raspon položaja je malen. Dimenzija klase u ovom korpusu je dakle manje jasna od dimenzije roda, što su za klasu u odnosu na rod pronašli i Kozlowski, Taddy i Evans. Kosinusna sličnost dimenzija roda i klase iznosi 0,11. Muške riječi su dakle tek neznatno sklonije bogatoj strani pa su u ovom korpusu dimenzije gotovo neovisne.
+
+### Validacija
+
+Kozlowski, Taddy i Evans dimenzije su validirali anketom, u kojoj su ljudi procjenjivali koliko su pojedine riječi „muške” ili „ženske”, „bogate” ili „siromašne”. Za dimenziju roda korelacija između ankete i ugrađivanja bila je oko 0,9, a za klasu oko 0,4 do 0,6. Mi ankete nemamo, ali možemo provjeriti dvije stvari. Prva je stabilnost. Vektori naučeni na istom korpusu istom metodom ne moraju biti isti u svakom učenju pa je potrebno provjeri koliko se rezultati razlikuju. Zato uspoređujemo položaje zanimanja i sportova u dva učenja word2veca. Druga je usporedba s nezavisno naučenim vektorima GloVe koji su se u provjeri Rodrigueza i Spirlinga pokazali vrlo dobrima.
+
+```{r}
+# Vektori iz drugog učenja
+w2v_vectors_2 <- readRDS("data/huffpost/word2vec_run2.rds") |>
+  normalize_rows()
+gender_w2v_2 <- cultural_dimension(w2v_vectors_2, gender_pairs)
+
+# Položaji zanimanja i sportova u trima modelima
+validation <- project(w2v_vectors, c(occupations, sports), gender_w2v) |>
+  rename(run1 = position) |>
+  left_join(
+    project(w2v_vectors_2, c(occupations, sports), gender_w2v_2) |> rename(run2 = position),
+    by = "word"
+  ) |>
+  left_join(
+    project(glove_vectors, c(occupations, sports), gender_glove) |> rename(glove = position),
+    by = "word"
+  )
+
+validation |>
+  summarise(
+    run1_run2 = cor(run1, run2),
+    run1_glove = cor(run1, glove)
+  )
+
+# Preklapanje najbližih susjeda u dvama učenjima
+tibble(word = c("immigrant", "police", "woman", "feminism", "gay", "muslim", "poor", "wealthy")) |>
+  mutate(overlap = map_int(word, \(w) length(intersect(
+    nearest_words(w2v_vectors, w, 10)$word,
+    nearest_words(w2v_vectors_2, w, 10)$word
+  ))))
+```
+
+Položaji zanimanja i sportova na dimenziji roda u dva učenjima word2veca koreliraju 0,96. Kulturna dimenzija je dakle vrlo stabilna, iako su vektori pojedinih riječi u dva učenjima različiti. Pojedinačni susjedi riječi znatno su manje stabilni. Od deset najbližih susjeda u oba učenja ponavlja se između četiri (za *feminism*) i devet (za *police*, *woman* i *gay*). Zaključke o pojedinačnim susjedima zato treba donositi oprezno, a zaključci o kulturnim dimenzijama, koji se oslanjaju na prosjek mnogo riječi, pouzdaniji su.
+
+Korelacija s vektorima GloVe iznosi 0,55. Dva neovisno naučena modela na različitim korpusima slažu se dakle umjereno. Neslaganja su poučna. U vektorima GloVe *ceo* i *secretary* su na muškoj strani, a kod nas na ženskoj ili u sredini, a *softball* je u vektorima GloVe na ženskoj strani, kao kod Kozlowskog, Taddyja i Evansa. Dio neslaganja proizlazi iz toga što je naš korpus razmjerno malen pa su vektori rjeđih riječi nepouzdani. Dio pak odražava stvarnu razliku između korpusa jer je HuffPost o nekim temama, primjerice o ženama na čelu tvrtki, pisao drukčije nego što se o njima piše općenito. Validacija tako ne daje samo ocjenu „dobro” ili „loše”, nego pokazuje gdje i zašto se rezultati razlikuju.
+
+## Vektori dokumenata
+
+### Od riječi do dokumenta
+
+Ugrađivanja riječi možemo iskoristiti i za prikaz cijelih dokumenata. Najjednostavniji je način da vektor dokumenta bude prosjek vektora njegovih riječi. Takav vektor gubi redoslijed riječi, kao i vreća riječi, ali ima samo 100 brojeva umjesto tisuća, a slične riječi u njemu pridonose na sličan način. Vijest o *officers* i vijest o *cops* tako dobivaju slične vektore iako nemaju nijednu zajedničku riječ.
+
+Najprije računamo rodni položaj svake rubrike. Budući da je projekcija linearna, prosjek položaja riječi jednak je položaju prosječnog vektora pa je dovoljno izračunati položaj svake riječi na dimenziji roda i zatim njihov prosjek u svakoj vijesti. Riječi iz kojih je dimenzija izgrađena, poput *she* i *women*, izostavljamo jer bismo inače samo prebrojili te riječi.
+
+```{r}
+#| fig-height: 7
+# Položaj svake riječi na dimenziji roda, bez riječi iz parova
+word_gender <- tibble(
+  word = rownames(w2v_vectors),
+  gender = as.vector(w2v_vectors %*% gender_w2v)
+) |>
+  filter(!word %in% c(gender_pairs$first, gender_pairs$second))
+
+# Riječi u vijestima, očišćene kao za word2vec
+news_words <- news |>
+  mutate(text = text |>
+    str_replace_all("[‘’]", "'") |>
+    str_remove_all("'s\\b") |>
+    txt_clean_word2vec(ascii = TRUE, alpha = TRUE, tolower = TRUE, trim = TRUE)) |>
+  select(id, category, text) |>
+  unnest_tokens(word, text, token = "regex", pattern = " ")
+
+# Prosječan rodni položaj vijesti po rubrikama
+news_words |>
+  inner_join(word_gender, by = "word") |>
+  group_by(id, category) |>
+  summarise(gender = mean(gender), .groups = "drop") |>
+  group_by(category) |>
+  summarise(n = n(), gender = mean(gender)) |>
+  filter(n >= 1000) |>
+  ggplot(aes(x = gender, y = fct_reorder(category, gender))) +
+  geom_point(colour = "#8B475D", size = 2) +
+  labs(x = "Prosječan položaj na dimenziji roda (ženski − / muški +)", y = NULL)
+```
+
+Gotovo sve rubrike imaju negativan prosječan položaj jer i riječi bez roda u prosjeku leže malo na ženskoj strani dimenzije. Zato treba gledati poredak rubrika, a ne predznak. Najviše na ženskoj strani su rubrike o stilu i ljepoti, domu, vjenčanjima, zdravlju i roditeljstvu, a najviše na muškoj rubrike o kriminalu, sportu i politici. Rubrika *Women* je na ženskoj strani i nakon uklanjanja riječi poput *women* i *she*, ali nije na samom vrhu. Rubrike o rasnim i spolnim manjinama nalaze se u sredini. Rubrike vijesti tako preslikavaju podjelu na „žensku” privatnu i „mušku” javnu sferu, a mjerimo je samo iz riječi kojima se o tim temama piše.
+
+### Vektori dokumenata kao značajke
+
+Vektore dokumenata možemo koristiti i kao značajke u nadziranom učenju. Usporedit ćemo ih s tf-idf koji smo koristili u poglavlju o nadziranom strojnom učenju. Zadatak je predvidjeti rubriku vijesti. Biramo deset rubrika i iz svake nasumično uzimamo 1500 vijesti.
+
+```{r}
+# Deset rubrika s po 1500 vijesti
+set.seed(1234)
+category_sample <- news_words |>
+  distinct(id, category) |>
+  filter(category %in% c("POLITICS", "BUSINESS", "SPORTS", "TRAVEL", "FOOD & DRINK","PARENTING", "WOMEN", "BLACK VOICES", "QUEER VOICES", "RELIGION")) |>
+  slice_sample(n = 1500, by = category)
+```
+
+Vektor svakog dokumenta računamo funkcijom `rowsum()` koja zbraja retke matrice unutar skupina, ovdje vektore riječi unutar svake vijesti. Zbroj zatim dijelimo brojem riječi. Riječi kojih nema u rječniku word2veca izostavljamo.
+
+```{r}
+# Riječi iz uzorka koje su u rječniku word2veca
+sample_words <- news_words |>
+  semi_join(category_sample, by = "id") |>
+  filter(word %in% rownames(w2v_vectors))
+
+# Prosjek vektora riječi u svakoj vijesti
+document_vectors <- rowsum(w2v_vectors[sample_words$word, ], sample_words$id) /
+  as.vector(table(sample_words$id))
+
+document_data <- as_tibble(document_vectors, .name_repair = \(x) paste0("dim_", seq_along(x))) |>
+  mutate(id = as.integer(rownames(document_vectors))) |>
+  inner_join(category_sample, by = "id") |>
+  left_join(select(news, id, text), by = "id") |>
+  mutate(category = factor(category))
+
+dim(document_data)
+```
+
+Vektori dokumenata omogućuju i pretraživanje prema značenju. Za odabranu vijest pronalazimo vijesti s najsličnijim vektorom.
+
+```{r}
+# Vijesti najsličnije prvoj vijesti iz rubrike Religion
+document_matrix <- normalize_rows(document_vectors)
+target <- document_data |> filter(category == "RELIGION") |> slice(1)
+
+target$text
+
+tibble(
+  id = as.integer(rownames(document_matrix)),
+  similarity = as.vector(document_matrix %*% document_matrix[as.character(target$id), ])
+) |>
+  filter(id != target$id) |>
+  slice_max(similarity, n = 3) |>
+  left_join(select(news, id, headline, category), by = "id")
+```
+
+Odabrana vijest govori o tome što znači biti religiozan, polazeći od podatka da su evangelički kršćani podržali Trumpa. Najsličnije vijesti su dvije političke vijesti o Trumpu i Reaganu i jedna vijest iz rubrike o religiji. Vektor dokumenta dakle bilježi o čemu vijest govori, ali ne razlikuje dobro temu vijesti od rubrike u kojoj je objavljena.
+
+Sada uspoređujemo dva modela s jednakim postupkom kao u poglavlju o nadziranom strojnom učenju, lasso multinomnu logističku regresiju s parametrom `penalty` odabranim unakrsnom validacijom. Prvi model kao značajke koristi tf-idf 2000 najčešćih riječi, a drugi 100 dimenzija vektora dokumenata.
+
+```{r}
+#| cache: true
+# Podjela podataka
+set.seed(1234)
+document_split <- initial_split(document_data, strata = category)
+document_train <- training(document_split)
+document_folds <- vfold_cv(document_train, v = 5, strata = category)
+
+lasso_spec <- multinom_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet")
+lasso_grid <- grid_regular(penalty(range = c(-4, -1)), levels = 10)
+
+# Model s tf-idf
+tfidf_recipe <- recipe(category ~ text, data = document_train) |>
+  step_tokenize(text) |>
+  step_stopwords(text) |>
+  step_tokenfilter(text, max_tokens = 2000) |>
+  step_tfidf(text)
+
+tfidf_results <- workflow() |>
+  add_recipe(tfidf_recipe, blueprint = default_recipe_blueprint(composition = "dgCMatrix")) |>
+  add_model(lasso_spec) |>
+  tune_grid(document_folds, grid = lasso_grid, metrics = metric_set(accuracy))
+
+# Model s vektorima dokumenata
+embedding_recipe <- recipe(category ~ ., data = select(document_train, category, starts_with("dim_"))) |>
+  step_normalize(all_predictors())
+
+embedding_results <- workflow(embedding_recipe, lasso_spec) |>
+  tune_grid(document_folds, grid = lasso_grid, metrics = metric_set(accuracy))
+
+bind_rows(
+  `tf-idf, 2000 riječi` = show_best(tfidf_results, metric = "accuracy", n = 1),
+  `vektori dokumenata, 100 dimenzija` = show_best(embedding_results, metric = "accuracy", n = 1),
+  .id = "features"
+) |>
+  select(features, penalty, accuracy = mean, std_err)
+```
+
+Model s vektorima dokumenata točno razvrstava 70,8 % vijesti, a model s tf-idf 66,7 %, iako ima 20 puta više značajki. Kod kratkih tekstova poput naslova vektori dokumenata imaju prednost. Dvije vijesti o istoj temi često nemaju nijednu zajedničku riječ pa ih tf-idf ne može povezati, a ugrađivanja to mogu jer slične riječi imaju slične vektore. Uz to su vektori naučeni na svih 190 000 vijesti pa unose znanje o jeziku koje nije sadržano u 11 000 vijesti iz skupa za učenje. Kod duljih tekstova i dovoljno podataka za učenje tf-idf često je jednako dobar ili bolji.
+
+## Ograničenja i pristranosti
+
+Ugrađivanja su promijenila obradu prirodnog jezika, ali imaju ograničenja koja treba imati na umu.
+
+Svaka riječ ima samo jedan vektor, iako mnoge riječi imaju više značenja. U našem je korpusu to pokazala riječ *king* čiji vektor miješa kraljeve i Martina Luthera Kinga i riječ *secretary* koja je i tajnica i ministar. Taj problem rješavaju kontekstualne reprezentacije u kojima ista riječ dobiva drukčiji vektor ovisno o rečenici u kojoj se nalazi, a njima se bavimo u sljedećem poglavlju.
+
+Ugrađivanja ovise o korpusu. Vektori naučeni na vijestima jednog portala opisuju jezik tog portala, a ne jezik općenito. Rodriguez i Spirling primjećuju da word2vec osobito često za najbliže susjede bira rijetke riječi pa su njegovi vektori više vezani uz korpus od vektora GloVe. Za istraživača je to i prednost i nedostatak. Lokalni vektori pokazuju kako se jezik koristi upravo u tekstovima koje proučavamo, ali ih treba pažljivo provjeriti.
+
+Ugrađivanja su nestabilna. Kao što smo vidjeli, dva učenja na istim podacima daju malo drukčije vektore. Zaključci koji se oslanjaju na pojedinačne susjede pojedinih riječi zato su nepouzdani, a zaključci koji se oslanjaju na prosjeke, poput kulturnih dimenzija, pouzdaniji su.
+
+Na kraju, ugrađivanja nasljeđuju pristranosti iz tekstova iz kojih su naučena. Riječi o ženama u njima su povezane s obitelji i izgledom, a riječi o muškarcima s radom i moći, i to ponekad i jače nego u stvarnim podacima o zaposlenosti. Kad se takvi vektori koriste u sustavima koji odlučuju o ljudima, primjerice pri zapošljavanju, mogu te pristranosti prenijeti u odluke. Za sociologa su iste te pristranosti istodobno i podatak. Garg i suradnici pokazali su da rodna pristranost u ugrađivanjima zanimanja prati stvarni udio žena u tim zanimanjima kroz cijelo 20. stoljeće. Ugrađivanja tako mogu poslužiti kao mjera kulture, ali samo ako ih pažljivo validiramo.

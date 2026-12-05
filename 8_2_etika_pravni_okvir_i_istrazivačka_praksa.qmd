@@ -1,0 +1,806 @@
+---
+title: "Etika, pravni okvir i istraživačka praksa"
+description: "Analiza teksta gotovo uvijek radi s tekstovima koje su napisali ili izgovorili stvarni ljudi. U ovom poglavlju pokazujemo što o tome kažu istraživačka etika i europsko i hrvatsko pravo, a zatim na saborskim raspravama iz 2021. godine u R-u provodimo ono što se od istraživača u praksi očekuje, od pristojnog prikupljanja podataka i pseudonimizacije do dokumentiranja podataka i ponovljivosti."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(httr2)
+```
+
+U dosadašnjim poglavljima analizirali smo romane, saborske rasprave, opise istraživačkih projekata i knjige. O tome smijemo li te tekstove uopće prikupljati, kako ih smijemo čuvati i što smijemo objaviti govorili smo samo usput. To nije zato što su ta pitanja manje važna od metoda. Naprotiv, pogreška u metodi daje loš rezultat, a pogreška u postupanju s podacima može naštetiti stvarnim ljudima, prekršiti zakon ili onemogućiti objavu cijelog istraživanja.
+
+Ovo poglavlje ima dva dijela. U prvom ukratko objašnjavamo zašto javno dostupni tekstovi nisu automatski i etički upotrebljivi i koji su propisi Europske unije i Republike Hrvatske za analizu teksta najvažniji. U drugom, većem dijelu pokazujemo kako se to radi u praksi. Prikupljanje s weba provodimo pristojno i bilježimo podrijetlo podataka. U saborskim raspravama pronalazimo imena i zamjenjujemo ih pseudonimima, a zatim provjeravamo zašto to često nije dovoljno. Pokazujemo kako prepoznati izravne identifikatore poput OIB-a, kako dokumentirati skup podataka i kako zabilježiti sve što je potrebno da bi drugi mogli ponoviti analizu.
+
+## Zašto „podaci su već javni” nije dovoljno
+
+Godine 2008. skupina sociologa objavila je za druge istraživače podatke s Facebookovih profila cijele generacije studenata jednog američkog sveučilišta. Skup je obuhvaćao oko 1700 profila, a istraživači su poduzeli niz mjera za zaštitu privatnosti. Imena i identifikacijski brojevi studenata uklonjeni su, podatke je odobrilo etičko povjerenstvo, a korisnici skupa morali su potpisati da neće pokušavati prepoznati ispitanike. Unatoč tome, sveučilište je prepoznato za nekoliko dana, i to bez pristupa samim podacima. Dovoljni su bili javni opis varijabli s brojem studenata, popisom neobičnih studijskih smjerova i podacima o tome da je samo po jedan student iz nekih zemalja ili saveznih država.
+
+Zimmer prenosi i obranu glavnog istraživača. Skup prema njemu ne sadrži gotovo ništa što već nije bilo na Facebooku. Upravo je to argument koji Zimmer odbacuje. Činjenica da je neki podatak negdje dostupan ne znači da ga smijemo prikupiti, spojiti s drugim podacima i ponovno objaviti jer su ljudi podatke podijelili u određenom kontekstu i s određenim očekivanjima o tome tko će ih vidjeti. Zimmer upozorava i da samo uklanjanje imena rijetko jamči anonimnost jer kombinacija spola, podrijetla, mjesta i studija često jednoznačno određuje osobu.
+
+Kako o tome misle ljudi čije tekstove analiziramo, ispitali su Fiesler i Proferes anketom među korisnicima Twittera. Gotovo dvije trećine ispitanika nije znalo da istraživači koriste javne objave za istraživanja. Njih 64,9 % smatralo je da istraživači ne bi smjeli koristiti objave bez dopuštenja, ali su stavovi jako ovisili o okolnostima. Ispitanicima je bilo važno pita li ih se za dopuštenje, o čemu je istraživanje, koliko je objava u skupu, analiziraju li se uz objave i drugi podaci o njima te citira li se objava doslovno. Većina nije željela da se uz citat navede njihovo korisničko ime. Iz toga autori izvode nekoliko praktičnih preporuka. Ako je ikako moguće, ljude treba pitati za dopuštenje ili ih barem obavijestiti, objave ne treba doslovno citirati bez dobrog razloga, a identitet autora treba objaviti samo kad korist od toga jasno nadmašuje moguću štetu.
+
+Udruženje istraživača interneta (engl. *Association of Internet Researchers*) u svojim smjernicama ne daje popis zabrana, nego pristup koji polazi od pitanja. Etika se prema njima ne rješava jednom, na početku projekta, nego je dio metode. Kad zbog istraživačkog pitanja promijenimo način prikupljanja ili analize podataka, trebamo ponovno promisliti i o etičkim posljedicama. Smjernice zato razlikuju faze istraživanja, od planiranja i prikupljanja podataka preko analize i objave do zatvaranja projekta i brisanja podataka. Tu podjelu slijedimo i u ovom poglavlju.
+
+## Pravni okvir
+
+Za analizu teksta u Hrvatskoj najvažnija su četiri skupa propisa:
+
+- Opća uredba o zaštiti podataka uređuje obradu osobnih podataka.
+
+- Zakon o autorskom pravu i srodnim pravima (ZAPSP), koji preuzima europsku Direktivu o autorskom pravu na jedinstvenom digitalnom tržištu, uređuje smijemo li umnožavati tekstove radi analize.
+
+- Akt o digitalnim uslugama uređuje pristup istraživača podacima velikih platformi.
+
+- Akt o umjetnoj inteligenciji obveze onih koji razvijaju i koriste sustave umjetne inteligencije.
+
+Uz propise vrijede i licencije pod kojima su podaci objavljeni te uvjeti korištenja mrežnih stranica.
+
+### Osobni podaci
+
+Opća uredba o zaštiti podataka (engl. *General Data Protection Regulation*, GDPR) primjenjuje se na sve osobne podatke, a to su svi podaci koji se odnose na fizičku osobu koju je moguće identificirati, izravno ili neizravno. Ime je osobni podatak, ali to su i opis nečije funkcije, mjesta i događaja ako iz njih možemo zaključiti o kome je riječ. Tekstovi zato gotovo uvijek sadrže osobne podatke, kad je autor teksta nepoznat i kad se u tekstu spominju drugi ljudi.
+
+Za istraživače su važne tri razlike. Prva je razlika između pseudonimiziranih i anonimnih podataka. Pseudonimizacija znači da se podaci više ne mogu povezati s osobom bez dodatnih informacija koje se čuvaju odvojeno, primjerice bez tablice koja povezuje pseudonime s imenima. Takvi podaci i dalje su osobni podaci. Na anonimne podatke, kod kojih osobu više nije moguće identificirati nijednim sredstvom koje bi se razumno moglo upotrijebiti, Uredba se ne primjenjuje. Kao što ćemo vidjeti na saborskim raspravama, iz teksta je vrlo teško napraviti uistinu anonimne podatke.
+
+Druga je razlika između običnih i posebnih kategorija osobnih podataka. Podaci koji otkrivaju političko mišljenje, vjersko uvjerenje, etničko podrijetlo, zdravlje ili spolni život smiju se obrađivati samo iznimno. Za analizu teksta to je vrlo važno jer upravo takve informacije često tražimo. Analiza sentimenta prema strankama ili tematsko modeliranje objava na društvenim mrežama govori o političkim stavovima autora. Među iznimkama su podaci koje je osoba očito sama objavila i obrada u svrhe znanstvenog istraživanja uz odgovarajuće zaštitne mjere.
+
+Treća je razlika između općih pravila i pravila za znanstvena istraživanja. Za svaku obradu potrebna je pravna osnova, a za istraživanja na javnim ustanovama to je najčešće zadaća od javnog interesa ili legitimni interes. Uredba istraživanjima daje nekoliko olakšica. Daljnja obrada u svrhe istraživanja smatra se spojivom s izvornom svrhom, a podaci se smiju čuvati dulje. Ako podatke nismo dobili od samih ispitanika, a obavještavanje svih bilo bi nemoguće ili nerazmjerno teško, ne moramo ih pojedinačno obavijestiti. Zauzvrat Uredba traži zaštitne mjere. Treba obrađivati samo podatke koji su nužni za svrhu, a ako se svrha može postići bez identifikacije osoba, treba je tako i postići. Pseudonimizacija se izričito navodi kao jedna od takvih mjera. Za opsežnu obradu posebnih kategorija podataka obvezna je i procjena učinka na zaštitu podataka prije početka obrade.
+
+Dvije odredbe važne su za alate koje smo koristili u udžbeniku. Ako tekstove s osobnim podacima šaljemo vanjskoj usluzi, primjerice jezičnom modelu dostupnom preko API-ja, ta usluga postaje izvršitelj obrade, a s njim je potreban ugovor koji jamči zaštitu podataka. Ako je poslužitelj izvan Europskog gospodarskog prostora, riječ je i o prijenosu podataka u treću zemlju koji je dopušten samo pod posebnim uvjetima. To je jedan od razloga zašto smo jezične modele u prethodnim poglavljima pokretali lokalno.
+
+### Autorsko pravo i rudarenje teksta
+
+Romani, novinski članci, znanstveni radovi i objave na blogovima autorska su djela. Da bismo ih analizirali, moramo ih umnožiti na svoje računalo, a umnožavanje je pravo nositelja autorskog prava. Za analizu teksta zato su ključne iznimke za rudarenje teksta i podataka. Rudarenje teksta i podataka je svaka automatizirana analitička tehnika kojoj je cilj analizirati tekst i podatke u digitalnom obliku radi dobivanja obrazaca, trendova i korelacija. Hrvatski zakon tu definiciju preuzima gotovo doslovno.
+
+Zakon razlikuje dvije iznimke. Prva vrijedi za znanstvene organizacije i ustanove kulturne baštine. One smiju bez odobrenja i bez naknade umnožavati djela kojima imaju zakonit pristup radi rudarenja teksta i podataka za potrebe znanstvenog istraživanja. Zakonit pristup uključuje pretplate ustanove i otvoreni pristup, a nositelji prava ovu iznimku ne mogu isključiti ugovorom. Kopije treba čuvati uz odgovarajuću razinu sigurnosti, a smiju se zadržati za potrebe istraživanja, uključujući provjeru rezultata.
+
+Druga iznimka vrijedi za sve, pa i za tvrtke i pojedince. I ona dopušta umnožavanje radi rudarenja teksta i podataka, ali s dva ograničenja. Kopije se smiju čuvati samo onoliko koliko je potrebno za rudarenje, a iznimka ne vrijedi ako je nositelj prava na primjeren način pridržao to pravo. Za sadržaj na internetu jedini primjeren način je strojno čitljiv, primjerice metapodacima ili općim uvjetima korištenja stranice. U praksi to znači da istraživač koji ne radi u znanstvenoj organizaciji, ili radi na projektu s komercijalnim partnerom, mora provjeriti je li stranica zabranila rudarenje, primjerice u datoteci `robots.txt` ili u uvjetima korištenja.
+
+Ove iznimke odnose se na umnožavanje radi analize, a ne na objavu tekstova. Rezultate analize, poput učestalosti riječi, tema ili modela, općenito smijemo objaviti. Cijeli korpus zaštićenih tekstova ne smijemo staviti na GitHub ili u repozitorij podataka, osim ako to dopušta licencija. Zato u ovdje podatke nikad ne spremamo u repozitorij s kodom, nego čitatelja upućujemo na izvor s kojeg ih može preuzeti.
+
+Mnogi skupovi podataka za analizu teksta objavljeni su pod otvorenim licencijama. ParlaMint je, primjerice, objavljen je pod licencijom CC BY 4.0 koja dopušta umnožavanje, prilagodbu i daljnje dijeljenje uz navođenje izvora. Licencije s oznakom NC zabranjuju komercijalnu upotrebu, a licencije s oznakom SA traže da se izvedeni skupovi dijele pod istom licencijom. Licenciju svakog skupa treba zabilježiti odmah pri preuzimanju jer je kasnije često teško utvrditi pod kojim smo ga uvjetima dobili.
+
+### Uvjeti korištenja platformi i pristup podacima
+
+Društvene mreže i druge platforme svojim uvjetima korištenja često zabranjuju automatsko prikupljanje podataka. Smjernice AoIR-a navode primjere platformi koje zabranjuju automatsko preuzimanje i ističu da je sporno jesu li takvi uvjeti obvezujući za istraživače čiji rad koristi društvu. Uvjeti korištenja mogu tražiti i da istraživači iz svojih skupova uklone objave koje su autori u međuvremenu obrisali. To je i etički razumno jer su ispitanici kod Fiesler i Proferesa bili posebno nezadovoljni korištenjem obrisanih objava.
+
+Akt o digitalnim uslugama istraživačima daje dva puta do podataka vrlo velikih platformi i tražilica. Provjereni istraživači mogu preko nacionalnog koordinatora za digitalne usluge tražiti pristup i podacima koji nisu javni. Pritom moraju biti povezani s istraživačkom organizacijom, neovisni o komercijalnim interesima i sposobni zaštititi osobne podatke, a rezultate moraju besplatno javno objaviti. Za podatke koji su javno dostupni na sučelju platforme, platforme moraju bez nepotrebne odgode dati pristup i istraživačima koji ispunjavaju većinu istih uvjeta i čije istraživanje pridonosi razumijevanju sistemskih rizika u Uniji. Za istraživanja koja se tiču, primjerice, dezinformacija ili govora mržnje na velikim platformama to je danas prvi put kojim treba pokušati doći do podataka.
+
+### Umjetna inteligencija
+
+Akt o umjetnoj inteligenciji ne primjenjuje se na sustave i modele razvijene i stavljene u upotrebu isključivo u svrhu znanstvenih istraživanja i razvoja ni na istraživanje i razvoj prije stavljanja sustava na tržište. Većina onoga što radimo u ovdje zato nije izravno pod tim propisom. Dvije odredbe ipak su važne i istraživačima. Subjekti koji uvode sustave umjetne inteligencije trebaju osigurati da ljudi koji s njima rade imaju dostatnu razinu pismenosti u području umjetne inteligencije. Tko objavljuje tekst koji je generirao ili izmijenio sustav umjetne inteligencije radi informiranja javnosti o pitanjima od javnog interesa, mora navesti da je tekst umjetno generiran, osim ako je tekst prošao ljudsku provjeru ili uredničku kontrolu. Pravila o osobnim podacima i autorskom pravu vrijede i kad sustav sam nije pod Aktom o umjetnoj inteligenciji.
+
+## Planiranje istraživanja
+
+Najviše se etičkih i pravnih problema može izbjeći prije nego što preuzmemo prvi tekst. Smjernice AoIR-a za fazu planiranja i prikupljanja predlažu niz pitanja. Kako ćemo podatke spremati i štititi? Što bi se dogodilo kad bi podaci procurili? Kakvi rizici nastaju ako podatke moramo pohraniti u javni repozitorij? Kako uklanjanje osobnih podataka mijenja skup te predstavlja li tada skup još uvijek ono što je trebao predstavljati? Autori naglašavaju da najbolje dostupne tehnike podatke mogu samo deidentificirati, a ne potpuno anonimizirati pa je sigurnost podataka još važnija.
+
+U praksi odgovore na ta pitanja zapisujemo u plan upravljanja podacima koji danas traži većina financijera i u prijavu etičkom povjerenstvu. Za istraživanje teksta plan bi trebao odgovoriti barem na sljedeća pitanja:
+
+- Koji su izvori tekstova, pod kojim su licencijama ili uvjetima dostupni i na koju se iznimku za rudarenje teksta oslanjamo?
+
+- Sadrže li tekstovi osobne podatke i posebne kategorije podataka i koja je pravna osnova za njihovu obradu?
+
+- Koje podatke stvarno trebamo, a koje možemo odmah izostaviti, primjerice imena autora, točna vremena objave ili podatke o profilu?
+
+- Gdje se sirovi podaci čuvaju, tko im ima pristup i kada će biti obrisani?
+
+- Što ćemo objaviti, primjerice samo zbirne rezultate, izvedene podatke poput matrice dokumenata i pojmova ili cijeli korpus, i hoćemo li doslovno citirati tekstove?
+
+Smjernice AoIR-a ističu i jedan problem specifičan za analizu velikih skupova tekstova. Načelo smanjenja količine podataka traži da prikupimo samo ono što je nužno za svrhu, a induktivne metode poput tematskog modeliranja upravo traže mnogo podataka da bismo otkrili nešto što unaprijed nismo znali. Taj se sukob ne može potpuno razriješiti, ali ga možemo smanjiti. Svrhu istraživanja treba opisati dovoljno precizno, a iz skupa odmah ukloniti podatke koje nijedna planirana analiza ne koristi.
+
+Dio plana možemo pretočiti izravno u strukturu projekta. Sirove podatke držimo u posebnoj mapi koja nikad ne ide u repozitorij s kodom, odvojeno od obrađenih podataka i rezultata. Tablicu koja povezuje pseudonime sa stvarnim imenima držimo u trećoj mapi jer pseudonimizacija ima smisla samo ako su ključ i podaci odvojeni. Sljedeća funkcija stvara takvu strukturu i datoteku `.gitignore` koja Gitu govori koje datoteke ne smije pratiti.
+
+```{r}
+#| eval: true
+create_project <- function(path) {
+  dirs <- c("data/raw", "data/processed", "keys", "output", "R")
+  walk(file.path(path, dirs), \(d) dir.create(d, recursive = TRUE, showWarnings = FALSE))
+
+  writeLines(c(
+    "# Sirovi i obrađeni podaci te ključevi za pseudonime nikad ne idu u repozitorij",
+    "data/",
+    "keys/",
+    "# Privremene datoteke Quarta i R-a",
+    "*_cache/",
+    "*_files/",
+    ".Rhistory",
+    ".RData",
+    "# Lozinke i API ključevi",
+    ".Renviron"
+  ), file.path(path, ".gitignore"))
+
+  writeLines(c(
+    "# Projekt",
+    "",
+    "Podaci nisu dio repozitorija. Upute za preuzimanje nalaze se u data/README.md.",
+    "Ključ za pseudonime čuva se samo u mapi keys/ na računalu voditelja projekta."
+  ), file.path(path, "README.md"))
+}
+
+project <- file.path(tempdir(), "saborske_rasprave")
+create_project(project)
+
+list.files(project, recursive = TRUE, include.dirs = TRUE, all.files = TRUE)
+```
+
+Projekt sada ima mape za sirove i obrađene podatke, ključeve, rezultate i kod. Prazne mape Git ionako ne prati, a mape `data/` i `keys/` izostavljene su i kad u njima budu datoteke. U istu datoteku `.gitignore` stavili smo i `.Renviron` u kojoj čuvamo API ključeve kako se nikad ne bi slučajno objavili.
+
+## Prikupljanje podataka s weba
+
+Kad podatke ne možemo preuzeti kao gotov skup, nego ih prikupljamo s mrežnih stranica, ponašamo se kao gost na tuđem poslužitelju. Prije prikupljanja treba pročitati uvjete korištenja stranice i datoteku `robots.txt`. U njoj vlasnici stranice navode koje dijelove stranice automatski programi smiju posjećivati. Ta datoteka nije zakon, ali je dogovoreni standard koji pristojni programi poštuju. Mnoge stranice u njoj zabranjuju pristup programima koji prikupljaju tekstove za učenje jezičnih modela pa je to u praksi i jedan od strojno čitljivih načina na koje nositelji prava pridržavaju pravo na rudarenje teksta.
+
+Datoteka `robots.txt` je jednostavna. Sastoji se od skupina pravila, a svaka skupina počinje jednim ili više redaka `User-agent` s imenom programa na koji se odnosi. Zvjezdica označava sve programe. Retci `Disallow` i `Allow` zabranjuju ili dopuštaju putanje koje počinju zadanim nizom, a redak `Crawl-delay` traži razmak između zahtjeva u sekundama. Pogledajmo izmišljeni primjer.
+
+```{r}
+robots_txt <- "# robots.txt za primjer.hr
+User-agent: *
+Disallow: /pretraga
+Disallow: /korisnici/
+Allow: /korisnici/javno/
+Crawl-delay: 10
+
+User-agent: GPTBot
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://primjer.hr/sitemap.xml"
+```
+
+Funkcija `parse_robots()` pretvara datoteku u tablicu pravila. Uklanja komentare i prazne retke, dijeli svaki redak na polje i vrijednost i svakom pravilu pridružuje programe iz njegove skupine. Uzastopni retci `User-agent` pripadaju istoj skupini.
+
+```{r}
+parse_robots <- function(txt) {
+  lines <- str_split_1(txt, "\n") |>
+    str_remove("#.*$") |>
+    str_trim()
+  lines <- lines[lines != ""]
+
+  field <- str_to_lower(str_trim(str_extract(lines, "^[^:]+")))
+  value <- str_trim(str_remove(lines, "^[^:]+:"))
+
+  # Nova skupina počinje s prvim retkom User-agent nakon nekog pravila
+  group <- cumsum(field == "user-agent" & lag(field, default = "") != "user-agent")
+  rules <- tibble(group, field, value)
+
+  agents <- rules |>
+    filter(field == "user-agent") |>
+    select(group, agent = value)
+
+  rules |>
+    filter(field %in% c("allow", "disallow", "crawl-delay"), group > 0) |>
+    inner_join(agents, by = "group", relationship = "many-to-many") |>
+    select(agent, field, value)
+}
+
+robots_rules <- parse_robots(robots_txt)
+robots_rules
+```
+
+Svi programi smiju posjećivati stranicu osim pretraživanja i profila korisnika, ali javni dio profila je dopušten. Programi GPTBot i CCBot, koji prikupljaju tekstove za jezične modele, ne smiju posjećivati ništa. Redak `Sitemap` nije pravilo za programe, pa smo ga izostavili.
+
+Funkcija `path_allowed()` provjerava smije li određeni program posjetiti određenu putanju. Najprije traži skupinu pravila s imenom programa, a ako je nema, koristi skupinu za sve programe. Od pravila koja odgovaraju putanji vrijedi najdulje, a ako su dva jednako duga, dopuštenje ima prednost pred zabranom. Zvjezdicu u pravilima pretvaramo u regularni izraz koji odgovara bilo kojem nizu znakova.
+
+```{r}
+path_allowed <- function(rules, agent, path) {
+  own <- rules |> filter(str_to_lower(agent) == str_to_lower(.env$agent))
+  if (nrow(own) == 0) own <- rules |> filter(agent == "*")
+  own <- own |> filter(field %in% c("allow", "disallow"), value != "")
+
+  # Pravila u regularne izraze, s posebnim značenjem samo za * i $
+  pattern <- own$value |>
+    str_replace_all("([.?+()\\[\\]{}|^])", "\\\\\\1") |>
+    str_replace_all("\\*", ".*")
+  pattern <- paste0("^", pattern)
+
+  matches <- own[str_detect(path, pattern), ] |>
+    mutate(len = nchar(value)) |>
+    arrange(desc(len), field)
+
+  nrow(matches) == 0 || matches$field[1] == "allow"
+}
+
+expand_grid(
+  agent = c("SaborBot-istrazivanje", "GPTBot"),
+  path = c("/vijesti/clanak-1", "/pretraga?q=sabor", "/korisnici/ana", "/korisnici/javno/profil")
+) |>
+  mutate(allowed = map2_lgl(agent, path, \(a, p) path_allowed(robots_rules, a, p)))
+```
+
+Naš program smije preuzeti članak i javni dio profila, ali ne i rezultate pretraživanja ni ostale profile, a GPTBot ne smije preuzeti ništa. U stvarnom projektu `robots.txt` ne bismo provjeravali vlastitom funkcijom nego paketom koji pokriva sve posebne slučajeve, primjerice paketom `robotstxt`. Vlastita funkcija ovdje služi tome da vidimo kako pravila djeluju.
+
+Sam zahtjev prema stranici treba biti pristojan na još tri načina. Program se treba predstaviti imenom i kontaktom kako bi vlasnik stranice znao tko pristupa i mogao nam se javiti. Zahtjeve treba slati polako uz razmak koji traži `robots.txt` ili barem nekoliko sekundi kako ne bismo opteretili poslužitelj. Svaku stranicu treba preuzeti samo jednom i spremiti je umjesto da je preuzimamo pri svakom pokretanju analize. Paket `httr2` za sve to ima gotove funkcije. Sljedeći kod je primjer i ne pokrećemo ga jer stranica `primjer.hr` ne postoji.
+
+```{r}
+#| eval: false
+fetch_page <- function(url, raw_dir = "data/raw/html", log_file = "data/raw/download_log.csv") {
+  dir.create(raw_dir, recursive = TRUE, showWarnings = FALSE)
+  file <- file.path(raw_dir, paste0(rlang::hash(url), ".html"))
+
+  # Stranicu koju već imamo ne preuzimamo ponovno
+  if (file.exists(file)) return(file)
+
+  resp <- request(url) |>
+    req_user_agent("SaborBot-istrazivanje (Sveučilište u ...; ime.prezime@ustanova.hr)") |>
+    req_throttle(capacity = 1, fill_time_s = 10) |>   # najviše jedan zahtjev u 10 sekundi
+    req_retry(max_tries = 3) |>
+    req_perform()
+
+  writeLines(resp_body_string(resp), file)
+
+  # Zapis o podrijetlu svake preuzete stranice
+  tibble(url = url, file = file, status = resp_status(resp),
+         retrieved = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")) |>
+    write_csv(log_file, append = file.exists(log_file))
+
+  file
+}
+```
+
+Funkcija sprema sirovu stranicu pod imenom izvedenim iz adrese pa je drugi put ne preuzima. Za svaku preuzetu stranicu u dnevnik zapisuje adresu, ime datoteke, odgovor poslužitelja i vrijeme preuzimanja. Taj dnevnik je dokaz o podrijetlu podataka. Iz njega se kasnije vidi kada je koji tekst preuzet, a što je važno jer se stranice mijenjaju i nestaju.
+
+Podrijetlo treba zabilježiti i kad skup preuzimamo kao gotovu arhivu. Uz izvor, datum i licenciju korisno je za svaku datoteku spremiti kontrolni zbroj. Kontrolni zbroj je kratak niz znakova izračunat iz sadržaja datoteke koji se promijeni ako se promijeni i jedan znak u datoteci. Za datoteke ParlaMinta iz 2021. godine, koje smo preuzeli u poglavlju o pripremi hrvatskih tekstova, takav popis izgleda ovako.
+
+```{r}
+#| cache: true
+conllu_files <- list.files("data/parlamint/ParlaMint-HR.conllu/2021", pattern = "\\.conllu$", full.names = TRUE)
+
+manifest <- tibble(
+  file = basename(conllu_files),
+  bytes = file.size(conllu_files),
+  md5 = unname(tools::md5sum(conllu_files)),
+  source = "http://hdl.handle.net/11356/2005",
+  version = "ParlaMint-HR 5.0",
+  license = "CC BY 4.0"
+)
+
+write_csv(manifest, "data/parlamint/manifest_2021.csv")
+
+nrow(manifest)
+sum(manifest$bytes) / 1e6
+head(manifest, 3)
+```
+
+Popis ima 121 datoteku s ukupno oko 575 MB podataka. Ako netko za godinu dana ponovi analizu, može usporediti kontrolne zbrojeve svojih datoteka s ovim popisom i znati radi li s istim podacima. Ako se razlikuju, zna da je izvor u međuvremenu promijenjen i da razlike u rezultatima ne moraju biti pogreška u kodu.
+
+## Imena u tekstu i pseudonimizacija
+
+Saborske rasprave su javne, a zastupnici govore u javnoj ulozi. Ipak i u njima ima osobnih podataka. Zastupnici spominju druge zastupnike, ministre i dužnosnike, ali i lokalne političare, direktore tvrtki, osumnjičene u aferama i obične građane. Je li za našu analizu nužno da se ime vidi?
+
+Učitavamo riječi s oznakama na isti način kao u poglavlju o pripremi hrvatskih tekstova. Uz riječi nam trebaju metapodaci o govorima.
+
+```{r}
+read_conllu <- function(file) {
+  lines <- read_lines(file)
+
+  doc <- if_else(str_starts(lines, "# newdoc id = "), str_remove(lines, "^# newdoc id = "), NA)
+  sent <- if_else(str_starts(lines, "# sent_id = "), str_remove(lines, "^# sent_id = "), NA)
+  ids <- tibble(doc, sent) |> fill(doc, sent)
+
+  is_token <- !str_starts(lines, "#") & lines != ""
+
+  read_tsv(
+    I(lines[is_token]),
+    col_names = c("id", "token", "lemma", "upos", "xpos", "feats", "head", "deprel", "deps", "misc"),
+    col_types = cols(.default = "c"), quote = "", na = character()
+  ) |>
+    transmute(
+      speech_id = ids$doc[is_token],
+      sentence_id = ids$sent[is_token],
+      token, lemma, upos, feats,
+      ner = str_extract(misc, "(?<=NER=)[^|]+")
+    )
+}
+```
+
+```{r}
+#| cache: true
+#| warning: false
+tokens <- map(conllu_files, read_conllu) |>
+  list_rbind()
+
+meta_files <- list.files("data/parlamint/ParlaMint-HR.txt/2021", pattern = "-meta\\.tsv$", full.names = TRUE)
+
+meta <- meta_files |>
+  map(\(f) read_tsv(f, col_types = cols(.default = "c"), quote = "", na = c("-", ""))) |>
+  list_rbind()
+
+count(tokens, ner, sort = TRUE)
+```
+
+CLASSLA je u raspravama iz 2021. godine označio više od 48 tisuća početaka imena osoba (`B-PER`), a 22 tisuće riječi su nastavci imena (`I-PER`), najčešće prezimena iza imena. Uzastopne riječi s oznakom osobe spajamo u jedno spominjanje. Novo spominjanje počinje svakom oznakom `B-PER` ili riječju s oznakom osobe ispred koje nije bila takva riječ. Za svako spominjanje bilježimo oblik u kojem se pojavljuje u tekstu i niz lema koji će poslužiti kao ključ.
+
+```{r}
+#| cache: true
+mentions <- tokens |>
+  mutate(row = row_number()) |>
+  filter(str_detect(ner, "PER")) |>
+  mutate(
+    new = str_starts(ner, "B") | lag(row, default = 0) != row - 1,
+    mention = cumsum(new)
+  ) |>
+  summarise(
+    speech_id = first(speech_id),
+    sentence_id = first(sentence_id),
+    rows = list(row),
+    surface = paste(token, collapse = " "),
+    key = paste(lemma, collapse = " "),
+    n_words = n(),
+    .by = mention
+  )
+
+nrow(mentions)
+n_distinct(mentions$speech_id) / n_distinct(tokens$speech_id)
+count(mentions, n_words)
+```
+
+U raspravama ima oko 48 tisuća spominjanja osoba, a neka osoba spominje se u 59 % govora. Većina spominjanja je jedna riječ, najčešće samo prezime, a nešto manje od 40 % su dvije riječi, ime i prezime. Ime ne možemo zamijeniti pseudonimom tako da zamijenimo oblik riječi jer se prezime u hrvatskom sklanja. Ista osoba pojavljuje se kao *Horvat*, *Horvata*, *Horvatu* i *Horvatom*. Zato pseudonime dodjeljujemo lemama.
+
+```{r}
+mentions |>
+  distinct(key, surface) |>
+  count(key, name = "forms") |>
+  summarise(
+    keys = n(),
+    mean_forms = mean(forms),
+    share_more_forms = mean(forms > 1),
+    max_forms = max(forms)
+  )
+```
+
+Šest tisuća različitih lema pojavljuje se u gotovo osam tisuća različitih oblika. Za svaku petu osobu u tekstu ima više oblika, a neke i do osam. Da smo pseudonime dodjeljivali oblicima, ista bi osoba u istom govoru dobila nekoliko različitih pseudonima, i analiza tko koga spominje bila bi pogrešna.
+
+Ni leme ne rješavaju sve. Ista osoba može se spomenuti samo prezimenom ili imenom i prezimenom pa dobiva dva ključa. Provjerimo koliko se jednorječnih ključeva poklapa s prezimenom iz nekog dvorječnog ključa i koliko prezimena dijele različite osobe.
+
+```{r}
+full_names <- mentions |>
+  filter(n_words >= 2) |>
+  distinct(key) |>
+  mutate(surname = word(key, -1))
+
+surname_only <- mentions |>
+  filter(n_words == 1)
+
+mean(surname_only$key %in% full_names$surname)
+
+full_names |>
+  count(surname) |>
+  summarise(surnames = n(), shared = sum(n > 1))
+```
+
+Za 84 % spominjanja samo prezimenom postoji i spominjanje s imenom i prezimenom pa ih u načelu možemo povezati. Međutim, 567 prezimena pojavljuje se uz više različitih imena. Neka su to različite osobe istog prezimena, a neka ista osoba čije je ime jednom napisano punim imenom, a drugi put nadimkom ili s pogreškom. Spajanje ključeva zato ne možemo potpuno automatizirati. Za istraživanje u kojem je važno tko se spominje treba ručno pregledati barem najčešće ključeve.
+
+Za analizu je često važno razlikovati političare od ostalih osoba jer spominjanje ministra u raspravi ima drukčije značenje od spominjanja privatne osobe. Metapodaci ParlaMinta sadrže imena svih govornika. Spominjanja čija se posljednja lema poklapa s prezimenom nekog govornika označavamo kao govornike, a ostala kao druge osobe.
+
+```{r}
+speaker_surnames <- meta |>
+  filter(!is.na(Speaker_name)) |>
+  distinct(Speaker_name) |>
+  mutate(surname = str_remove(Speaker_name, ",.*")) |>
+  pull(surname) |>
+  unique()
+
+length(speaker_surnames)
+
+mentions <- mentions |>
+  mutate(type = if_else(word(key, -1) %in% speaker_surnames, "GOVORNIK", "OSOBA"))
+
+count(mentions, type) |>
+  mutate(share = n / sum(n))
+```
+
+U 2021. godini u Saboru je govorilo 229 osoba različitih prezimena. Gotovo dvije trećine spominjanja odnosi se na njih, a trećina na druge osobe. Ta je podjela gruba jer se dio drugih osoba slučajno preziva kao neki govornik, ali za pregled je dovoljna.
+
+Sada možemo napraviti tablicu pseudonima. Svaki ključ dobiva oznaku s vrstom osobe i rednim brojem prema prvom pojavljivanju. Tablica je ključ za pseudonime pa je spremamo u mapu `keys/`, odvojeno od podataka.
+
+```{r}
+pseudonyms <- mentions |>
+  distinct(key, type) |>
+  mutate(pseudonym = sprintf("[%s_%04d]", type, row_number()), .by = type)
+
+dir.create("keys", showWarnings = FALSE)
+write_csv(pseudonyms, "keys/pseudonyms_2021.csv")
+
+count(pseudonyms, type)
+```
+
+Funkcija `pseudonymise()` zamjenjuje prvu riječ svakog spominjanja pseudonimom, a ostale riječi istog spominjanja briše. Zatim ponovno spaja riječi u rečenice i uklanja razmake ispred interpunkcije.
+
+```{r}
+pseudonymise <- function(tokens, mentions, pseudonyms) {
+  replace <- mentions |>
+    left_join(pseudonyms, by = c("key", "type")) |>
+    select(mention, rows, pseudonym) |>
+    unnest(rows) |>
+    mutate(first = !duplicated(mention))
+
+  tokens |>
+    mutate(row = row_number()) |>
+    left_join(replace, by = c("row" = "rows")) |>
+    filter(is.na(pseudonym) | first) |>
+    mutate(token = coalesce(pseudonym, token)) |>
+    summarise(text = paste(token, collapse = " "), .by = sentence_id) |>
+    mutate(text = str_replace_all(text, " ([,.!?:;])", "\\1"))
+}
+```
+
+Funkciju isprobavamo na jednoj rečenici, u kojoj zastupnik nabraja dužnosnike.
+
+```{r}
+example_id <- "ParlaMint-HR_2021-01-19-0.u27869.seg0.7"
+
+example_tokens <- tokens |>
+  mutate(row = row_number()) |>
+  filter(sentence_id == example_id)
+
+example_mentions <- mentions |>
+  filter(sentence_id == example_id) |>
+  mutate(rows = map(rows, \(r) match(r, example_tokens$row)))
+
+pseudonymise(select(example_tokens, -row), example_mentions, pseudonyms)$text
+```
+
+Oba imena zamijenjena su pseudonimima. Predsjednik Ustavnog suda označen je kao druga osoba, a državni tajnik kao govornik jer je i sam u 2021. godini govorio u Saboru. Ipak, rečenica još uvijek jasno govori o kome je riječ jer u svakom trenutku postoji samo jedan predsjednik Ustavnog suda i nekoliko državnih tajnika u Ministarstvu pravosuđa. Funkcija osobe često je jednako dobar identifikator kao ime.
+
+Zato pseudonimizaciju shvaćamo kao zaštitnu mjeru koja smanjuje rizik, a ne kao anonimizaciju. Pseudonimizirani tekst smijemo lakše dijeliti unutar istraživačkog tima i pokazivati u primjerima, ali ga i dalje čuvamo kao osobne podatke. U ovdje smo iz istog razloga u rezultatima prikazivali stranke, a ne imena zastupnika.
+
+## Kad uklanjanje imena nije dovoljno
+
+Pseudonimizacija štiti onoliko koliko je teško pseudonim povezati s osobom. Pogledajmo tri česta načina na koja se ta veza može ponovno uspostaviti, sažimanje imena bez tajnog ključa, kombinacije obilježja i doslovne citate.
+
+Uobičajena zamisao je da se ime zamijeni njegovim sažetkom (engl. *hash*), primjerice algoritmom SHA-256. Sažetak se ne može izračunati unatrag pa izgleda kao dobra zaštita. Problem je u tome što onaj tko pogađa ne mora računati unatrag. Dovoljno mu je izračunati sažetke svih imena koja dolaze u obzir i usporediti ih s našima. Za saborske zastupnike popis svih imena javno je dostupan na stranicama Sabora. Pokažimo to na govornicima iz 2021. godine. Imena ne ispisujemo, nego samo broj pogodaka.
+
+```{r}
+speakers <- meta |>
+  filter(!is.na(Speaker_ID)) |>
+  distinct(Speaker_ID, Speaker_name)
+
+# Sažetak bez tajnog ključa
+speakers <- speakers |>
+  mutate(hash = as.character(openssl::sha256(Speaker_name)))
+
+# Napadač ima javni popis imena i sam računa sažetke
+public_list <- tibble(name = sample(speakers$Speaker_name)) |>
+  mutate(hash = as.character(openssl::sha256(name)))
+
+nrow(speakers)
+mean(speakers$hash %in% public_list$hash)
+```
+
+Svih 237 govornika prepoznato je za djelić sekunde. Sažetak bez tajnog ključa zato nije pseudonimizacija u smislu Uredbe jer za povezivanje nije potrebna nikakva dodatna informacija koja se čuva odvojeno. Rješenje je sažetak s tajnim ključem, primjerice HMAC. Ključ je slučajan niz bajtova koji čuvamo u mapi `keys/` ili kao varijablu okoline u datoteci `.Renviron`, nikada u kodu.
+
+```{r}
+secret_key <- openssl::rand_bytes(32)
+
+speakers <- speakers |>
+  mutate(pseudonym = substr(as.character(openssl::sha256(Speaker_name, key = secret_key)), 1, 12))
+
+mean(speakers$pseudonym %in% substr(public_list$hash, 1, 12))
+
+speakers |>
+  select(pseudonym) |>
+  head(3)
+```
+
+Bez ključa napadač ne može izračunati iste sažetke pa ne pogađa nijednog govornika. Istraživač s ključem uvijek dobiva iste pseudonime za ista imena pa može spajati podatke iz različitih izvora. Ključ ne smije završiti u repozitoriju ni u objavljenim podacima, a kad više nije potreban, treba ga obrisati. Tada pseudonimi više ne mogu biti povezani s imenima.
+
+Drugi način ponovne identifikacije su kombinacije obilježja koje same po sebi nisu identifikatori. Zimmer navodi da je u objavljenom skupu s Facebooka bilo po samo jednog studenta iz nekoliko zemalja. Isto možemo provjeriti za zastupnike koji su 2021. govorili u Saboru. Recimo da u objavljenom skupu umjesto imena stoje samo stranka, spol i desetljeće rođenja govornika. Za svaku kombinaciju brojimo koliko je zastupnika ima.
+
+```{r}
+mps <- meta |>
+  filter(Speaker_role == "Redovni", Speaker_MP == "MP") |>
+  distinct(Speaker_ID, party = Speaker_party, gender = Speaker_gender, birth = Speaker_birth) |>
+  distinct(Speaker_ID, .keep_all = TRUE) |>
+  mutate(decade = paste0(str_sub(birth, 1, 3), "0-ih"))
+
+nrow(mps)
+
+group_sizes <- function(data, ...) {
+  data |>
+    add_count(..., name = "k") |>
+    summarise(unique = sum(k == 1), share_unique = mean(k == 1), below_5 = mean(k < 5))
+}
+
+bind_rows(
+  stranka = group_sizes(mps, party),
+  `stranka i spol` = group_sizes(mps, party, gender),
+  `stranka, spol i desetljeće` = group_sizes(mps, party, gender, decade),
+  `stranka, spol i godina` = group_sizes(mps, party, gender, birth),
+  .id = "obilježja"
+)
+```
+
+Od 176 zastupnika koji su govorili u 2021. godini, njih devet jednoznačno je određeno već samom strankom jer su jedini zastupnici svoje stranke koji su govorili. Kad dodamo spol i desetljeće rođenja, jedinstveno je 31 zastupnik, a 40 % zastupnika je u skupini s manje od pet osoba. S točnom godinom rođenja jedinstveno je više od polovine zastupnika, a gotovo 90 % je u skupini s manje od pet osoba. Takvu provjeru zovemo provjerom *k*-anonimnosti jer tražimo da svaka kombinacija obilježja dijeli barem *k* osoba. Prije objave skupa s obilježjima govornika ili autora treba je provesti i obilježja s premalim skupinama ukloniti ili ukrupniti, primjerice umjesto godine rođenja navesti samo dobnu skupinu.
+
+Treći način su doslovni citati. U analizi teksta često navodimo primjere rečenica, ali svaka dovoljno duga rečenica je jedinstvena. Ako je izvorni tekst dostupan na internetu, citat se može upisati u tražilicu i pronaći autora bez obzira na to što smo uklonili ime. Koliko su rečenice jedinstvene, možemo izmjeriti na samim raspravama. Za govore zastupnika uzimamo rečenice od barem deset riječi i brojimo koliko se nizova od tri, pet i osam uzastopnih riječi pojavljuje samo jednom u cijeloj godini.
+
+```{r}
+#| cache: true
+mp_speech_ids <- meta |>
+  filter(Speaker_role == "Redovni", Speaker_MP == "MP") |>
+  pull(ID)
+
+sentence_words <- tokens |>
+  filter(speech_id %in% mp_speech_ids, !upos %in% c("PUNCT", "SYM")) |>
+  transmute(sentence_id, word = str_to_lower(token)) |>
+  filter(n() >= 10, .by = sentence_id)
+
+n_distinct(sentence_words$sentence_id)
+
+ngram_uniqueness <- function(words, n) {
+  words |>
+    mutate(
+      ngram = reduce(map(0:(n - 1), \(i) lead(word, i)), paste),
+      complete = row_number() <= n() - n + 1,
+      .by = sentence_id
+    ) |>
+    filter(complete) |>
+    add_count(ngram, name = "freq") |>
+    summarise(
+      n = n,
+      ngrams_unique = mean(freq == 1),
+      sentences_with_unique = mean(tapply(freq == 1, sentence_id, any))
+    )
+}
+
+map(c(3, 5, 8), \(n) ngram_uniqueness(sentence_words, n)) |>
+  list_rbind()
+```
+
+Već među nizovima od tri riječi gotovo dvije trećine pojavljuju se samo jednom, a gotovo svaka rečenica sadrži barem jedan takav niz. Od nizova od pet riječi jedinstveno je više od 90 %. Za pronalaženje izvora dovoljno je, dakle, citirati nekoliko riječi. Za saborske rasprave to nije problem jer su zapisnici javni, a zastupnici govore u javnoj ulozi. Za objave na forumima ili društvenim mrežama to znači da doslovni citat otkriva autora jednako pouzdano kao ime.
+
+Smjernice AoIR-a zato predlažu da se doslovni citati koriste samo kad su za istraživanje stvarno nužni. Ako jesu, za objavu nekoliko citata može se tražiti dopuštenje autora, što je izvedivo i kad je za cijeli skup to nemoguće. Druga je mogućnost citat preoblikovati tako da zadrži smisao, ali ga tražilica ne može pronaći. U radu tada treba navesti da su citati preoblikovani.
+
+## Izravni identifikatori
+
+Osim imena, tekstovi mogu sadržavati izravne identifikatore, poput adresa e-pošte, telefonskih brojeva, brojeva računa ili osobnih identifikacijskih brojeva. U saborskim raspravama ih gotovo nema, ali u porukama građana, komentarima ispod članaka ili tekstovima iz upravnih postupaka mogu biti česti. Takve identifikatore treba ukloniti što ranije, po mogućnosti već pri preuzimanju jer nijedna analiza teksta ne treba nečiji OIB.
+
+Za prepoznavanje koristimo regularne izraze. Adresa e-pošte ima znak `@` i domenu s točkom. Hrvatski telefonski brojevi počinju pozivnim brojem države `+385` ili nulom, iza kojih slijedi pozivni broj mreže ili područja i šest ili sedam znamenki, često odvojenih razmacima ili crticama. OIB je niz od točno jedanaest znamenki.
+
+Jedanaest znamenki može biti i broj računa, poštanski broj s telefonom ili slučajan niz. OIB ima kontrolnu znamenku izračunanu postupkom ISO 7064, MOD 11,10. Postupak počinje vrijednošću 10. Za svaku od prvih deset znamenki vrijednosti dodajemo znamenku i uzimamo ostatak pri dijeljenju s 10, nulu zamjenjujemo s 10, udvostručujemo rezultat i uzimamo ostatak pri dijeljenju s 11. Kontrolna znamenka je 11 umanjeno za konačnu vrijednost, a ako je rezultat 10, kontrolna znamenka je 0.
+
+```{r}
+oib_check_digit <- function(first10) {
+  a <- 10
+  for (d in as.integer(str_split_1(first10, ""))) {
+    a <- (a + d) %% 10
+    if (a == 0) a <- 10
+    a <- (a * 2) %% 11
+  }
+  check <- 11 - a
+  if (check == 10) 0 else check
+}
+
+oib_valid <- function(x) {
+  map_lgl(x, \(s) {
+    str_detect(s, "^[0-9]{11}$") &&
+      oib_check_digit(str_sub(s, 1, 10)) == as.integer(str_sub(s, 11, 11))
+  })
+}
+```
+
+Za provjeru nam trebaju ispravni OIB-i. Stvarne ne koristimo, nego izmišljene stvaramo tako da slučajnom nizu od deset znamenki dodamo ispravnu kontrolnu znamenku. Istodobno stvaramo i slučajne nizove od jedanaest znamenki i provjeravamo koliko ih slučajno prolazi provjeru.
+
+```{r}
+set.seed(1234)
+
+random_digits <- function(n, len) {
+  map_chr(seq_len(n), \(i) paste(sample(0:9, len, replace = TRUE), collapse = ""))
+}
+
+fake_oibs <- random_digits(5, 10) |>
+  map_chr(\(s) paste0(s, oib_check_digit(s)))
+
+fake_oibs
+oib_valid(fake_oibs)
+
+random_11 <- random_digits(100000, 11)
+mean(oib_valid(random_11))
+```
+
+Svih pet izmišljenih OIB-a prolazi provjeru, a od sto tisuća slučajnih nizova prolazi je oko 10 %. To je i očekivano jer kontrolna znamenka može imati deset vrijednosti. Provjera kontrolne znamenke zato smanjuje broj lažnih pogodaka za oko devet desetina, ali ih ne uklanja. Niz koji prolazi provjeru vjerojatno je OIB, ali to nije sigurno.
+
+Funkcija `find_identifiers()` pronalazi sve tri vrste identifikatora u tekstu i za nizove od jedanaest znamenki bilježi prolaze li provjeru. Funkcija `mask_identifiers()` ih zamjenjuje oznakama.
+
+```{r}
+identifier_patterns <- c(
+  email = "[\\p{L}0-9._%+-]+@[\\p{L}0-9.-]+\\.[a-z]{2,}",
+  phone = "(?<![0-9])(\\+385[ -]?|0)[1-9][0-9]?[ /-]?[0-9]{3,4}[ -]?[0-9]{3,4}(?![0-9])",
+  oib = "(?<![0-9])[0-9]{11}(?![0-9])"
+)
+
+find_identifiers <- function(text) {
+  imap(identifier_patterns, \(pattern, type) {
+    tibble(doc = seq_along(text), match = str_extract_all(text, pattern)) |>
+      unnest(match) |>
+      mutate(type = type)
+  }) |>
+    list_rbind() |>
+    mutate(oib_checksum = if_else(type == "oib", oib_valid(match), NA))
+}
+
+mask_identifiers <- function(text) {
+  text |>
+    str_replace_all(identifier_patterns[["email"]], "[EMAIL]") |>
+    str_replace_all(identifier_patterns[["oib"]], "[OIB]") |>
+    str_replace_all(identifier_patterns[["phone"]], "[TELEFON]")
+}
+```
+
+Funkcije isprobavamo na nekoliko izmišljenih poruka kakve bi mogle stići u neko javno savjetovanje.
+
+```{r}
+messages <- c(
+  paste("Poštovani, javljam se vezano uz zahtjev. Moj OIB je", fake_oibs[1], "a mobitel 091 234 5678."),
+  "Za dodatne informacije pišite na korisnik.123@primjer.hr ili nazovite 01/4567-890.",
+  "Broj predmeta je 20210415123, a rok za žalbu je 15 dana.",
+  "Uplatu izvršite na račun, poziv na broj 12345678901."
+)
+
+find_identifiers(messages)
+mask_identifiers(messages)
+```
+
+Funkcija je pronašla adresu e-pošte i oba telefonska broja. Od tri niza od jedanaest znamenki provjeru prolazi samo izmišljeni OIB. Broj predmeta i poziv na broj ne prolaze provjeru, ali ih funkcija `mask_identifiers()` ipak zamjenjuje jer namjerno griješi na stranu opreza. Bolje je ukloniti i nekoliko bezopasnih brojeva nego ostaviti jedan OIB.
+
+Na kraju funkciju primjenjujemo na sve govore iz 2021. godine u obliku običnog teksta.
+
+```{r}
+#| cache: true
+txt_files <- list.files("data/parlamint/ParlaMint-HR.txt/2021", pattern = "[0-9]\\.txt$", full.names = TRUE)
+
+speeches_text <- txt_files |>
+  map(\(f) read_tsv(f, col_names = c("speech_id", "text"), col_types = "cc", quote = "")) |>
+  list_rbind()
+
+nrow(speeches_text)
+
+found <- find_identifiers(speeches_text$text)
+count(found, type, oib_checksum)
+```
+
+U 46 tisuća govora nema nijedne adrese e-pošte ni niza od jedanaest znamenki. Pronađen je samo jedan telefonski broj, a riječ je o javnom broju službe, a ne o osobnom broju. To je očekivano za uređene i javne zapisnike, ali i dobar podsjetnik da svaki pogodak treba pogledati prije nego što ga proglasimo osobnim podatkom. Za tekstove koje pišu građani rezultat bi bio potpuno drukčiji.
+
+## Jezični modeli
+
+Jezični modeli unose u analizu teksta nekoliko novih etičkih pitanja. Bender i sur. upozoravaju da veliki skupovi tekstova s interneta ne predstavljaju ravnomjerno sve ljude, nego pretjerano zastupaju one koji najviše pišu na internetu pa modeli učeni na njima preuzimaju njihove poglede i predrasude. Kad su skupovi preveliki da bi ih itko dokumentirao, nastaje ono što autori zovu dugom u dokumentiranju (engl. *documentation debt*). Ne znamo što je u podacima pa ne možemo ni razumjeti ni ispraviti štetu koju model nanosi. Model koji samo slaže nizove riječi prema vjerojatnostima naučenim iz podataka bez ikakve veze sa značenjem, autori zovu stohastičkom papigom. To smo i sami vidjeli u poglavlju o generiranju potpomognutom pretraživanjem gdje je model bez izvora izmišljao naslove poglavlja koji ne postoje.
+
+Za istraživače je posebno važno pitanje ponovljivosti. Spirling upozorava da vlasnici zatvorenih modela mogu u bilo kojem trenutku promijeniti model ili podatke na kojima je učen pa istraživanje provedeno s jednim modelom za godinu dana možda nitko neće moći ponoviti. Zatvoreni modeli otvaraju i etička pitanja jer ne znamo na kojim su tekstovima učeni. Među njima mogu biti privatne poruke ili tekstovi djece koja nisu mogla pristati na njihovo korištenje. Spirling zato predlaže da istraživači koliko god mogu koriste otvorene modele koje mogu pregledati, prilagoditi i pokrenuti sami.
+
+U ovom udžbeniku slijedili smo taj savjet. Modele za vektore i modele za generiranje teksta pokretali smo lokalno, programom Ollama. To ima tri praktične prednosti. Tekstovi ne napuštaju računalo pa nema prijenosa osobnih podataka izvršitelju obrade ni u treću zemlju. Model se ne mijenja bez našeg znanja. Rezultate možemo ponoviti s istim modelom, istom temperaturom i istim početnim brojem generatora slučajnih brojeva.
+
+Da bi to stvarno bilo moguće, uz rezultate treba zabilježiti koji je model točno korišten. Ime modela nije dovoljno jer se pod istim imenom s vremenom može objaviti nova inačica. Ollama za svaki model čuva sažetak njegovih datoteka (engl. *digest*) koji jednoznačno određuje inačicu. Sljedeći kod ga čita iz lokalnog poslužitelja Ollame. Ne pokrećemo ga ovdje jer zahtijeva pokrenutu Ollamu.
+
+```{r}
+#| eval: false
+models <- httr2::request("http://localhost:11434/api/tags") |>
+  httr2::req_perform() |>
+  httr2::resp_body_json()
+
+map(models$models, \(m) tibble(name = m$name, digest = m$digest, modified = m$modified_at)) |>
+  list_rbind()
+```
+
+Ako ipak koristimo model preko API-ja, primjerice zato što lokalno računalo nije dovoljno snažno, treba poslati što manje osobnih podataka. Tekstove prije slanja treba pseudonimizirati, ukloniti im izravne identifikatore i provjeriti uvjete pružatelja usluge. Važno je zna li pružatelj čuvati poslane tekstove i smije li ih koristiti za učenje svojih modela. Kad je to moguće, treba odabrati opciju u kojoj se tekstovi ne čuvaju i ne koriste za učenje, a s pružateljem sklopiti ugovor o obradi podataka.
+
+Bender i sur. predlažu još jednu praktičnu vježbu, analizu unaprijed (engl. *pre-mortem*). Prije nego što počnemo koristiti model, zamišljamo da je projekt propao i tražimo moguće uzroke. Za istraživača koji jezičnim modelom označava sentiment saborskih govora takvi uzroci mogu biti sustavno lošiji rezultati za govore zastupnika jedne stranke, pogrešno razumijevanje dijalekata ili ironije, ili model koji se između dvaju pokretanja promijenio. Svaki od tih uzroka može se provjeriti, a provjere smo u prethodnim poglavljima i provodili.
+
+## Dokumentiranje podataka
+
+Bender i Friedman predlažu da svaki skup podataka za obradu prirodnog jezika ima izjavu o podacima (engl. *data statement*). Izjava opisuje tko je tekstove proizveo, u kakvoj situaciji, na kojem jeziku i jezičnom varijetetu, tko ih je i s kojim ciljem odabrao i tko ih je označio. Na temelju takvog opisa korisnik skupa može procijeniti na koje se druge tekstove rezultati mogu poopćiti i za koje skupine ljudi modeli učeni na tim podacima vjerojatno rade lošije.
+
+Izjava ima dugi i kratki oblik. Dugi oblik objavljuje se uz sam skup podataka, a sadrži razloge odabira tekstova, jezični varijetet s oznakom BCP-47, obilježja govornika i označivača, situaciju u kojoj je tekst nastao, obilježja teksta, kvalitetu snimke i podrijetlo izvornih skupova. Kratki oblik ima 60 do 100 riječi i navodi se u svakom radu koji skup koristi uz uputu na dugi oblik. Autori upozoravaju i na sukob između potpunosti i privatnosti. Kad su skupine male, precizni demografski podaci mogu otkriti pojedince pa je bolje navesti raspone nego točne vrijednosti.
+
+Gebru i sur. predlažu sličan dokument za skupove podataka općenito, list s podacima (engl. *datasheet*). Pitanja su grupirana prema fazama nastanka skupa, a to su motivacija, sastav, prikupljanje, predobrada, upotreba, distribucija i održavanje. Za tekstove o ljudima posebno su važna pitanja iz dijela o sastavu. Može li se iz skupa, izravno ili u kombinaciji s drugim podacima, identificirati pojedinca? Sadrži li skup osjetljive podatke, poput političkog mišljenja, vjere ili zdravlja? Sadrži li tekstove koji bi čitatelju mogli biti uvredljivi ili uznemirujući?
+
+Napišimo kratku izjavu o podacima za skup koji smo koristili u ovom i prethodnim poglavljima, govore zastupnika u Saboru iz 2021. godine. Brojeve ne upisujemo ručno, nego ih računamo iz podataka pa izjava uvijek odgovara stvarnom skupu. Za obilježja govornika navodimo raspone i udjele, a ne pojedinačne vrijednosti.
+
+```{r}
+mp_meta <- meta |>
+  filter(Speaker_role == "Redovni", Speaker_MP == "MP")
+
+mp_tokens <- tokens |>
+  filter(speech_id %in% mp_meta$ID)
+
+stats <- list(
+  speeches = nrow(mp_meta),
+  speakers = n_distinct(mp_meta$Speaker_ID),
+  women = mean(distinct(mp_meta, Speaker_ID, Speaker_gender)$Speaker_gender == "F"),
+  born = range(as.integer(distinct(mp_meta, Speaker_ID, Speaker_birth)$Speaker_birth), na.rm = TRUE),
+  parties = n_distinct(setdiff(mp_meta$Speaker_party, c("nezavisni", NA))),
+  dates = range(mp_meta$Date),
+  sentences = n_distinct(mp_tokens$sentence_id),
+  tokens = nrow(mp_tokens)
+)
+
+fmt <- function(x) format(x, big.mark = " ", scientific = FALSE)
+hr_date <- function(x) {
+  x <- as.Date(x)
+  paste0(as.integer(format(x, "%d")), ". ", as.integer(format(x, "%m")), ". ", format(x, "%Y"), ".")
+}
+```
+
+```{r}
+#| output: asis
+cat(glue::glue(
+  "> Skup sadrži {fmt(stats$speeches)} govora koje je {stats$speakers} zastupnika održalo u Hrvatskom saboru ",
+  "od {hr_date(stats$dates[1])} do {hr_date(stats$dates[2])}, ",
+  "s {fmt(stats$sentences)} rečenica i {fmt(stats$tokens)} tokena, iz korpusa ParlaMint-HR 5.0 (CC BY 4.0). ",
+  "Izostavljeni su govori predsjedavajućih i gostiju. Jezik je hrvatski (hr-HR), spontani i djelomično ",
+  "pripremljeni govor u javnoj raspravi, zapisan i uređen u službenim zapisnicima. Govornici su rođeni ",
+  "između {10 * floor(stats$born[1] / 10)}-ih i {10 * floor(stats$born[2] / 10)}-ih, ",
+  "{round(100 * stats$women)} % su žene, a pripadaju {stats$parties} strankama ili su nezavisni. ",
+  "Lingvističke oznake i imenovane entitete automatski je dodao alat CLASSLA. ",
+  "Imena osoba u primjerima zamijenjena su pseudonimima."
+))
+```
+
+Izjava u manje od sto riječi govori čitatelju na koje se tekstove rezultati mogu poopćiti. Riječ je o formalnom javnom govoru političara u jednoj godini, a ne o hrvatskom jeziku općenito. Za modele učene na tim podacima možemo očekivati lošije rezultate na razgovornom jeziku, na tekstovima s društvenih mreža i na govoru skupina koje u Saboru nisu dobro zastupljene. Udio žena među govornicima pokazuje da je i sam skup neuravnotežen. U dugom obliku izjave opisali bismo i označivače, odnosno alat CLASSLA i podatke na kojima je učen, te razloge zbog kojih smo izabrali baš 2021. godinu.
+
+## Ponovljivost i transparentnost
+
+Smjernice AoIR-a pitaju kako dokumentirati modele i rezultate tako da ih drugi mogu ponoviti i provjeriti. Kod analize teksta to znači zabilježiti podatke, kod i okolinu u kojoj je kod izvršen. Podatke smo zabilježili popisom datoteka s kontrolnim zbrojevima, a kod je u ovom dokumentu. Ostaju slučajnost i okolina.
+
+Mnoge metode koje smo ovdje koristili koriste slučajne brojeve, od podjele na skup za učenje i skup za provjeru do UMAP-a i jezičnih modela. Zato smo prije svakog takvog koraka postavljali početni broj generatora funkcijom `set.seed()`. Uz to je korisno uz svaki spremljeni rezultat zabilježiti kada je i kako nastao. Funkcija `save_with_metadata()` uz rezultat sprema vrijeme izrade, inačicu R-a i korištenih paketa te kontrolne zbrojeve ulaznih datoteka.
+
+```{r}
+save_with_metadata <- function(object, file, inputs = character(), packages = character(), ...) {
+  attr(object, "metadata") <- list(
+    created = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"),
+    r_version = R.version.string,
+    packages = map_chr(set_names(packages), \(p) as.character(packageVersion(p))),
+    inputs = unname(tools::md5sum(inputs)),
+    input_files = basename(inputs),
+    ...
+  )
+  saveRDS(object, file)
+  invisible(object)
+}
+```
+
+Funkciju primjenjujemo na broj spominjanja govornika i drugih osoba u govorima pojedinih stranaka. Kao dodatne podatke zapisujemo i opis postupka.
+
+```{r}
+mentions_by_party <- mentions |>
+  inner_join(select(mp_meta, speech_id = ID, party = Speaker_party), by = "speech_id") |>
+  filter(party %in% c("HDZ", "SDP", "MOST", "DP", "ZK")) |>
+  count(party, type) |>
+  pivot_wider(names_from = type, values_from = n) |>
+  mutate(share_other = OSOBA / (GOVORNIK + OSOBA))
+
+save_with_metadata(
+  mentions_by_party, "data/parlamint/mentions_by_party.rds",
+  inputs = conllu_files[1:3],
+  packages = c("dplyr", "tidyr", "stringr"),
+  method = "Spominjanja osoba prema oznakama NER alata CLASSLA, govornici prema prezimenima iz metapodataka"
+)
+
+saved <- readRDS("data/parlamint/mentions_by_party.rds")
+saved
+str(attr(saved, "metadata")[c("created", "r_version", "packages", "method")])
+```
+
+U govorima zastupnika HDZ-a 41 % spominjanja odnosi se na osobe koje nisu govornici u Saboru, a u govorima zastupnika Domovinskog pokreta 70 %. Oporbene stranke, dakle, češće govore o osobama izvan Sabora, primjerice o lokalnim političarima, direktorima i sudionicima afera. To je zanimljiv sadržajni rezultat, ali i podsjetnik da su upravo u govorima oporbe češći osobni podaci ljudi koji nisu javni dužnosnici. Među drugim osobama su doduše i strani političari i povijesne osobe pa bi za sadržajnu analizu tu skupinu trebalo dodatno razdvojiti. Za ovo poglavlje važnije je da uz rezultat stoji zapis o tome kada je, s kojim paketima i iz kojih datoteka nastao. Radi kratkoće smo kontrolne zbrojeve izračunali samo za prve tri ulazne datoteke. U stvarnom projektu zapisali bismo sve.
+
+Inačice paketa mijenjaju se, a s njima ponekad i rezultati. To smo vidjeli u poglavlju o tematskom modeliranju vektorima, gdje je druga inačica paketa `dbscan` dala drukčije skupine. Paket `renv` za svaki projekt bilježi točne inačice svih paketa u datoteku `renv.lock` koja ide u repozitorij s kodom. Tko preuzme projekt, funkcijom `renv::restore()` instalira iste inačice.
+
+```{r}
+#| eval: false
+# jednom, na početku projekta
+renv::init()
+
+# nakon svake promjene paketa
+renv::snapshot()
+
+# na drugom računalu, za instalaciju istih inačica
+renv::restore()
+```
+
+Na kraju svake analize korisno je ispisati podatke o okolini, s inačicama R-a, operacijskog sustava i učitanih paketa.
+
+```{r}
+sessionInfo()
+```

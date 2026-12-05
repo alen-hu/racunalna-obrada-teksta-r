@@ -1,0 +1,549 @@
+---
+title: "Sličnost tekstova i grupiranje"
+description: "Kad tekstove pretvorimo u brojeve, možemo izračunati koliko su međusobno slični. To omogućuje pronalaženje tekstova sličnih zadanom tekstu, ali i grupiranje tekstova u skupine koje nismo unaprijed zadali. U ovom poglavlju mjerimo sličnost sažetaka članaka iz šest socioloških časopisa i provjeravamo mogu li se iz samog teksta prepoznati sociološka područja."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(jsonlite)
+library(textstem)
+library(Matrix)
+library(quanteda)
+library(quanteda.textstats)
+library(cluster)
+library(httr2)
+```
+
+Dosad smo tekstove analizirali tako da smo brojali riječi i uspoređivali njihovu učestalost. U ovom poglavlju postavljamo drugačije pitanje. Ne zanima nas koje su riječi česte u nekom tekstu, nego koliko su tekstovi međusobno slični. Odgovor na to pitanje ima mnogo primjena. Možemo pronaći tekstove najsličnije zadanom tekstu, kao što to rade tražilice i sustavi za preporuke. Možemo otkriti tekstove koji su gotovo jednaki, primjerice priopćenja koja su novine prenijele bez izmjena ili prijave napisane po istom predlošku. Možemo i podijeliti tekstove u skupine međusobno sličnih tekstova, a da unaprijed ne znamo koje su to skupine. Takav se postupak naziva **grupiranje** ili **klasterska analiza** (engl. *clustering*), a pripada **nenadziranom učenju**. Algoritam pritom ne dobiva nikakve upute o tome koje bi skupine trebale nastati, nego ih pronalazi sam, a mi ih zatim tumačimo.
+
+U poglavlju o stilu i složenosti teksta udaljenost među tekstovima već smo računali i prikazali dendrogramom. Ondje smo, međutim, promatrali funkcijske riječi, kako bismo utvrdili tko je napisao tekst. U ovom nas poglavlju zanima sadržaj teksta, pa ćemo promatrati riječi koje nose sadržaj.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: sažetci socioloških časopisa"}
+Kao primjer koristimo sažetke članaka iz šest vodećih socioloških časopisa, od kojih je svaki posvećen jednom području sociologije:
+
+1. *Sociology of Education* - sociologija obrazovanja,
+
+2. *Journal of Marriage and Family* - sociologija obitelji,
+
+3. *Journal of Health and Social Behavior* - sociologija zdravlja,
+
+4. *International Migration Review* - migracije,
+
+5. *Journal for the Scientific Study of Religion* - sociologija religije,
+
+6. *Work and Occupations* - sociologija rada.
+
+Iz svakog smo časopisa preuzeli 200 najnovijih članaka sa sažetkom. Takav primjer ima jednu veliku prednost. Znamo iz kojeg je časopisa svaki sažetak pa možemo provjeriti hoće li grupiranje, koje te informacije nema, samo prepoznati sociološka područja.
+
+Sažetke preuzimamo iz [OpenAlexa](https://openalex.org), otvorene baze podataka o znanstvenim radovima. Za upotrebu programskog sučelja potreban je AIP ključ koji se dobiva besplatno nakon otvaranja korisničkog računa. Ključ spremamo u datoteku `.Renviron`, u redak `OPENALEX_API_KEY=ključ`, a u kodu ga čitamo funkcijom `Sys.getenv()` kako se ne bi vidio u kodu ni u knjizi.
+
+Članke svakog časopisa tražimo prema njegovu ISSN-u. Filtrom `type:article` zadržavamo samo članke, filtrom `has_abstract:true` samo članke sa sažetkom, a filtrom `from_publication_date` članke objavljene od 2015. godine. Argumentom `sort` članke slažemo od najnovijeg prema najstarijem, argumentom `per_page` tražimo 200 članaka, najviše koliko se može dobiti jednim upitom, a argumentom `select` samo podatke koji su nam potrebni. Odgovor za svaki časopis spremamo u zasebnu datoteku JSON.
+
+```{r}
+#| eval: false
+# Časopisi i njihovi ISSN-ovi
+journals <- c(
+  family    = "0022-2445",  # Journal of Marriage and Family
+  religion  = "0021-8294",  # Journal for the Scientific Study of Religion
+  migration = "0197-9183",  # International Migration Review
+  health    = "0022-1465",  # Journal of Health and Social Behavior
+  work      = "0730-8884",  # Work and Occupations
+  education = "0038-0407"   # Sociology of Education
+)
+
+# Preuzimanje do 200 najnovijih članaka sa sažetkom iz svakog časopisa
+walk2(names(journals), journals, \(field, issn) {
+  request("https://api.openalex.org/works") |>
+    req_url_query(
+      filter = paste0(
+        "primary_location.source.issn:", issn,
+        ",type:article,has_abstract:true,from_publication_date:2015-01-01"
+      ),
+      sort = "publication_date:desc",
+      per_page = 200,
+      select = "id,doi,title,publication_date,abstract_inverted_index",
+      api_key = Sys.getenv("OPENALEX_API_KEY")
+    ) |>
+    req_user_agent("Analiza teksta u R-u (udzbenik)") |>
+    req_throttle(rate = 1) |>
+    req_perform() |>
+    resp_body_string() |>
+    write_file(paste0("data/openalex_", field, ".json"))
+})
+```
+
+```{r}
+# Slaganje sažetka iz obrnutog indeksa
+rebuild_abstract <- function(index) {
+  positions <- imap(index, \(pos, word) tibble(word = word, pos = unlist(pos))) |>
+    list_rbind()
+  paste(positions$word[order(positions$pos)], collapse = " ")
+}
+
+# Nazivi časopisa
+journal_names <- c(
+  education = "Sociology of Education",
+  family = "Journal of Marriage and Family",
+  health = "Journal of Health and Social Behavior",
+  migration = "International Migration Review",
+  religion = "Journal for the Scientific Study of Religion",
+  work = "Work and Occupations"
+)
+
+# Učitavanje sažetaka iz spremljenih datoteka
+abstracts <- names(journal_names) |>
+  map(\(field) {
+    results <- read_json(paste0("data/openalex_", field, ".json"))$results
+    tibble(
+      field = field,
+      title = map_chr(results, \(x) x$title),
+      date = map_chr(results, \(x) x$publication_date),
+      text = map_chr(results, \(x) rebuild_abstract(x$abstract_inverted_index))
+    )
+  }) |>
+  list_rbind() |>
+  mutate(
+    text = text |>
+      # Uklanjanje riječi "Abstract" na početku sažetka
+      str_remove("^Abstract\\s+") |>
+      # Ujednačavanje crtica
+      str_replace_all("[‐-―]", "-"),
+    # Oznaka sažetka
+    doc = paste0(field, "_", str_pad(row_number(), width = 3, pad = "0")),
+    .by = field
+  ) |>
+  relocate(doc)
+```
+
+Podaci o radovima u OpenAlexu objavljeni su pod licencom CC0, ali su sami sažeci zaštićeni autorskim pravom izdavača. Zato preuzete datoteke držimo samo na vlastitom računalu i ne objavljujemo ih zajedno s kodom.
+
+OpenAlex sažetke ne daje kao tekst, nego kao **obrnuti indeks** (engl. *inverted index*). To je popis riječi sažetka u kojem uz svaku riječ stoje položaji na kojima se ona u sažetku pojavljuje. Sažetak smo zato ponovno složili tako da smo riječi poredali prema njihovim položajima. Uklonili smo i riječ *Abstract* kojom počinju sažeci nekih časopisa i ujednačili crtice. Tako smo dobili podatkovni okvir `abstracts` s jednim sažetkom po retku. Stupac `doc` sadrži oznaku sažetka sastavljenu od područja i rednog broja, stupac `field` područje, odnosno časopis, stupac `title` naslov članka, stupac `date` datum objave, a stupac `text` tekst sažetka.
+
+```{r}
+# Pregled sažetaka
+abstracts
+
+# Raspon datuma objave po časopisima
+abstracts |>
+  group_by(field) |>
+  summarise(first = min(date), last = max(date), median_words = median(str_count(text, "\\S+")))
+```
+
+Svaki časopis zastupljen je s 200 sažetaka. Časopisi ne objavljuju jednako mnogo članaka pa sažeci pokrivaju različita razdoblja. Članci iz časopisa *Journal of Marriage and Family* i *International Migration Review* objavljeni su u posljednje dvije godine, a članci iz časopisa *Sociology of Education* i *Work and Occupations* od 2015. godine. Sažeci u prosjeku imaju 150 do 230 riječi.
+:::
+
+## Matrica dokumenata i pojmova
+
+Da bismo mogli izračunati koliko su dva teksta slična, moramo ih najprije pretvoriti u brojeve. Najjednostavniji je način **matrica dokumenata i pojmova** koju smo upoznali u poglavlju o urednim i drugim formatima podataka. U njoj je svaki dokument jedan redak, a svaki pojam jedan stupac pa je svaki dokument opisan nizom brojeva, odnosno **vektorom** s po jednom vrijednošću za svaki pojam.
+
+Sažetke najprije tokeniziramo, uklanjamo zaustavne riječi i brojeve te lematiziramo riječi funkcijom `lemmatize_words()` iz paketa `textstem`. Lematizacija je kod kratkih tekstova osobito korisna jer bi bez nje, primjerice, *migrant* i *migrants* bili različiti pojmovi pa dva sažetka u kojima se jedan pojavljuje u jednini, a drugi u množini, ne bi imala ništa zajedničko.
+
+```{r}
+# Tokenizacija, uklanjanje zaustavnih riječi i brojeva te lematizacija
+abstract_tokens <- abstracts |>
+  unnest_tokens(word, text) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]")) |>
+  mutate(lemma = lemmatize_words(word))
+```
+
+Znanstveni sažeci imaju jednu posebnost. Svi su napisani istim akademskim jezikom pa se u njima, bez obzira na područje, ponavljaju riječi poput *study*, *data* ili *findings*. Takve riječi nisu u popisu zaustavnih riječi, a o sadržaju sažetka ne govore ništa. Da bismo ih pronašli, za svaku lematiziranu riječ brojimo u koliko se sažetaka i u koliko se časopisa pojavljuje.
+
+```{r}
+# Broj sažetaka i časopisa u kojima se pojavljuje svaka lema
+abstract_tokens |>
+  distinct(doc, field, lemma) |>
+  group_by(lemma) |>
+  summarise(docs = n(), fields = n_distinct(field)) |>
+  arrange(desc(docs))
+```
+
+Najčešća je riječ *study* koja se pojavljuje u 726 od 1200 sažetaka, a slijede *datum*, *examine*, *result*, *finding* i *research*. Riječ *datum* nastala je od riječi *data*, koju je lematizator protumačio kao množinu riječi *datum*, iako se u sažecima uvijek odnosi na podatke. Sve se te riječi pojavljuju u svih šest časopisa. Neke riječi pri vrhu popisa, poput *social*, *family* i *health*, također se pojavljuju u svim časopisima, ali nose sadržaj, pa ih zadržavamo. Riječi *background*, *objective*, *method* i *conclusion* naslovi su odjeljaka strukturiranih sažetaka, kakve objavljuje *Journal of Marriage and Family* pa i one moraju biti uklonjene. Inače bi se svi sažeci iz tog časopisa međusobno činili sličnima samo zbog oblika sažetka. Na temelju popisa sastavljamo vlastiti popis akademskih zaustavnih riječi i uklanjamo ih.
+
+```{r}
+# Akademske zaustavne riječi
+academic_words <- c("study", "datum", "examine", "result", "finding", "research", "analysis", "suggest", "draw", "article", "background", "abstract", "method", "conclusion", "objective", "base", "approach", "evidence", "sample", "paper", "find", "implication", "use")
+
+# Uklanjanje akademskih zaustavnih riječi
+abstract_words <- abstract_tokens |>
+  filter(!lemma %in% academic_words)
+```
+
+Za usporedbu tekstova nisu korisne ni vrlo rijetke riječi. Riječ koja se pojavljuje u samo jednom sažetku ne može ga povezati ni s jednim drugim sažetkom, a samo povećava matricu. Zato zadržavamo samo leme koje se pojavljuju u barem pet sažetaka.
+
+```{r}
+# Leme koje se pojavljuju u barem pet sažetaka
+common_lemmas <- abstract_words |>
+  distinct(doc, lemma) |>
+  count(lemma) |>
+  filter(n >= 5)
+
+abstract_words <- abstract_words |>
+  semi_join(common_lemmas, by = "lemma")
+
+# Broj različitih lema
+nrow(common_lemmas)
+```
+
+Ostalo je 2440 različitih riječi. Kao vrijednosti u matrici ne koristimo broj pojavljivanja, nego tf-idf koji smo upoznali u poglavlju o analizi učestalosti riječi. On smanjuje težinu riječi koje se pojavljuju u mnogim sažecima pa sličnost dva sažetaka više ovisi o rjeđim i sadržajno važnijim riječima koje im jesu zajedničke. Tf-idf računamo funkcijom `bind_tf_idf()`, a matricu stvaramo funkcijom `cast_sparse()` koja uredne podatke pretvara u **rijetku matricu** iz paketa `Matrix`. Rijetka matrica pamti samo vrijednosti koje nisu nula što je kod teksta velika ušteda.
+
+```{r}
+# tf-idf lema u svakom sažetku
+abstract_tfidf <- abstract_words |>
+  count(doc, lemma) |>
+  bind_tf_idf(lemma, doc, n)
+
+# Rijetka matrica dokumenata i pojmova
+abstract_dtm <- abstract_tfidf |>
+  cast_sparse(doc, lemma, tf_idf)
+
+# Dimenzije matrice
+dim(abstract_dtm)
+
+# Udio vrijednosti koje su nula
+1 - nnzero(abstract_dtm) / length(abstract_dtm)
+```
+
+Matrica ima 1200 redaka, po jedan za svaki sažetak, i 2440 stupaca, po jedan za svaku lemu. Čak 97,8 % vrijednosti u njoj jednako je nuli jer svaki sažetak sadrži tek mali dio svih lema. Svaki je sažetak, dakle, opisan vektorom od 2440 brojeva od kojih je većina nula.
+
+## Mjere sličnosti i udaljenosti
+
+Postoji mnogo mjera sličnosti tekstova. Prikazat ćemo tri najčešće na primjeru tri sažetaka. Prva dva sažetka govore o snu, prvi o kvaliteti sna i bračnim sukobima, a drugi o tome kako društvene uloge u srednjoj dobi utječu na san. Treći sažetak govori o religioznosti, odnosno o tome zašto vjernici svoj život češće doživljavaju smislenim nego ateisti.
+
+```{r}
+# Tri sažetka za primjer
+example_docs <- c("health_021", "health_150", "religion_130")
+
+abstracts |>
+  filter(doc %in% example_docs) |>
+  select(doc, title)
+```
+
+### Jaccardov koeficijent
+
+Najjednostavnija mjera sličnosti ne uzima u obzir koliko se puta riječ pojavljuje, nego samo pojavljuje li se. **Jaccardov koeficijent** (engl. *Jaccard index*) jednak je broju riječi koje su zajedničke dvama tekstovima podijeljenom s brojem riječi koje se pojavljuju u barem jednom od njih.
+
+$J(A, B) = \frac{|A \cap B|}{|A \cup B|}$
+
+U formuli su *A* i *B* skupovi riječi dvaju tekstova, $|A \cap B|$ broj riječi u njihovu presjeku, a $|A \cup B|$ broj riječi u njihovoj uniji. Jaccardov koeficijent kreće se od 0, kad tekstovi nemaju nijednu zajedničku riječ, do 1, kad sadrže iste riječi. Skupove riječi dobivamo iz podatkovnog okvira `abstract_words`, a presjek i uniju računamo funkcijama `intersect()` i `union()`.
+
+```{r}
+# Skup lema u svakom sažetku
+lemma_sets <- abstract_words |>
+  filter(doc %in% example_docs) |>
+  distinct(doc, lemma) |>
+  split(~doc) |>
+  map(\(x) x$lemma)
+
+# Funkcija za Jaccardov koeficijent
+jaccard <- function(a, b) {
+  length(intersect(a, b)) / length(union(a, b))
+}
+
+# Jaccardov koeficijent za sva tri para
+c(
+  sleep_sleep = jaccard(lemma_sets$health_021, lemma_sets$health_150),
+  sleep_religion = jaccard(lemma_sets$health_021, lemma_sets$religion_130),
+  sleep2_religion = jaccard(lemma_sets$health_150, lemma_sets$religion_130)
+)
+```
+
+Svaki od tri sažetaka ima četrdesetak različitih riječi. Dva sažetka o snu imaju 12 zajedničkih riječi, a među kojima su *sleep*, *health*, *marital*, *relationship* i *quality*, pa njihov Jaccardov koeficijent iznosi 0,16. Sažetak o snu i bračnim sukobima i sažetak o religioznosti zajedničke imaju samo dvije riječi, *life* i *low*, pa im je Jaccardov koeficijent 0,02, a drugi sažetak o snu i sažetak o religioznosti imaju tri zajedničke riječi i koeficijent 0,04. Jaccardov koeficijent, dakle, ispravno pokazuje da su dva sažetka o snu sličnija jedan drugome nego sažetku o religioznosti, iako ni oni nemaju mnogo zajedničkih riječi.
+
+### Kosinusna sličnost
+
+Jaccardov koeficijent zanemaruje to da neke riječi u tekstu imaju veću težinu od drugih. **Kosinusna sličnost** (engl. *cosine similarity*) uzima u obzir vrijednosti u matrici, u našem slučaju tf-idf. Svaki tekst zamišljamo kao vektor, odnosno strelicu, u prostoru s onoliko dimenzija koliko ima pojmova. Kosinusna sličnost je kosinus kuta između dvije takve strelice.
+
+$\cos(A, B) = \frac{\sum_{i} a_i b_i}{\sqrt{\sum_{i} a_i^2} \sqrt{\sum_{i} b_i^2}}$
+
+U brojniku je zbroj umnožaka vrijednosti istih pojmova u dva teksta, a u nazivniku umnožak duljina dva vektora. Ako dva teksta sadrže iste pojmove u istim omjerima, strelice gledaju u istom smjeru, kut je nula, a kosinusna sličnost 1. Ako nemaju nijedan zajednički pojam, strelice su okomite, a kosinusna sličnost 0. Budući da su vrijednosti tf-idf pozitivne, kosinusna sličnost tekstova kreće se od 0 do 1. Važno je da ona ovisi samo o smjeru strelica, a ne o njihovoj duljini, odnosno samo o omjerima pojmova, a ne o duljini teksta.
+
+Kosinusnu sličnost možemo izračunati izravno iz matrice. Ako svaki redak matrice podijelimo s njegovom duljinom, odnosno **normaliziramo** ga, nazivnik formule postaje 1, a kosinusna sličnost svodi se na zbroj umnožaka. Funkcija `tcrossprod()` takve zbrojeve računa za sve parove redaka odjednom pa dobivamo matricu sličnosti svih sažetaka.
+
+```{r}
+# Normalizacija redaka matrice na duljinu 1
+abstract_dtm_norm <- abstract_dtm / sqrt(rowSums(abstract_dtm^2))
+
+# Kosinusna sličnost svih parova sažetaka
+cosine_sim <- as.matrix(tcrossprod(abstract_dtm_norm))
+
+# Kosinusna sličnost triju sažetaka iz primjera
+round(cosine_sim[example_docs, example_docs], 3)
+```
+
+Kosinusna sličnost dva sažetaka o snu iznosi 0,687, a sličnost svakog od njih sa sažetkom o religioznosti manje od 0,01. Razlika je mnogo veća nego kod Jaccardova koeficijenta. Zajedničke riječi dva sažetaka o snu, poput *sleep* i *marital*, rijetke su u ostalim sažecima i u oba se sažetka ponavljaju pa imaju velik tf-idf. Zajedničke riječi sažetka o snu i sažetka o religioznosti, *life* i *low*, česte su i u drugim sažecima pa imaju malen tf-idf i gotovo ne pridonose sličnosti. Dijagonala matrice uvijek je 1 jer je svaki sažetak potpuno sličan samome sebi.
+
+Isti se rezultat može dobiti funkcijom `textstat_simil()` iz paketa `quanteda.textstats`. Ona kao ulaz traži matricu dokumenata i pojmova iz paketa `quanteda` koju iz urednih podataka stvaramo funkcijom `cast_dfm()`.
+
+```{r}
+# Matrica dokumenata i pojmova u formatu paketa quanteda
+abstract_dfm <- abstract_tfidf |>
+  cast_dfm(doc, lemma, tf_idf)
+
+# Kosinusna sličnost triju sažetaka iz primjera
+textstat_simil(abstract_dfm[example_docs, ], method = "cosine")
+```
+
+### Euklidska udaljenost
+
+**Euklidska udaljenost** (engl. *Euclidean distance*) je obična udaljenost između vrhova dviju strelica, odnosno između dviju točaka u prostoru. Za razliku od mjera sličnosti, što je udaljenost veća, tekstovi su različitiji. Za tekst euklidska udaljenost obično nije dobra mjera jer ovisi o duljini teksta. To možemo pokazati na jednostavnom primjeru. Zamislimo da prvi sažetak napišemo dvaput, jedan za drugim. Takav tekst ima potpuno isti sadržaj kao izvorni, ali su sve vrijednosti broja pojavljivanja dvostruko veće.
+
+```{r}
+# Broj pojavljivanja lema u prvom sažetku i u istom sažetku napisanom dvaput
+counts <- abstract_words |>
+  filter(doc == "health_021") |>
+  count(lemma)
+
+original <- counts$n
+doubled <- counts$n * 2
+
+# Euklidska udaljenost
+sqrt(sum((original - doubled)^2))
+
+# Kosinusna sličnost
+sum(original * doubled) / (sqrt(sum(original^2)) * sqrt(sum(doubled^2)))
+```
+
+Euklidska udaljenost između izvornog sažetka i istog sažetka napisanog dvaput iznosi 14,6, iako je sadržaj potpuno isti, a kosinusna sličnost iznosi točno 1. Kad bismo tekstove uspoređivali euklidskom udaljenošću, dugi bi se tekstovi činili udaljenima od kratkih samo zato što su dulji. Zato se za usporedbu tekstova najčešće koristi kosinusna sličnost, a euklidska udaljenost samo na normaliziranim vektorima kao što ćemo vidjeti kod metode k-sredina.
+
+### Najsličniji sažeci
+
+Matrica kosinusne sličnosti omogućuje da za bilo koji sažetak pronađemo njemu najsličnije sažetke. Na isti način rade jednostavne tražilice i sustavi za preporuke. Kao primjer uzimamo sažetak iz časopisa *Sociology of Education* o djeci imigranata čiji su roditelji u zemlji podrijetla bili natprosječno obrazovani. Matricu sličnosti pretvaramo u uredan oblik i zadržavamo pet sažetaka s najvećom sličnošću.
+
+```{r}
+# Pet sažetaka najsličnijih zadanom sažetku
+tibble(doc = colnames(cosine_sim), similarity = cosine_sim["education_140", ]) |>
+  filter(doc != "education_140") |>
+  slice_max(similarity, n = 5) |>
+  left_join(abstracts |> select(doc, title), by = "doc")
+```
+
+Četiri od pet najsličnijih sažetaka također su iz časopisa *Sociology of Education*, a govore o obrazovnim težnjama, društvenom kapitalu i obrazovnoj pokretljivosti između generacija. Najsličniji je sažetak o tome kako se obrazovne težnje mladih pretvaraju u djelovanje (sličnost 0,28). Na drugom je mjestu sažetak iz časopisa *International Migration Review* o Norveškoj koji, kao i zadani sažetak, govori o djeci imigranata i njihovu položaju u društvu. Sličnosti su, međutim, niske, ni jedna nije veća od 0,3 jer kratki tekstovi rijetko imaju mnogo zajedničkih riječi.
+
+### Sličnost među područjima
+
+Kosinusna sličnost među sažecima općenito je niska. Prosječna sličnost dva sažetaka iznosi tek 0,028, a 5,8 % parova sažetaka nema nijednu zajedničku riječ. To je uobičajeno za kratke tekstove jer dva sažetka od dvjestotinjak riječi rijetko imaju mnogo zajedničkih riječi. Važnije je jesu li sažeci iz istog časopisa sličniji jedni drugima nego sažecima iz drugih časopisa. Zato računamo prosječnu sličnost svih parova sažetaka za svaki par časopisa. Matricu sličnosti najprije pretvaramo u uredan oblik s jednim parom sažetaka po retku, a zatim uklanjamo sličnost sažetka sa samim sobom.
+
+```{r}
+# Matrica sličnosti u urednom obliku
+cosine_pairs <- cosine_sim |>
+  as_tibble(rownames = "doc1") |>
+  pivot_longer(-doc1, names_to = "doc2", values_to = "similarity") |>
+  filter(doc1 != doc2) |>
+  mutate(field1 = str_remove(doc1, "_.*"), field2 = str_remove(doc2, "_.*"))
+
+# Prosječna sličnost po parovima časopisa
+field_similarity <- cosine_pairs |>
+  group_by(field1, field2) |>
+  summarise(similarity = mean(similarity), .groups = "drop")
+
+# Toplinska karta
+ggplot(field_similarity, aes(x = field1, y = field2, fill = similarity)) +
+  geom_tile() +
+  geom_text(aes(label = round(similarity, 3)), colour = "white") +
+  scale_fill_viridis_c() +
+  labs(x = NULL, y = NULL, fill = "Prosječna\nsličnost")
+```
+
+Na dijagonali toplinske karte nalazi se prosječna sličnost sažetaka iz istog časopisa, a izvan nje prosječna sličnost sažetaka iz dva različita časopisa. Sažeci iz istog časopisa u prosjeku su dva do tri puta sličniji nego sažeci iz različitih časopisa. Najsličniji su međusobno sažeci iz časopisa *Sociology of Education* (0,066) i *Journal for the Scientific Study of Religion* (0,061), a najmanje sažeci iz časopisa *Work and Occupations* (0,047). Izvan dijagonale ističe se par obitelji i zdravlja (0,032) jer mnogi članci iz sociologije zdravlja govore o obitelji, primjerice o roditeljskom stresu ili brizi za bolesnog supružnika i obrnuto. Najmanje su slični sažeci o religiji i o radu (0,016). To je dobar znak za grupiranje jer znači da sažeci iz istog područja doista imaju nešto zajedničko.
+
+## Hijerarhijsko grupiranje
+
+Sličnost među parovima tekstova možemo iskoristiti za grupiranje. Jedan od načina je **hijerarhijsko grupiranje** (engl. *hierarchical clustering*) koje smo upoznali u poglavlju o stilometriji. Algoritam na početku svaki tekst smatra zasebnom skupinom. Zatim spaja dvije najbliže skupine i ponavlja taj korak dok svi tekstovi ne budu u jednoj skupini. Rezultat je stablo, odnosno dendrogram, koje se može prerezati na željenom broju skupina.
+
+Funkcija `hclust()` traži udaljenosti, a ne sličnosti. Kosinusnu sličnost pretvaramo u **kosinusnu udaljenost** tako da je oduzmemo od 1, a funkcijom `as.dist()` matricu pretvaramo u objekt s udaljenostima koji funkcija `hclust()` prima.
+
+```{r}
+# Kosinusna udaljenost
+cosine_dist <- as.dist(1 - cosine_sim)
+```
+
+U stilometriji smo koristili samo jednu metodu spajanja skupina, Wardovu. Postoji, međutim, više metoda koje se razlikuju po tome kako računaju udaljenost između dviju skupina tekstova.
+
+- **Jednostruko povezivanje** (engl. *single linkage*) - udaljenost između skupina jednaka je udaljenosti dvaju najbližih tekstova iz tih skupina,
+
+- **Potpuno povezivanje** (engl. *complete linkage*) - udaljenost između skupina jednaka je udaljenosti dvaju najudaljenijih tekstova iz tih skupina,
+
+- **Prosječno povezivanje** (engl. *average linkage*) - udaljenost između skupina jednaka je prosječnoj udaljenosti svih parova tekstova iz tih skupina,
+
+- **Wardova metoda** - spaja one dvije skupine čijim se spajanjem najmanje povećava raspršenost unutar skupina.
+
+Ista matrica udaljenosti može, ovisno o metodi, dati vrlo različite skupine. Provodimo grupiranje svih četiri metoda, svako stablo funkcijom `cutree()` režemo na šest skupina, koliko ima časopisa, i brojimo koliko je sažetaka u svakoj skupini.
+
+```{r}
+# Hijerarhijsko grupiranje četirima metodama
+linkage_methods <- c("single", "complete", "average", "ward.D2")
+
+linkage_methods |>
+  set_names() |>
+  map(\(method) {
+    hclust(cosine_dist, method = method) |>
+      cutree(k = 6) |>
+      table() |>
+      sort(decreasing = TRUE)
+  })
+```
+
+Jednostruko povezivanje dalo je jednu skupinu s 1195 sažetaka i pet skupina s po jednim sažetkom. Takav se rezultat naziva **ulančavanje** (engl. *chaining*). Budući da se udaljenost između skupina računa prema dva najbliža teksta, skupine se preko nizova sličnih parova spajaju u jednu golemu skupinu, a odvojeni ostaju samo tekstovi koji ni s jednim drugim nisu slični. Potpuno povezivanje dalo je skupinu s 1105 sažetaka, a prosječno povezivanje skupinu s 579 sažetaka i dvije skupine s po desetak sažetaka. Jedino Wardova metoda dala je skupine približno jednake veličine, od 119 do 369 sažetaka. Kod kratkih tekstova, kod kojih su sve udaljenosti velike i slične, Wardova metoda zato obično daje najupotrebljivije skupine.
+
+```{r}
+# Hijerarhijsko grupiranje Wardovom metodom
+abstract_hclust <- hclust(cosine_dist, method = "ward.D2")
+
+# Dendrogram bez oznaka sažetaka
+plot(abstract_hclust, labels = FALSE, main = "", xlab = "", sub = "", ylab = "Visina")
+rect.hclust(abstract_hclust, k = 6, border = "#8B475D")
+```
+
+Funkcija `rect.hclust()` na dendrogramu označava šest skupina koje nastaju kad se stablo prereže. Koliko te skupine odgovaraju časopisima, provjeravamo **kontingencijskom tablicom** u kojoj su redci časopisi, a stupci skupine.
+
+```{r}
+# Usporedba skupina s časopisima
+table(
+  field = str_remove(abstract_hclust$labels, "_.*"),
+  cluster = cutree(abstract_hclust, k = 6)
+)
+```
+
+Skupine se samo djelomično poklapaju s časopisima. Skupina 4 sadrži uglavnom sažetke o migracijama, skupina 5 o radu, skupina 6 o religiji, a skupina 2 o obrazovanju. Skupina 1 okuplja sažetke o obitelji i zdravlju, a skupina 3, najveća, sažetke iz svih šest časopisa. U skupini koja najbolje odgovara svakom časopisu nalazi se tek oko 50 do 80 % njegovih sažetaka.
+
+## Metoda k-sredina
+
+Druga najčešća metoda grupiranja je **metoda k-sredina** (engl. *k-means*). Za razliku od hijerarhijskog grupiranja, broj skupina *k* zadajemo unaprijed. Algoritam ima četiri koraka:
+
+1. Nasumično odabire *k* tekstova kao početna središta skupina.
+
+2. Svaki tekst dodjeljuje skupini čije mu je središte najbliže.
+
+3. Za svaku skupinu računa novo središte (engl. *centroid*), koje je prosjek vektora svih tekstova u skupini.
+
+4. Ponavlja drugi i treći korak dok se dodjela tekstova skupinama više ne mijenja.
+
+Metoda k-sredina udaljenost mjeri euklidski. Zato je kao ulaz koristimo normaliziranu matricu `abstract_dtm_norm` čiji svi redci imaju duljinu 1. Za takve vektore euklidska udaljenost izravno ovisi o kosinusnoj sličnosti pa grupiranje ovisi samo o omjerima pojmova, a ne o duljini sažetka. Funkcija `kmeans()` traži običnu, a ne rijetku matricu pa je pretvaramo funkcijom `as.matrix()`.
+
+Rezultat metode ovisi o nasumično odabranim početnim središtima pa različita pokretanja mogu dati različite skupine. Zato se algoritam pokreće više puta, s različitim početnim središtima, i zadržava se rezultat u kojem su skupine najzbijenije. Broj pokretanja zadajemo argumentom `nstart`, a funkcijom `set.seed()` osiguravamo da rezultat bude ponovljiv.
+
+### Izbor broja skupina
+
+Ovdje znamo da je časopisa šest, ali u stvarnim istraživanjima broj skupina obično nije poznat. Dva su uobičajena načina za njegov izbor. Prvi je **metoda lakta** (engl. *elbow method*). Za svaki broj skupina računa se ukupna raspršenost unutar skupina, odnosno zbroj kvadrata udaljenosti tekstova od središta njihovih skupina. Što je skupina više, raspršenost je manja, ali od nekog broja skupina dodatna skupina više je ne smanjuje mnogo. Na grafu se to vidi kao „lakat”, odnosno pregib krivulje.
+
+Drugi je način **silueta** (engl. *silhouette*). Za svaki tekst uspoređuje se prosječna udaljenost od tekstova iz njegove skupine s prosječnom udaljenošću od tekstova iz najbliže druge skupine. Silueta se kreće od -1 do 1. Vrijednost blizu 1 znači da je tekst mnogo bliži svojoj skupini nego drugima, vrijednost blizu nule da je na granici dviju skupina, a negativna vrijednost da bi možda bolje pripadao drugoj skupini. Prosječna silueta svih tekstova pokazuje koliko su skupine dobro odvojene. Računamo je funkcijom `silhouette()` iz paketa `cluster` kojoj zadajemo pripadnost skupinama i matricu udaljenosti.
+
+Metodu k-sredina provodimo za dvije do dvanaest skupina i za svaki broj skupina spremamo ukupnu raspršenost i prosječnu siluetu. To potraje nekoliko minuta.
+
+```{r}
+# Normalizirana matrica kao obična matrica
+abstract_matrix <- as.matrix(abstract_dtm_norm)
+
+# Metoda k-sredina za dvije do dvanaest skupina
+set.seed(2025)
+k_values <- tibble(k = 2:12) |>
+  mutate(
+    model = map(k, \(k) kmeans(abstract_matrix, centers = k, nstart = 10)),
+    withinss = map_dbl(model, \(m) m$tot.withinss),
+    silhouette = map_dbl(model, \(m) mean(silhouette(m$cluster, cosine_dist)[, "sil_width"]))
+  )
+
+# Grafički prikaz raspršenosti i siluete
+k_values |>
+  select(k, withinss, silhouette) |>
+  pivot_longer(-k, names_to = "measure", values_to = "value") |>
+  mutate(measure = if_else(measure == "withinss", "Raspršenost unutar skupina", "Prosječna silueta")) |>
+  ggplot(aes(x = k, y = value)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~measure, scales = "free_y") +
+  scale_x_continuous(breaks = 2:12) +
+  labs(x = "Broj skupina", y = NULL)
+```
+
+Raspršenost unutar skupina s brojem skupina pada gotovo ravnomjerno pa lakat nije jasno vidljiv. To je kod tekstova čest slučaj jer se skupine tekstova preklapaju. Prosječna silueta brzo raste do pet ili šest skupina, a nakon toga se gotovo ne mijenja pa graf upućuje na pet do šest skupina što odgovara broju časopisa. Vrijednosti siluete, međutim, vrlo su niske, oko 0,03. Skupine tekstova, dakle, nisu jasno odvojene, nego se postupno pretapaju jedna u drugu. I to je kod kratkih tekstova očekivano jer su gotovo svi sažeci međusobno vrlo udaljeni.
+
+### Skupine sažetaka
+
+Metodu k-sredina provodimo sa šest skupina i s 25 pokretanja.
+
+```{r}
+# Metoda k-sredina sa šest skupina
+set.seed(2025)
+abstract_kmeans <- kmeans(abstract_matrix, centers = 6, nstart = 25)
+
+# Broj sažetaka u svakoj skupini
+table(abstract_kmeans$cluster)
+```
+
+Središte svake skupine je vektor s prosječnim tf-idf vrijednostima riječi u sažecima te skupine. Riječi s najvećim vrijednostima u središtu su riječi najkarakterističnije za skupinu pa nam pomažu protumačiti o čemu govore sažeci u njoj. Središta se nalaze u elementu `centers`, u matrici s jednim retkom za svaku skupinu i jednim stupcem za svaku riječ.
+
+```{r}
+#| fig-height: 7
+# Leme s najvećim vrijednostima u središtu svake skupine
+cluster_terms <- abstract_kmeans$centers |>
+  as_tibble(rownames = "cluster") |>
+  pivot_longer(-cluster, names_to = "lemma", values_to = "weight") |>
+  group_by(cluster) |>
+  slice_max(weight, n = 10, with_ties = FALSE) |>
+  ungroup()
+
+ggplot(cluster_terms, aes(x = weight, y = reorder_within(lemma, weight, cluster))) +
+  geom_col(fill = "#8B475D") +
+  facet_wrap(~cluster, scales = "free", labeller = label_both) +
+  scale_y_reordered() +
+  labs(x = "Prosječna normalizirana tf-idf vrijednost", y = NULL)
+```
+
+Najkarakterističnije riječi svake skupine jasno upućuju na sociološko područje. Skupina 1 okuplja sažetke o obitelji (*parent*, *child*, *family*, *mother*, *couple*), skupina 2 o migracijama (*migration*, *migrant*, *refugee*, *country*, *policy*), skupina 3 o radu (*worker*, *job*, *labor*, *wage*, *occupational*), skupina 4 o zdravlju (*health*, *mental*, *care*, *discrimination*), skupina 5 o religiji (*religious*, *religion*, *christian*, *religiosity*, *church*), a skupina 6 o obrazovanju (*school*, *student*, *college*, *educational*, *teacher*). Zanimljiva je riječ *author* u skupini o radu. Ona ne govori o temi, nego o stilu časopisa *Work and Occupations* u čijim sažecima autori često pišu o sebi u trećem licu (*the authors examine*). Grupiranje, dakle, ne hvata samo sadržaj, nego i navike pisanja pojedinih časopisa.
+
+Kao i kod hijerarhijskog grupiranja, skupine uspoređujemo s časopisima kontingencijskom tablicom.
+
+```{r}
+# Usporedba skupina s časopisima
+kmeans_table <- table(
+  field = str_remove(rownames(abstract_matrix), "_.*"),
+  cluster = abstract_kmeans$cluster
+)
+
+kmeans_table
+```
+
+Za razliku od hijerarhijskog grupiranja, skupine metode k-sredina dobro odgovaraju časopisima. Svaki je časopis većinom smješten u jednu skupinu, od 128 sažetaka iz časopisa *Journal of Health and Social Behavior* u skupini 4 do 187 sažetaka iz časopisa *Work and Occupations* u skupini 3. Skupina 3 je, međutim, najveća, s 326 sažetaka jer uz sažetke o radu okuplja i one koji se ne uklapaju dobro ni u jednu drugu skupinu. U njoj je 39 sažetaka iz sociologije zdravlja, 35 o migracijama i po 27 o obrazovanju i religiji. To je zapravo skupina za „ostalo" u kojoj su sažeci samo malo bliži jedni drugima nego sažecima iz drugih skupina. Od sažetaka iz sociologije zdravlja njih 27 smješteno je u skupinu o obitelji, a što odgovara velikoj sličnosti tih dvaju područja koju smo vidjeli na toplinskoj karti. Sažeci o zdravlju imigranata kojih u časopisu *Journal of Health and Social Behavior* ima mnogo, uglavnom su ostali u skupini o zdravlju, a riječ *immigrant* čak je među karakterističnim riječima te skupine.
+
+Jednostavna mjera slaganja skupina s poznatim kategorijama je **čistoća** (engl. *purity*). Za svaku skupinu uzimamo broj sažetaka iz časopisa koji je u njoj najzastupljeniji, zbrajamo te brojeve i dijelimo ih s ukupnim brojem sažetaka. Čistoća 1 znači da svaka skupina sadrži sažetke samo iz jednog časopisa.
+
+```{r}
+# Čistoća
+sum(apply(kmeans_table, 2, max)) / sum(kmeans_table)
+```
+
+Čistoća iznosi 0,80. Bez ikakve informacije o časopisu, metoda k-sredina ispravno je smjestila četiri od pet sažetaka u skupinu u kojoj prevladavaju sažeci iz njihova časopisa. Za usporedbu, čistoća skupina dobivenih Wardovom metodom iznosi samo 0,58. Pritom treba imati na umu da časopis nije savršen „točan odgovor”. Članak o snu i bračnim sukobima objavljen je u časopisu o zdravlju, ali ga je metoda k-sredina smjestila u skupinu o obitelji, i teško je reći da je to pogrešno.
+
+## Prikaz u dvije dimenzije
+
+Sažetke je teško prikazati na grafu jer je svaki opisan s 2440 brojeva. Zato se dimenzije smanjuju, tako da se svaki tekst prikaže s dva broja, a udaljenosti među tekstovima pritom što manje izobliče. Jedan je od takvih postupaka **višedimenzionalno skaliranje** (engl. *multidimensional scaling*, MDS) koje iz matrice udaljenosti traži položaje točaka u ravnini čije su međusobne udaljenosti što sličnije izvornima. Klasično višedimenzionalno skaliranje provodimo funkcijom `cmdscale()` kojoj zadajemo matricu udaljenosti i broj dimenzija.
+
+```{r}
+#| fig-height: 6
+# Višedimenzionalno skaliranje na dvije dimenzije
+abstract_mds <- cmdscale(cosine_dist, k = 2)
+
+# Grafički prikaz s bojom prema časopisu
+abstract_mds |>
+  as_tibble(rownames = "doc", .name_repair = ~ c("dim1", "dim2")) |>
+  mutate(field = str_remove(doc, "_.*")) |>
+  ggplot(aes(x = dim1, y = dim2, colour = field)) +
+  geom_point(alpha = 0.6) +
+  labs(x = "Prva dimenzija", y = "Druga dimenzija", colour = "Časopis")
+```
+
+Na grafu se vidi da su sažeci iz časopisa *Sociology of Education* i *Journal for the Scientific Study of Religion* najjasnije odvojeni od ostalih, prvi dolje lijevo, a drugi desno. Sažeci o obitelji i zdravlju nalaze se gore i velikim se dijelom preklapaju, a sažeci o migracijama i radu u sredini grafa, između ostalih skupina. To odgovara i toplinskoj karti sličnosti i rezultatima grupiranja. Prikaz u dvije dimenzije, međutim, uvijek izobličuje udaljenosti jer se razlike iz 2440 dimenzija ne mogu u potpunosti prikazati u dvije. Zato takav graf služi za dojam o strukturi podataka, a ne za zaključke o pojedinim tekstovima.
+
+## Ograničenja grupiranja
+
+Grupiranje uvijek daje neki rezultat, čak i kad u podacima nema jasnih skupina. Algoritam će tekstove podijeliti na onoliko skupina koliko zadamo pa je na istraživaču da provjeri jesu li skupine smislene. Rezultat ovisi o mnogim odlukama koje se donose prije grupiranja, od izbora zaustavnih riječi, lematizacije i najmanjeg broja pojavljivanja riječi do težina u matrici, mjere udaljenosti, metode grupiranja i broja skupina. Primjer s akademskim zaustavnim riječima pokazao je koliko i naizgled sitna odluka može utjecati na rezultat. Zato je dobra praksa provjeriti mijenjaju li se skupine bitno kad se neka od tih odluka promijeni.
+
+Metode koje smo prikazali svaki tekst smještaju u točno jednu skupinu. Mnogi tekstovi, međutim, govore o više tema odjednom. Sažetak o zdravlju imigranata pripada i sociologiji zdravlja i istraživanju migracija pa ga je nemoguće ispravno smjestiti u samo jednu skupinu. Tome su prilagođeni tematski modeli kojima se bavimo kasnije. U njima svaki tekst može biti mješavina više tema.

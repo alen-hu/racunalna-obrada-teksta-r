@@ -1,0 +1,750 @@
+---
+title: "Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)"
+description: "Veliki jezični modeli odgovaraju uvjerljivo, ali ne uvijek točno. Generiranje potpomognuto pretraživanjem modelu uz pitanje daje i odlomke iz zbirke tekstova, pa odgovor može temeljiti na njima i navesti izvor. U ovom poglavlju gradimo takav sustav za Tocquevilleovu Demokraciju u Americi, uspoređujemo leksičko i semantičko pretraživanje i provjeravamo kada model izmišlja odgovore."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| output: false
+library(tidyverse)
+library(tidytext)
+```
+
+U prethodnom poglavlju vidjeli smo da veliki jezični modeli mogu kodirati tekstove gotovo jednako dobro kao ljudi. Druga česta primjena tih modela je odgovaranje na pitanja. Model je tijekom učenja vidio golemu količinu teksta i dio onoga što je pročitao zapamtio je u svojim parametrima. Zato na mnoga pitanja može odgovoriti bez ikakvih dodatnih izvora.
+
+Jurafsky i Martin navode tri problema takvog pristupa:
+
+1. Prvi je da modeli izmišljaju (engl. *hallucinate*), odnosno daju odgovore koji zvuče uvjerljivo, ali nisu točni. Budući da nisu dobro kalibrirani, i netočne odgovore često daju s potpunom sigurnošću.
+
+2. Drugi je da model ne zna ništa o tekstovima koje nije vidio tijekom učenja, primjerice o internim dokumentima neke organizacije ili o intervjuima iz našeg istraživanja.
+
+3. Treći je da je znanje modela zamrznuto u trenutku učenja pa ne zna ništa o kasnijim događajima.
+
+Rješenje koje se danas najčešće koristi zove se **generiranje potpomognuto pretraživanjem** (engl. *retrieval-augmented generation*, RAG). Sustav najprije u zbirci tekstova pronalazi odlomke koji bi mogli sadržavati odgovor, a zatim ih zajedno s pitanjem daje jezičnom modelu koji na temelju njih sastavlja odgovor. Takav je sustav kao spoj dvije vrste memorija. Parametarska memorija je znanje zapisano u parametrima modela, a neparametarska memorija je zbirka tekstova u kojoj model traži. Prednost neparametarske memorije je u tome što je možemo provjeriti, zamijeniti i dopuniti bez ponovnog učenja modela.
+
+RAG ima dva dijela, pretraživanje i generiranje. U ovom poglavlju oba dijela gradimo ručno kako bi se vidio svaki korak. Najprije uspoređujemo dva načina pretraživanja. Leksičko pretraživanje traži tekstove koji sadrže iste riječi kao pitanje, a semantičko traži tekstove sličnog značenja uz pomoć vektorskih reprezentacija iz prethodnih poglavlja. Zatim mjerimo koliko je pretraživanje uspješno. Na kraju lokalni jezični model odgovara na pitanja sa pronađenim odlomcima i bez njih, a mi provjeravamo kada izmišlja.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: Demokracija u Americi"}
+Alexis de Tocqueville putovao je SAD-om 1831. i 1832. godine, a svoja zapažanja objavio je u dva sveska djela *Demokracija u Americi*, 1835. i 1840. godine. Knjiga je jedan od klasika političke teorije. Tocqueville u njoj piše o jednakosti uvjeta, tiraniji većine, udruživanju građana, individualizmu, religiji, porotama i mnogim drugim temama koje i danas zanimaju društvene znanstvenike.
+
+Za naš primjer knjiga je prikladna iz tri razloga. Dovoljno je velika da pretraživanje bude stvaran izazov jer dva sveska zajedno imaju oko 280 tisuća riječi. Naslovi poglavlja opisuju njihov sadržaj pa lako možemo sastaviti pitanja za koja znamo u kojem je poglavlju odgovor. Osim toga jezični model o Tocquevilleu zna dovoljno da bez pretraživanja odgovara uvjerljivo pa možemo provjeriti koliko su ti odgovori točni.
+
+Koristimo engleski prijevod Henryja Reevea koji je u javnoj domeni i dostupan na Projektu Gutenberg. Kao u ranijim poglavljima, preuzimamo ga s GITenberga koji tekstove Projekta Gutenberg čuva na GitHubu.
+
+```{r}
+#| eval: false
+dir.create("data/tocqueville", recursive = TRUE, showWarnings = FALSE)
+
+urls <- c(
+  "https://raw.githubusercontent.com/GITenberg/Democracy-in-America---Volume-1_815/master/815.txt",
+  "https://raw.githubusercontent.com/GITenberg/Democracy-in-America---Volume-2_816/master/816.txt"
+)
+files <- c("data/tocqueville/democracy_v1.txt", "data/tocqueville/democracy_v2.txt")
+
+walk2(urls, files, \(u, f) if (!file.exists(f)) download.file(u, f))
+```
+
+Uz poznate pakete, za vektore i jezični model koristimo paket `ollamar`. Njegove funkcije pozivamo s imenom paketa, kao `ollamar::embed()` i `ollamar::chat()` jer paket inače prekriva funkciju `pull()` iz paketa `dplyr`. Rezultate obje funkcije spremili smo, pa se pri renderiranju ne pokreću.
+
+Datoteke s Projekta Gutenberg na početku i na kraju imaju zaglavlje i podnožje s podacima o projektu. Prvi svezak počinje uvodom Johna T. Morgana koji nije Tocquevilleov tekst, a drugi svezak završava dodacima. Zato iz svakog sveska zadržavamo samo tekst između Tocquevilleova uvoda, odnosno prvog poglavlja drugog sveska, i kraja knjige.
+
+U tekstu su i bilješke koje počinju s `[Footnote` i završavaju uglatom zagradom. Neke se protežu kroz više odlomaka, a neke sadrže prevoditeljeve napomene u vlastitim uglatim zagradama, primjerice `[Footnote d: ... [The impeachment ...]]`. Regularni izraz koji traži prvu zatvorenu zagradu tu bi pogriješio. Zato pišemo funkciju koja za svaku bilješku broji otvorene i zatvorene zagrade sve dok ne dođe do zagrade koja zatvara bilješku. Bilješke uklanjamo jer prekidaju tekst, a često govore o nečemu drugom.
+
+```{r}
+#| cache: true
+# Tekst sveska između zadanih redaka
+read_volume <- function(file, volume, from, to) {
+  lines <- read_lines(file)
+  start <- str_which(lines, from)[1]
+  end <- str_which(lines, to)[1] - 1
+  tibble(volume = volume, text = str_c(lines[start:end], collapse = "\n"))
+}
+
+# Uklanjanje bilježaka, uključujući one s uglatim zagradama unutar sebe
+remove_footnotes <- function(text) {
+  brackets <- str_locate_all(text, "[\\[\\]]")[[1]][, 1]
+  chars <- str_sub(text, brackets, brackets)
+  starts <- str_locate_all(text, fixed("[Footnote"))[[1]][, 1]
+  ends <- map_int(starts, \(s) {
+    i <- which(brackets == s)
+    depth <- cumsum(if_else(chars[i:length(chars)] == "[", 1, -1))
+    brackets[i - 1 + which(depth == 0)[1]]
+  })
+  # Brišemo od kraja prema početku, preskačući bilješke unutar bilježaka
+  keep <- !map_lgl(seq_along(starts), \(k) any(starts < starts[k] & ends > ends[k]))
+  for (k in rev(which(keep))) str_sub(text, starts[k], ends[k]) <- ""
+  text
+}
+
+raw <- bind_rows(
+  read_volume("data/tocqueville/democracy_v1.txt", 1, "^Introductory Chapter$", "^End of the Project Gutenberg"),
+  read_volume("data/tocqueville/democracy_v2.txt", 2, "^Section I: Influence of Democracy", "^Appendix A$")
+) |>
+  mutate(text = map_chr(text, remove_footnotes))
+
+# Preostale bilješke
+sum(str_count(raw$text, fixed("[Footnote")))
+```
+
+Zatim tekst dijelimo na odlomke koji su u datoteci odvojeni praznim retkom. Iz odlomaka uklanjamo oznake bilježaka u tekstu, poput `*a`, i određujemo kojem poglavlju pripadaju. Naslovi poglavlja počinju s `Chapter` i rimskim brojem, a uz njih postoje i Tocquevilleov uvod i zaključak prvog sveska. Prvi svezak je u ovom izdanju knjiga prva, a drugi svezak podijeljen je na knjige drugu, treću i četvrtu, s vlastitim brojenjem poglavlja. Neka su poglavlja podijeljena na dijelove (`--Part I`, `--Part II`) koje spajamo u jedno poglavlje. Na kraju uklanjamo naslove i redne brojeve, jer nisu dio teksta.
+
+```{r}
+#| cache: true
+chapter_pattern <- "^(Chapter [IVXL]+: |Introductory Chapter$|Conclusion$)"
+
+paras <- raw |>
+  mutate(text = str_split(text, "\n\\s*\n")) |>
+  unnest(text) |>
+  mutate(text = text |> str_remove_all("\\s?\\*[a-z0-9]{1,2}\\b") |> str_squish()) |>
+  filter(text != "", !str_detect(text, "^Part [IVX]+\\.?$")) |>
+  mutate(
+    heading = str_detect(text, chapter_pattern),
+    book = case_when(
+      volume == 1 ~ "One",
+      str_detect(text, "^Book (Two|Three|Four)") ~ str_extract(text, "(?<=^Book )\\w+")
+    ),
+    chapter_title = if_else(heading, str_remove(text, "--Part [IVX]+$"), NA),
+    chapter_key = if_else(heading, str_extract(text, "^(Chapter [IVXL]+|Introductory Chapter|Conclusion)"), NA)
+  ) |>
+  mutate(book = if_else(volume == 2 & is.na(book) & cumsum(volume == 2) == 1, "Two", book)) |>
+  fill(book, chapter_title, chapter_key) |>
+  mutate(chapter = consecutive_id(volume, book, chapter_key)) |>
+  filter(!heading, !str_detect(text, "^(Book (Two|Three|Four)|Section (I|2): |Chapter Summary$)")) |>
+  mutate(chapter = consecutive_id(chapter)) |>
+  mutate(chapter_title = first(chapter_title), .by = chapter) |>
+  select(volume, book, chapter, chapter_title, text)
+
+nrow(paras)
+n_distinct(paras$chapter)
+sum(str_count(paras$text, "\\S+"))
+```
+
+Knjiga sada ima 95 poglavlja i oko 280 tisuća riječi.
+
+Pretražujemo kraće dijelove teksta, a ne cijela poglavlja. Poglavlje može imati i deset tisuća riječi o nekoliko različitih tema pa bi jedan vektor za cijelo poglavlje bio previše općenit, a modelu bismo morali dati previše teksta. Dokumenti se obično dijele na dijelove od stotinjak tokena koji se zatim pretražuju umjesto cijelih dokumenata. Mi dijelove sastavljamo od cijelih odlomaka kako ne bismo prekidali rečenice i misli. Odlomke istog poglavlja spajamo dok dio ne dosegne barem 100 riječi i dok sljedeći odlomak ne bi prešao 250 riječi. Odlomci dulji od 250 riječi ostaju cijeli. Veličina dijela je kompromis. Kraći dijelovi su precizniji, ali mogu izgubiti kontekst, a dulji čuvaju kontekst, ali miješaju više tema.
+
+```{r}
+#| cache: true
+# Redni broj dijela za svaki odlomak, unutar jednog poglavlja
+chunk_ids <- function(words, min_words = 100, max_words = 250) {
+  id <- integer(length(words))
+  current <- 0
+  n <- 0
+  for (i in seq_along(words)) {
+    if (i > 1 && n >= min_words && n + words[i] > max_words) {
+      current <- current + 1
+      n <- 0
+    }
+    id[i] <- current
+    n <- n + words[i]
+  }
+  id
+}
+
+chunks <- paras |>
+  mutate(words = str_count(text, "\\S+")) |>
+  mutate(part = chunk_ids(words), .by = chapter) |>
+  summarise(
+    text = str_c(text, collapse = "\n\n"),
+    words = sum(words),
+    .by = c(volume, book, chapter, chapter_title, part)
+  ) |>
+  mutate(chunk_id = row_number()) |>
+  select(chunk_id, volume, book, chapter, chapter_title, text, words)
+
+nrow(chunks)
+summary(chunks$words)
+```
+
+Dobili smo 1276 dijelova, s medijanom od 211 riječi.
+:::
+
+## Leksičko pretraživanje
+
+Klasično pretraživanje informacija dokumente i upit prikazuje kao vektore riječi, ponderirane tf-idf-om ili inačicom tf-idf-a koja se zove **BM25**. Tf-idf smo upoznali u poglavlju o brojanju riječi. Riječ dobiva veliku težinu kad je česta u dokumentu, a rijetka u zbirci. BM25 tome dodaje dvije ideje:
+
+1. Prva je zasićenje (engl. *saturation*). Kod tf-idf-a težina riječi raste sa svakim njezinim pojavljivanjem u dokumentu. Dakle, riječ koja se u dokumentu pojavljuje mnogo puta govori uglavnom to da je dokument o toj temi, a to se zna već nakon nekoliko pojavljivanja. Zato doprinos riječi kod BM25 raste sve sporije i nikad ne prelazi gornju granicu.
+
+2. Druga je ideja prilagodba duljini dokumenta. Dulji dokument prirodno sadrži više pojavljivanja svake riječi. Pritom se mogu razlikovati dva razloga zbog kojih je dokument dulji. Autor može biti opširniji pa istu stvar govori s više riječi, a tada učestalost treba podijeliti s duljinom. Autor može i pisati o više stvari, a tada dulji dokument zaista sadrži više informacija. Stvarni dokumenti negdje su između pa BM25 učestalost samo djelomično prilagođava duljini.
+
+BM25 se zapisuje ovako:
+
+$$\text{BM25}(q, d) = \sum_{t \in q} \log\left(\frac{N}{df_t}\right) \frac{tf_{t,d}}{k\left(1 - b + b\frac{|d|}{|d_{avg}|}\right) + tf_{t,d}},$$
+
+Znak $N$ označava broj dokumenata, $df_t$ broj dokumenata u kojima se pojavljuje riječ $t$, $tf_{t,d}$ broj njezinih pojavljivanja u dokumentu $d$, $|d|$ duljinu dokumenta, a $|d_{avg}|$ prosječnu duljina dokumenta. Parametar $k$ određuje koliko brzo nastupa zasićenje. Kad je $k = 0$, važno je samo pojavljuje li se riječ, a što je $k$ veći, učestalost je važnija. Parametar $b$ određuje prilagodbu duljini, od 0, bez prilagodbe, do 1, za punu prilagodbu. Obično se koriste vrijednosti $k$ između 1,2 i 2 te $b = 0{,}75$.
+
+Zaustavne riječi ne uklanjamo što se uobičajeno rijetko provodi jer idf čestim riječima i tako daje malu težinu. Ne svodimo ni riječi na osnovni oblik. Za BM25 trebamo broj pojavljivanja svake riječi u svakom dijelu, duljine dijelova i idf svake riječi.
+
+```{r}
+#| cache: true
+# Riječi u dijelovima
+tokens <- chunks |>
+  select(chunk_id, text) |>
+  unnest_tokens(word, text)
+
+# Duljina dijelova, učestalost riječi i idf
+doc_len <- count(tokens, chunk_id, name = "len")
+avg_len <- mean(doc_len$len)
+n_docs <- nrow(chunks)
+
+term_freq <- count(tokens, chunk_id, word, name = "tf")
+
+idf <- term_freq |>
+  count(word, name = "df") |>
+  mutate(idf = log(n_docs / df))
+```
+
+Funkcija `bm25()` prima podatkovni okvir s pitanjima i za svako pitanje i svaki dio računa vrijednost BM25. Riječi koje se u pitanju ponavljaju brojimo jednom. Dijelovi bez ijedne riječi iz pitanja dobivaju vrijednost 0. Na kraju dijelove za svako pitanje rangiramo od najveće do najmanje vrijednosti.
+
+```{r}
+bm25 <- function(queries, k = 1.2, b = 0.75) {
+  queries |>
+    unnest_tokens(word, question) |>
+    distinct(question_id, word) |>
+    inner_join(term_freq, by = "word", relationship = "many-to-many") |>
+    inner_join(idf, by = "word") |>
+    inner_join(doc_len, by = "chunk_id") |>
+    mutate(w = idf * tf / (k * (1 - b + b * len / avg_len) + tf)) |>
+    summarise(score = sum(w), .by = c(question_id, chunk_id)) |>
+    complete(question_id, chunk_id = chunks$chunk_id, fill = list(score = 0)) |>
+    mutate(rank = rank(-score, ties.method = "first"), .by = question_id)
+}
+```
+
+Isprobajmo je na jednom pitanju. Funkcija `show_results()` prikazuje poglavlje i početak tri najbolje rangiranih dijelova.
+
+```{r}
+show_results <- function(ranking, n = 3) {
+  ranking |>
+    filter(rank <= n) |>
+    arrange(question_id, rank) |>
+    left_join(chunks, by = "chunk_id") |>
+    transmute(question_id, rank, chapter_title, start = str_trunc(text, 120))
+}
+
+tibble(question_id = "primjer", question = "What role do juries play in a democracy?") |>
+  bm25() |>
+  show_results()
+```
+
+Prvi dio je iz poglavlja o uzrocima koji ublažavaju tiraniju većine u kojem Tocqueville piše o poroti pa je odgovor pronađen. Druga dva dijela, iz poglavlja o kazalištu i o društvenim prilikama Angloamerikanaca, nemaju veze s porotom. Visoko su rangirana jer sadrže riječ *play* koja u pitanju znači imati ulogu, a u poglavlju o kazalištu kazališni komad. Osim toga, Tocqueville uglavnom piše *jury*, a mi pitamo o *juries*. BM25 riječi ne svodi na osnovni oblik pa ta dva oblika smatra različitim riječima. Leksičko pretraživanje dakle ne razlikuje značenja iste riječi i ne prepoznaje različite oblike iste riječi, osim ako ih prethodno ne svedemo na osnovni oblik.
+
+## Semantičko pretraživanje
+
+Leksičko pretraživanje ima temeljni nedostatak. Radi samo kad pitanje i dokument sadrže iste riječi pa korisnik mora pogoditi riječi kojima je autor odgovora pisao. Karpukhin i sur. to pokazuju primjerom pitanja o tome tko je negativac u *Gospodaru prstenova*. Odgovor je u rečenici koja umjesto riječi *bad guy* koristi riječ *villain* pa ga leksičko pretraživanje teško pronalazi.
+
+Semantičko pretraživanje (engl. *dense retrieval*) zato i pitanja i dokumente prikazuje vektorima iz jezičnog modela. Najjednostavniji i najčešći pristup je dvostruki koder (engl. *bi-encoder*). Svaki dokument pretvara se u vektor jednom, unaprijed, a za svako novo pitanje računa se samo njegov vektor i uspoređuje sa spremljenim vektorima dokumenata. Karpukhin i sur. pokazali su da takvo pretraživanje, kad je model dobro naučen, nadmašuje BM25 za 9 do 19 postotnih bodova u udjelu pitanja na koja je odgovor među prvih 20 dijelova. Precizniji modeli čitaju pitanje i dokument zajedno, ali su za velike zbirke prespori pa se koriste samo za ponovno rangiranje nekoliko najboljih dokumenata.
+
+Koristimo model `nomic-embed-text` iz prethodnih poglavlja. Taj model razlikuje upite i dokumente. Dokumentima dodajemo prefiks `search_document: `, a pitanjima `search_query: `. Pitanja su kratka, a dokumenti dulji i drukčije pisani pa model uz prefiks može naučiti da pitanje i odgovor povezuje čak i kad nisu slični po obliku.
+
+### Pitanja za vrednovanje
+
+Prije pretraživanja sastavljamo pitanja na kojima ćemo mjeriti uspješnost oba pristupa. Sastavili smo 36 pitanja o različitim dijelovima knjige i za svako zabilježili poglavlje ili poglavlja u kojima je odgovor. Neka pitanja namjerno koriste drukčije riječi od Tocquevilleovih. Pitanje 8 govori o izolaciji pojedinaca, a Tocqueville o individualizmu. Pitanje 9 govori o prosvijećenom vlastitom interesu, a Reeveov prijevod o *interest rightly understood*. Svako pitanje napisali smo i na hrvatskom, kako bismo vidjeli radi li pretraživanje i kad je pitanje postavljeno na drugom jeziku.
+
+```{r}
+# Pitanja za vrednovanje, s poglavljima u kojima je odgovor
+questions <- tribble(
+  ~question_id, ~relevant, ~question_en, ~question_hr,
+  "q01", c(45, 46, 48), "Why do Americans form so many voluntary organizations in everyday life?", "Zašto Amerikanci u svakodnevnom životu osnivaju toliko dobrovoljnih udruga?",
+  "q02", c(16), "How can the majority in a democracy suppress opinions that differ from its own?", "Kako većina u demokraciji može ugušiti mišljenja koja se razlikuju od njezina?",
+  "q03", c(17), "How does serving on a jury educate ordinary citizens?", "Kako sudjelovanje u poroti obrazuje obične građane?",
+  "q04", c(17), "Why do lawyers act as a counterweight to democracy?", "Zašto pravnici djeluju kao protuteža demokraciji?",
+  "q05", c(12), "Why is freedom of the press necessary even though it causes harm?", "Zašto je sloboda tiska nužna iako nanosi štetu?",
+  "q06", c(93, 94), "What new kind of oppression could threaten democratic nations, in which an immense protective power takes care of all citizens?", "Kakva bi nova vrsta tlačenja mogla prijetiti demokratskim narodima, u kojoj se golema zaštitnička vlast brine o svim građanima?",
+  "q07", c(43, 44), "What is individualism and how does it differ from selfishness?", "Što je individualizam i po čemu se razlikuje od sebičnosti?",
+  "q08", c(45, 49), "How do Americans overcome the isolation of individuals from one another?", "Kako Amerikanci svladavaju izoliranost pojedinaca jednih od drugih?",
+  "q09", c(49, 50), "How can enlightened self-interest lead people to serve the common good?", "Kako prosvijećeni vlastiti interes može ljude navesti da služe općem dobru?",
+  "q10", c(18, 25), "What role does religion play in maintaining the American republic?", "Kakvu ulogu ima religija u održavanju američke republike?",
+  "q11", c(54), "Why are Americans anxious and restless even when they are prosperous?", "Zašto su Amerikanci tjeskobni i nemirni čak i kad su imućni?",
+  "q12", c(70, 71), "How are girls brought up and educated in America?", "Kako se u Americi odgajaju i obrazuju djevojke?",
+  "q13", c(73), "How do Americans understand equality between men and women?", "Kako Amerikanci shvaćaju jednakost muškaraca i žena?",
+  "q14", c(66), "How does democracy change the relationship between masters and domestic servants?", "Kako demokracija mijenja odnos između gospodara i kućnih slugu?",
+  "q15", c(82), "Why will great revolutions become rarer in societies with equal conditions?", "Zašto će velike revolucije biti sve rjeđe u društvima jednakih uvjeta?",
+  "q16", c(83, 84), "Why do democratic armies desire war while democratic peoples desire peace?", "Zašto demokratske vojske žele rat, a demokratski narodi mir?",
+  "q17", c(6), "How does local self-government work in the towns of New England?", "Kako funkcionira lokalna samouprava u gradovima Nove Engleske?",
+  "q18", c(19), "What is the fate of the Native American tribes?", "Kakva je sudbina indijanskih plemena?",
+  "q19", c(19), "What does Tocqueville predict about slavery in the southern states?", "Što Tocqueville predviđa o ropstvu u južnim državama?",
+  "q20", c(30), "Why do Americans prefer applied science to pure theory?", "Zašto Amerikanci više vole primijenjenu znanost nego čistu teoriju?",
+  "q21", c(36), "How does democracy change the English language spoken in America?", "Kako demokracija mijenja engleski jezik kojim se govori u Americi?",
+  "q22", c(61), "How could factory owners become a new aristocracy?", "Kako bi vlasnici tvornica mogli postati nova aristokracija?",
+  "q23", c(21), "What philosophical method do Americans follow without ever having read philosophy?", "Koju filozofsku metodu Amerikanci slijede iako nikad nisu čitali filozofiju?",
+  "q24", c(9), "How is the President of the United States elected and what powers does he have?", "Kako se bira predsjednik Sjedinjenih Država i kakve ovlasti ima?",
+  "q25", c(15), "What real advantages does democratic government bring to society?", "Koje stvarne prednosti demokratska vlast donosi društvu?",
+  "q26", c(1, 4), "What fundamental fact about American society struck Tocqueville most?", "Koja je temeljna činjenica o američkom društvu najviše iznenadila Tocquevillea?",
+  "q27", c(13), "What dangers do political associations pose to the state?", "Kakve opasnosti političke udruge predstavljaju za državu?",
+  "q28", c(14), "Do democracies spend public money wisely and how much do they pay their officials?", "Troše li demokracije javni novac razumno i koliko plaćaju svoje službenike?",
+  "q29", c(47), "Why are newspapers essential for associations?", "Zašto su novine nužne za udruge?",
+  "q30", c(59), "Why do Americans consider every kind of honest work honourable?", "Zašto Amerikanci svaki pošten rad smatraju časnim?",
+  "q31", c(69), "How does democracy change the relationship between fathers and sons?", "Kako demokracija mijenja odnos između očeva i sinova?",
+  "q32", c(11), "What is the difference between great parties and small parties?", "Po čemu se velike stranke razlikuju od malih stranaka?",
+  "q33", c(7), "How can American judges refuse to apply laws that violate the constitution?", "Kako američki suci mogu odbiti primijeniti zakone koji krše ustav?",
+  "q34", c(8), "How can public officials be removed from office through impeachment?", "Kako se javni službenici mogu ukloniti s dužnosti opozivom?",
+  "q35", c(33, 34), "What is literature like in democratic times and how do authors earn a living?", "Kakva je književnost u demokratskim vremenima i kako pisci zarađuju za život?",
+  "q36", c(51, 52, 55), "Why are Americans so devoted to material comfort?", "Zašto su Amerikanci toliko odani materijalnoj udobnosti?"
+)
+
+nrow(questions)
+```
+
+Vektore dijelova i pitanja računamo jednom i spremamo jer na računalu bez grafičke kartice ugrađivanje 1276 dijelova traje oko sedam minuta. Funkcija `embed_texts()` tekstove šalje u serijama od 32 s odgovarajućim prefiksom.
+
+```{r}
+#| eval: false
+embed_texts <- function(texts, prefix) {
+  batches <- split(seq_along(texts), ceiling(seq_along(texts) / 32))
+  map(batches, \(rows) {
+    e <- ollamar::embed("nomic-embed-text", str_c(prefix, texts[rows]))
+    t(e)
+  }) |>
+    reduce(rbind)
+}
+
+chunk_vectors <- embed_texts(chunks$text, "search_document: ")
+rownames(chunk_vectors) <- chunks$chunk_id
+
+question_vectors <- list(
+  en = embed_texts(questions$question_en, "search_query: "),
+  hr = embed_texts(questions$question_hr, "search_query: ")
+)
+question_vectors <- map(question_vectors, \(m) {
+  rownames(m) <- questions$question_id
+  m
+})
+
+saveRDS(chunk_vectors, "data/tocqueville/chunk_vectors.rds")
+saveRDS(question_vectors, "data/tocqueville/question_vectors.rds")
+```
+
+```{r}
+chunk_vectors <- readRDS("data/tocqueville/chunk_vectors.rds")
+question_vectors <- readRDS("data/tocqueville/question_vectors.rds")
+
+dim(chunk_vectors)
+all(rownames(chunk_vectors) == chunks$chunk_id)
+```
+
+Vektori su normalizirani pa je kosinusna sličnost pitanja i dijela jednaka njihovu skalarnom umnošku. Za sva pitanja odjednom računamo je umnoškom matrice pitanja i transponirane matrice dijelova. Rezultat je matrica sa 36 redaka i 1276 stupaca koju pretvaramo u isti oblik kao rezultat funkcije `bm25()`.
+
+```{r}
+semantic_search <- function(q_vectors) {
+  sim <- q_vectors %*% t(chunk_vectors)
+  as_tibble(sim, rownames = "question_id") |>
+    pivot_longer(-question_id, names_to = "chunk_id", values_to = "score") |>
+    mutate(chunk_id = as.integer(chunk_id)) |>
+    mutate(rank = rank(-score, ties.method = "first"), .by = question_id)
+}
+
+sem_en <- semantic_search(question_vectors$en)
+
+sem_en |>
+  filter(question_id == "q11") |>
+  show_results()
+```
+
+Pitanje 11 glasi *Why are Americans anxious and restless even when they are prosperous?* Semantičko pretraživanje na drugo mjesto stavlja dio iz poglavlja o nemiru Amerikanaca usred blagostanja (*Causes Of The Restless Spirit Of Americans In The Midst Of Their Prosperity*), a na prvo i treće dijelove iz poglavlja o tome da se gotovo svi Amerikanci bave unosnim zanimanjima i o društvu koje je istodobno uzbuđeno i jednolično koja o toj temi također govore. Pogledajmo isto pitanje s BM25.
+
+```{r}
+bm25_en <- bm25(select(questions, question_id, question = question_en))
+
+bm25_en |>
+  filter(question_id == "q11") |>
+  show_results()
+```
+
+BM25 na prva mjesta stavlja dijelove iz poglavlja o saveznom ustavu, o prednostima demokracije i o individualizmu u kojima se pojavljuju neke riječi iz pitanja, ali koji ne govore o nemiru usred blagostanja. Tocqueville taj nemir opisuje riječima poput *restless* i *feverish ardor* pa je prvi dio iz pravog poglavlja kod BM25 tek na 52. mjestu.
+
+## Vrednovanje pretraživanja
+
+Na jednom pitanju vidimo razliku, ali da bismo usporedili pristupe, trebamo ih vrednovati na svim pitanjima. Jurafsky i Martin sustave za pretraživanje vrednuju preciznošću i odzivom uz pretpostavku da je svaki pronađeni dokument relevantan ili nije. Budući da sustav rangira dokumente te se mjere računaju za prvih $k$ rezultata. Preciznost na $k$ mjestu je udio relevantnih dokumenata među prvih $k$, a odziv na $k$ mjestu udio svih relevantnih dokumenata koji su među prvih $k$.
+
+Za RAG je najvažnije je li barem jedan relevantan dio među dijelovima koje dajemo modelu. Zato za svako pitanje bilježimo rang prvog dijela iz poglavlja u kojem je odgovor. Iz toga računamo udio pitanja kojima je takav dio među prvih 1, 5 i 10 rezultata, kao i srednji recipročni rang (engl. *mean reciprocal rank*, MRR). Recipročni rang je 1 ako je relevantan dio na prvom mjestu, 1/2 ako je na drugom, 1/3 ako je na trećem i tako dalje. MRR je njegov prosjek po svim pitanjima pa nagrađuje sustave koji relevantan dio stavljaju što više.
+
+```{r}
+# Rang prvog relevantnog dijela za svako pitanje
+first_relevant <- function(ranking) {
+  ranking |>
+    left_join(select(chunks, chunk_id, chapter), by = "chunk_id") |>
+    inner_join(select(questions, question_id, relevant), by = "question_id") |>
+    mutate(hit = map2_lgl(chapter, relevant, `%in%`)) |>
+    summarise(first = min(rank[hit]), .by = question_id)
+}
+
+# Udio pitanja s relevantnim dijelom među prvih k i srednji recipročni rang
+retrieval_metrics <- function(ranking) {
+  first_relevant(ranking) |>
+    summarise(
+      top1 = mean(first <= 1),
+      top5 = mean(first <= 5),
+      top10 = mean(first <= 10),
+      mrr = mean(1 / first)
+    )
+}
+
+list(bm25 = bm25_en, semantic = sem_en) |>
+  map(retrieval_metrics) |>
+  list_rbind(names_to = "method")
+```
+
+Oba pristupa uspješna su. BM25 na prvo mjesto stavlja relevantan dio za 78 % pitanja, a semantičko pretraživanje za 81 %. Razlika je veća kod prvih pet i deset rezultata. Semantičko pretraživanje relevantan dio među prvih deset ima za sva pitanja, a BM25 za 92 %. BM25 je ovdje uspješniji nego što bi se moglo očekivati jer mnoga pitanja koriste iste riječi kao Tocqueville. Pogledajmo pitanja kod kojih se rang prvog relevantnog dijela razlikuje.
+
+```{r}
+inner_join(
+  first_relevant(bm25_en) |> rename(bm25 = first),
+  first_relevant(sem_en) |> rename(semantic = first),
+  by = "question_id"
+) |>
+  filter(bm25 != semantic) |>
+  left_join(select(questions, question_id, question_en), by = "question_id") |>
+  arrange(desc(abs(bm25 - semantic)))
+```
+
+Najveće razlike su kod pitanja koja ne koriste Tocquevilleove riječi. Kod pitanja o izolaciji pojedinaca BM25 relevantan dio stavlja na 45. mjesto, a semantičko pretraživanje na sedmo. Kod pitanja o tjeskobi i nemiru te o odgoju djevojaka koje Tocqueville zove *young women*, BM25 ih stavlja na 52. i 15. mjesto, a semantičko pretraživanje na drugo i prvo. To su upravo slučajevi u kojima je leksičko pretraživanje slabo. U nekoliko drugih pitanja BM25 je malo bolji. Karpukhin i sur. primjećuju da leksičko pretraživanje bolje pronalazi tekstove s rijetkim i vrlo specifičnim riječima, a semantičko tekstove u kojima je isto rečeno drugim riječima.
+
+Uspješnost možemo prikazati i za sve vrijednosti $k$ od 1 do 20.
+
+```{r}
+#| fig-height: 4
+list(BM25 = bm25_en, `Semantičko` = sem_en) |>
+  map(first_relevant) |>
+  list_rbind(names_to = "method") |>
+  cross_join(tibble(k = 1:20)) |>
+  summarise(share = mean(first <= k), .by = c(method, k)) |>
+  ggplot(aes(k, share, colour = method)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0.7, 1)) +
+  scale_colour_manual(values = c("grey50", "#8B475D")) +
+  labs(x = "Broj rezultata (k)", y = "Udio pitanja s relevantnim dijelom", colour = NULL)
+```
+
+Treba imati na umu i ograničenja ovakvog vrednovanja. Imamo samo 36 pitanja, pa razlika od jednog pitanja mijenja udio za gotovo tri postotna boda. Pitanja smo sastavili sami znajući naslove poglavlja pa su vjerojatno lakša od pitanja koja bi postavio netko tko knjigu ne poznaje. Osim toga, relevantnim smatramo samo poglavlja koja smo unaprijed označili, a Tocqueville o istoj temi ponekad piše na više mjesta.
+
+### Parametri BM25
+
+BM25 ima dva parametra, a dosad smo koristili uobičajene vrijednosti. Robertson i Zaragoza napominju da model ne govori kako ih odabrati pa se biraju isprobavanjem na pitanjima s poznatim odgovorima. Pogledajmo kako se uspješnost mijenja.
+
+```{r}
+#| cache: true
+expand_grid(k = c(0.5, 1.2, 2), b = c(0, 0.75, 1)) |>
+  mutate(metrics = map2(k, b, \(k, b) {
+    bm25(select(questions, question_id, question = question_en), k = k, b = b) |>
+      retrieval_metrics()
+  })) |>
+  unnest(metrics)
+```
+
+Razlike su male. Najbolji MRR daju uobičajene vrijednosti, $k = 1{,}2$ i $b = 0{,}75$, ali i ostale kombinacije daju gotovo jednake rezultate. Kad bismo parametre birali prema ovim pitanjima, a zatim na istim pitanjima izvijestili o uspješnosti, rezultat bi bio previše optimističan. Isti problem susreli smo kod nadziranog učenja gdje smo zato odvajali skup za učenje od skupa za testiranje.
+
+### Hibridno pretraživanje
+
+Budući da dva pristupa griješe na različitim pitanjima, prirodno je pokušati ih spojiti. Karpukhin i sur. rezultate spajaju linearnom kombinacijom, odnosno vrijednošću BM25 kojoj pribrajaju sličnost vektora pomnoženu s težinom koju su odabrali na posebnom skupu pitanja. Vrijednosti BM25 i kosinusne sličnosti imaju različite raspone, pa ih mi za svako pitanje najprije standardiziramo, a zatim zbrajamo s jednakom težinom.
+
+```{r}
+standardise <- \(x) (x - mean(x)) / sd(x)
+
+hybrid_en <- inner_join(
+  select(bm25_en, question_id, chunk_id, s_bm25 = score),
+  select(sem_en, question_id, chunk_id, s_sem = score),
+  by = c("question_id", "chunk_id")
+) |>
+  mutate(score = standardise(s_bm25) + standardise(s_sem), .by = question_id) |>
+  mutate(rank = rank(-score, ties.method = "first"), .by = question_id)
+
+list(bm25 = bm25_en, semantic = sem_en, hybrid = hybrid_en) |>
+  map(retrieval_metrics) |>
+  list_rbind(names_to = "method")
+```
+
+Hibridno pretraživanje ima najviše pitanja s relevantnim dijelom na prvom mjestu, ali među prvih pet rezultata nešto je slabije od semantičkog pretraživanja. Na ovim pitanjima spajanje dakle ne donosi jasnu prednost. U praksi se hibridno pretraživanje često koristi jer je otpornije, primjerice kad pitanje sadrži imena ili rijetke izraze koje semantički model slabo prikazuje. Bi li pomoglo na nekoj drugoj zbirci treba provjeriti na pitanjima iz te zbirke.
+
+### Pitanja na hrvatskom
+
+Što se događa kad pitanje postavimo na hrvatskom, a tekst je na engleskom?
+
+```{r}
+bm25_hr <- bm25(select(questions, question_id, question = question_hr))
+sem_hr <- semantic_search(question_vectors$hr)
+
+list(bm25 = bm25_hr, semantic = sem_hr) |>
+  map(retrieval_metrics) |>
+  list_rbind(names_to = "method")
+```
+
+BM25 s hrvatskim pitanjima očekivano gotovo ne radi jer hrvatske i engleske riječi rijetko su iste. Semantičko pretraživanje nije mnogo bolje. Relevantan dio među prvih deset rezultata pronalazi za samo četvrtinu pitanja. Model `nomic-embed-text` učen je uglavnom na engleskim tekstovima pa hrvatsko pitanje i engleski odgovor ne smješta blizu u prostoru vektora. Za pretraživanje na više jezika trebalo bi koristiti višejezični model učen na parovima tekstova na različitim jezicima. Ovo je važno i za istraživanja na hrvatskim tekstovima. Prije nego što se osloni na neki model, istraživač treba provjeriti koliko dobro radi na jeziku njegovih tekstova.
+
+## Generiranje potpomognuto pretraživanjem
+
+Sada imamo sve što treba za RAG. Osnovni postupak ima tri koraka. Najprije pretraživanjem pronalazimo $k$ najrelevantnijih dijelova. Zatim sastavljamo upit koji sadrži te dijelove i pitanje. Na kraju upit šaljemo jezičnom modelu.
+
+Koristimo semantičko pretraživanje i pet dijelova. Svaki dio označavamo brojem i navodimo iz kojeg je sveska i poglavlja. Od modela tražimo da odgovori u dvije do četiri rečenice, samo na temelju danih dijelova, i da navede brojeve dijelova koje koristi. Jurafsky i Martin ističu da je korisno da model za svaku tvrdnju navede izvor jer tako korisnik može provjeriti odgovor, a najjednostavnije je to zatražiti u samom upitu. Ako dijelovi ne sadrže odgovor, model mora odgovoriti samo *NOT IN THE PASSAGES*. Tako lako prepoznajemo slučajeve u kojima je model priznao da ne zna.
+
+```{r}
+#| eval: false
+# Pet najsličnijih dijelova za pitanje
+retrieve <- function(qvec, k = 5) {
+  sim <- drop(chunk_vectors %*% qvec)
+  chunks$chunk_id[order(-sim)[1:k]]
+}
+
+passage_label <- function(id) {
+  ch <- chunks[chunks$chunk_id == id, ]
+  str_glue("Volume {ch$volume}, Book {ch$book}, {ch$chapter_title}")
+}
+
+rag_prompt <- function(question, ids) {
+  passages <- map_chr(seq_along(ids), \(i) {
+    str_glue("[{i}] {passage_label(ids[i])}\n{chunks$text[chunks$chunk_id == ids[i]]}")
+  })
+  str_c(
+    "Passages from Democracy in America:\n\n", str_c(passages, collapse = "\n\n"),
+    "\n\nQuestion: ", question,
+    "\n\nAnswer the question in two to four sentences using only the passages above. ",
+    "Cite the passages you use with their numbers in square brackets, for example [2]. ",
+    "If the passages do not contain the answer, reply only: NOT IN THE PASSAGES"
+  )
+}
+
+rag_system <- "You answer questions about Alexis de Tocqueville's Democracy in America using only the passages you are given."
+```
+
+Za usporedbu, isto pitanje postavljamo i bez pretraživanja. Tada model odgovara iz vlastitog znanja. Tražimo i da u posljednjem retku navede naslov poglavlja u kojem Tocqueville piše o toj temi kako bismo mogli provjeriti njegove tvrdnje.
+
+```{r}
+#| eval: false
+closed_prompt <- function(question) {
+  str_c(
+    "Question: ", question,
+    "\n\nAnswer the question in two to four sentences. Then, on a separate last line, ",
+    "write 'Chapter:' followed by the title of the chapter of Democracy in America ",
+    "in which Tocqueville discusses this."
+  )
+}
+
+closed_system <- "You are an expert on Alexis de Tocqueville's Democracy in America."
+```
+
+Model `qwen2.5:7b` ovaj put pozivamo funkcijom `chat()` iz paketa `ollamar`, a ne paketom `ellmer` jer joj možemo izravno zadati veličinu konteksta (`num_ctx`). Upit s pet dijelova ima oko 1600 tokena. Ollama za mnoge modele ima manji zadani kontekst, a kad je upit dulji, skraćuje ga, što se u odgovoru ne vidi. Model tada ne bi vidio dio teksta, a mi to ne bismo primijetili. Kao u prethodnom poglavlju, koristimo temperaturu 0 i sjeme. Uz odgovor spremamo i broj tokena u upitu i odgovoru.
+
+```{r}
+#| eval: false
+ask <- function(system, prompt) {
+  resp <- ollamar::chat(
+    "qwen2.5:7b",
+    list(list(role = "system", content = system), list(role = "user", content = prompt)),
+    output = "resp", temperature = 0, seed = 1234, num_ctx = 8192
+  )
+  body <- httr2::resp_body_json(resp)
+  tibble(
+    answer = str_squish(body$message$content),
+    prompt_tokens = body$prompt_eval_count,
+    answer_tokens = body$eval_count
+  )
+}
+```
+
+Uz 36 pitanja postavljamo i četiri pitanja na koja knjiga ne odgovara. Pitamo o telegrafu, o Marxu i komunizmu, o bejzbolu i o zlatnoj groznici u Kaliforniji. Telegraf, Marxovi spisi i zlatna groznica pojavili su se nakon objavljivanja knjige, a o bejzbolu Tocqueville ne piše. Na ta pitanja model bi trebao odgovoriti da u dijelovima nema odgovora.
+
+Svako pitanje postavljamo na tri načina. Prvi je bez pretraživanja, drugi s pet dijelova pronađenih semantičkim pretraživanjem, a treći, za svako treće pitanje, s dijelovima koji su pronađeni za neko drugo pitanje. U trećem slučaju odgovor sigurno nije u dijelovima pa provjeravamo hoće li ga model ipak pokušati dati. Ukupno je to 92 upita, za koja je bilo potrebno 1,2 sata.
+
+```{r}
+#| eval: false
+unanswerable <- tribble(
+  ~question_id, ~question_en,
+  "u1", "How did the telegraph change political life in America?",
+  "u2", "What does Tocqueville think about Karl Marx and communism?",
+  "u3", "Why was baseball so popular among Americans?",
+  "u4", "How did the gold rush in California affect American society?"
+)
+
+unanswerable_vectors <- ollamar::embed(
+  "nomic-embed-text", str_c("search_query: ", unanswerable$question_en)
+) |>
+  t()
+rownames(unanswerable_vectors) <- unanswerable$question_id
+
+all_questions <- bind_rows(select(questions, question_id, question_en), unanswerable)
+all_vectors <- rbind(question_vectors$en, unanswerable_vectors)
+retrieved <- map(set_names(rownames(all_vectors)), \(id) retrieve(all_vectors[id, ]))
+
+# Za svako treće pitanje dijelovi pronađeni za pitanje 18 mjesta dalje
+mismatched <- tibble(question_id = questions$question_id[seq(1, 36, by = 3)]) |>
+  mutate(source_id = questions$question_id[(match(question_id, questions$question_id) + 17) %% 36 + 1])
+
+tasks <- bind_rows(
+  all_questions |> mutate(condition = "closed", ids = list(integer())),
+  all_questions |> mutate(condition = "rag", ids = retrieved[question_id]),
+  mismatched |>
+    left_join(all_questions, by = "question_id") |>
+    mutate(condition = "mismatched", ids = retrieved[source_id]) |>
+    select(-source_id)
+)
+
+answers <- tasks |>
+  mutate(result = pmap(list(condition, question_en, ids), \(condition, question, ids) {
+    if (condition == "closed") ask(closed_system, closed_prompt(question))
+    else ask(rag_system, rag_prompt(question, ids))
+  }, .progress = TRUE)) |>
+  unnest(result)
+
+saveRDS(answers, "data/tocqueville/answers.rds")
+```
+
+```{r}
+answers <- readRDS("data/tocqueville/answers.rds")
+
+count(answers, condition)
+
+answers |>
+  filter(condition != "closed") |>
+  summarise(prompt_tokens = median(prompt_tokens), answer_tokens = median(answer_tokens))
+```
+
+Funkcija `show_answer()` ispisuje odgovor u čitljivom obliku.
+
+```{r}
+show_answer <- function(id, cond) {
+  a <- filter(answers, question_id == id, condition == cond)
+  cat(str_wrap(a$question_en, 80), "\n\n", str_wrap(a$answer, 80), "\n", sep = "")
+}
+```
+
+### Odgovori bez pretraživanja
+
+Pogledajmo najprije kako model odgovara iz vlastitog znanja.
+
+```{r}
+show_answer("q11", "closed")
+```
+
+Odgovor zvuči razumno, ali Tocqueville nemir Amerikanaca ne objašnjava brzim gospodarskim promjenama i nedostatkom tradicionalnih ustanova, nego time što stalno teže blagostanju i boje se da neće stići uživati u njemu. Ni naslov poglavlja nije točan. U knjizi postoji poglavlje sličnog naslova, *Of The Taste For Physical Well-Being In America*, ali o nemiru Amerikanaca Tocqueville piše tri poglavlja kasnije. Još je jasnije kod pitanja na koja knjiga ne odgovara.
+
+```{r}
+show_answer("u3", "closed")
+```
+
+Model tvrdi da je Tocqueville pisao o bejzbolu i navodi poglavlje *Sports and American Society* koje ne postoji. Bejzbol se kao organizirani sport razvio tek desetljećima nakon Tocquevilleova putovanja. Ovo je tipičan primjer izmišljanja. Odgovor je uvjerljiv, napisan sigurnim tonom i potpuno netočan.
+
+Provjerimo sustavno koliko su naslovi poglavlja koje model navodi točni. Naslov izdvajamo iz retka koji počinje s *Chapter:*. Nazive poglavlja u knjizi i nazive koje je naveo model svodimo na mala slova bez interpunkcije i rednih brojeva. Zatim za svaki navedeni naslov tražimo najsličniji stvarni naslov, prema udjelu zajedničkih riječi u svim riječima oba naslova (Jaccardov koeficijent). Naslov smatramo postojećim ako je taj udio barem 0,8.
+
+```{r}
+normalise_title <- \(x) {
+  x |>
+    str_to_lower() |>
+    str_remove("^chapter [ivxl0-9]+:?") |>
+    str_remove_all("[^a-z ]") |>
+    str_squish()
+}
+
+jaccard <- function(x, y) {
+  x <- unique(str_split_1(x, " "))
+  y <- unique(str_split_1(y, " "))
+  length(intersect(x, y)) / length(union(x, y))
+}
+
+book_titles <- chunks |>
+  distinct(chapter, chapter_title) |>
+  mutate(title = normalise_title(chapter_title))
+
+closed_titles <- answers |>
+  filter(condition == "closed") |>
+  mutate(
+    claimed = str_extract(answer, "(?<=Chapter:).*$") |> str_remove_all("[\"“”]") |> str_squish(),
+    similarity = map_dbl(normalise_title(claimed), \(c) max(map_dbl(book_titles$title, \(t) jaccard(c, t)))),
+    exists = similarity >= 0.8
+  )
+
+count(closed_titles, exists)
+
+closed_titles |>
+  filter(question_id %in% c("q01", "q04", "q05", "q07", "q17", "u1")) |>
+  select(question_id, claimed, similarity)
+```
+
+Od 40 naslova samo jedan postoji u knjizi. To je naslov poglavlja o slobodi tiska, *Liberty Of The Press In The United States* kojem je model dodao riječ *Of* na početku. Svi ostali naslovi su izmišljeni, iako mnogi zvuče uvjerljivo, poput *Of the Love of Americans for Associations* ili *Of Individualism and Its Contrasts*. Model zna o čemu Tocqueville piše, ali ne zna gdje. Za odgovor na pitanje to možda nije važno, ali za istraživača koji želi provjeriti tvrdnju ili je citirati jest.
+
+### Odgovori uz pretraživanje
+
+Isto pitanje o nemiru Amerikanaca s pet pronađenih dijelova daje drukčiji odgovor.
+
+```{r}
+show_answer("q11", "rag")
+```
+
+Model sada nemir objašnjava onako kao Tocqueville, stalnom potragom za blagostanjem i strahom da neće stići uživati u njemu, a izraz *feverish ardor* preuzima izravno iz teksta. Uz tvrdnje navodi dio na koji se oslanja pa je provjeriti ih lako.
+
+Za sva pitanja provjeravamo dvije stvari. Prva je navodi li model izvor, a druga je potječe li barem jedan navedeni dio iz poglavlja u kojem je odgovor. Brojeve dijelova izdvajamo iz uglatih zagrada. Model ih ponekad piše zasebno, kao `[1][2]`, a ponekad zajedno, kao `[2, 4]`.
+
+```{r}
+rag_answers <- answers |>
+  filter(condition == "rag", str_starts(question_id, "q")) |>
+  left_join(select(questions, question_id, relevant), by = "question_id") |>
+  mutate(
+    cited = str_extract_all(answer, "\\[[\\d,\\s]+\\]") |>
+      map(\(x) str_extract_all(x, "\\d") |> unlist() |> as.integer() |> unique()),
+    cited_chapters = map2(ids, cited, \(i, c) chunks$chapter[match(i[c], chunks$chunk_id)]),
+    retrieved_relevant = map2_lgl(ids, relevant, \(i, r) any(chunks$chapter[match(i, chunks$chunk_id)] %in% r)),
+    cites_any = lengths(cited) > 0,
+    cites_relevant = map2_lgl(cited_chapters, relevant, \(cc, r) any(cc %in% r))
+  )
+
+rag_answers |>
+  summarise(
+    retrieved_relevant = mean(retrieved_relevant),
+    cites_any = mean(cites_any),
+    cites_relevant = mean(cites_relevant)
+  )
+```
+
+Model je naveo izvor u svakom odgovoru. Za 35 od 36 pitanja među pet dijelova bio je barem jedan iz relevantnog poglavlja, a model je takav dio naveo u 33 odgovora. Pogledajmo pitanja kod kojih nije.
+
+```{r}
+rag_answers |>
+  filter(!cites_relevant) |>
+  mutate(cited_titles = map(cited_chapters, \(cc) book_titles$chapter_title[match(cc, book_titles$chapter)])) |>
+  select(question_id, cited_titles) |>
+  unnest(cited_titles)
+```
+
+U sva tri slučaja model je naveo dijelove iz poglavlja koja nismo označili kao relevantna, ali koja o temi pitanja zaista govore. Kod pitanja o tome kako većina guši drukčija mišljenja naveo je dio iz poglavlja o glavnom izvoru vjerovanja u demokratskim narodima u kojem Tocqueville piše o moći javnog mnijenja nad pojedincem. Kod pitanja o opasnostima političkih udruga i o izolaciji pojedinaca naveo je poglavlje o vezi građanskih i političkih udruga. Pogreška je dakle uglavnom u našim oznakama, a ne u modelu. To je čest problem pri vrednovanju pretraživanja. Oznake relevantnosti gotovo nikad nisu potpune pa sustav može biti kažnjen zato što je pronašao relevantan tekst koji nismo predvidjeli.
+
+Ova provjera pokazuje samo da model navodi prave dijelove, a ne da je odgovor točan. Model može navesti dobar dio i pogrešno ga prepričati. Za pravu provjeru treba pročitati odgovore i usporediti ih s dijelovima, barem na uzorku, kao što smo u prethodnom poglavlju usporedili kodove jezičnog modela s ljudskim kodiranjem.
+
+### Kad odgovora nema
+
+Na kraju provjeravamo što model radi kad odgovor nije u dijelovima, kod četiri pitanja na koja knjiga ne odgovara i kod dvanaest pitanja s dijelovima pronađenima za drugo pitanje.
+
+```{r}
+answers |>
+  mutate(
+    type = if_else(str_starts(question_id, "u"), "unanswerable", "answerable"),
+    declined = str_detect(answer, "NOT IN THE PASSAGES")
+  ) |>
+  count(condition, type, declined)
+```
+
+S pretraživanjem je model na sva četiri pitanja na koja knjiga ne odgovara odgovorio *NOT IN THE PASSAGES*, a isto je učinio kod svih dvanaest pitanja s pogrešnim dijelovima. Ni na jedno pitanje s relevantnim dijelovima nije tako odgovorio. Bez pretraživanja, s druge strane, model je odgovorio na sva četiri pitanja na koja odgovora nema. O telegrafu je napisao da je ubrzao širenje političkih vijesti uz izmišljeno poglavlje *Of the Printing Press and the Telegraph*.
+
+```{r}
+show_answer("u1", "closed")
+show_answer("u1", "rag")
+```
+
+Ovakvo ponašanje nije zajamčeno. Jurafsky i Martin upozoravaju da među pronađenim dijelovima mogu biti nebitni ili netočni, a model ih ne mora prepoznati. Ovdje su pogrešni dijelovi bili posve nepovezani s pitanjem pa ih je bilo lako odbaciti. Teže je kad dio govori o sličnoj temi, ali ne odgovara na pitanje, ili kad sadrži djelomičan odgovor. Tada model može odgovor dopuniti vlastitim znanjem, a navod izvora stvara privid da je sve preuzeto iz teksta.
+
+## Ograničenja
+
+RAG smanjuje izmišljanje, ali ga ne uklanja, a uspjeh ovisi o svakom koraku sustava.
+
+Prvo, odgovor ne može biti bolji od pretraživanja. Ako relevantan dio nije među pronađenima, model ili priznaje da ne zna ili, gore, odgovara iz vlastitog znanja. Zato je vrednovanje pretraživanja, kao u ovom poglavlju, nužan dio izgradnje sustava. Lewis i sur. pokazali su da više pronađenih dijelova može poboljšati odgovore, ali dulji upiti traže više vremena i veći kontekst.
+
+Drugo, rezultati ovise o odlukama koje smo donijeli usput. Veličina dijelova, model za vektore, broj dijelova, upute modelu i sam jezični model mijenjaju rezultat. Mi smo isprobali samo jednu kombinaciju, na 40 pitanja i s modelom od sedam milijardi parametara. Veći modeli bolje slijede upute i rjeđe izmišljaju, ali ih je teže pokrenuti na običnom računalu.
+
+Treće, navod izvora nije dokaz točnosti. Model može navesti pravi dio i pogrešno ga protumačiti. Navodi korisniku omogućuju provjeru, ali je ne zamjenjuju.
+
+Četvrto, zbirka tekstova određuje što sustav zna. Lewis i sur. upozoravaju da nijedan izvor nije potpuno točan ni bez pristranosti. Tocqueville je pisao iz perspektive francuskog aristokrata u prvoj polovini 19. stoljeća, a sustav koji odgovara na temelju njegove knjige odgovara njegovim očima. To nije nedostatak kad nas zanima što je Tocqueville mislio, ali jest ako sustav koristimo kao izvor činjenica o Americi.
+
+Peto, model za vektore mora odgovarati jeziku tekstova i pitanja. Vidjeli smo da `nomic-embed-text` s hrvatskim pitanjima gotovo ne radi. Za istraživanja na hrvatskom treba odabrati višejezični model i provjeriti ga na vlastitim tekstovima.
+
+Za istraživače u društvenim znanostima RAG je ipak koristan alat. Pomaže u snalaženju u velikim zbirkama dokumenata, poput zapisnika, intervjua, sudskih presuda ili strateških dokumenata, i brzo upućuje na mjesta u tekstu koja treba pročitati. Pritom treba imati na umu da je to pomoć pri čitanju, a ne njegova zamjena.

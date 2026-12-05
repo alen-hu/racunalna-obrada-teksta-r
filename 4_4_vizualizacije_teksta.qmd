@@ -1,0 +1,458 @@
+---
+title: "Vizualizacija teksta"
+description: "Rezultati analize teksta najčešće su tablice s tisućama riječi i brojeva, a iz takvih je tablica teško vidjeti ono bitno. Dobar graf, kao i u slučaju drugih oblika podataka, pokazuje odjednom što je često, što se mijenja i po čemu se tekstovi razlikuju. U ovom poglavlju prolazimo klasične grafove primijenjene na tekst i vizualizacije razvijene posebno za tekst na pismima čitatelja jednoj američkoj rubrici savjeta."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(ggwordcloud)
+library(quanteda)
+library(quanteda.textstats)
+library(quanteda.textplots)
+library(igraph)
+library(ggraph)
+```
+
+U prethodnim smo poglavljima grafove već koristili, ali usput kao pomoć pri analizi. U ovom se poglavlju bavimo samim grafovima. Vizualizacija je u analizi teksta osobito važna jer su rezultati gotovo uvijek veliki. Popis riječi u zbirci tekstova ima desetke tisuća redaka, a usporedba više tekstova još i više. Iz takvih tablica teško je vidjeti ono bitno, dok dobar graf odmah pokazuje koje su riječi česte, kako se njihova učestalost mijenja i po čemu se tekstovi razlikuju.
+
+Poglavlje ima dva dijela. U prvom primjenjujemo na tekst klasične grafove, poput stupčastog i linijskog grafa, histograma ili toplinske karte. Oni nisu razvijeni za tekst, ali se, kad tekst pretvorimo u brojeve, jednako dobro mogu primijeniti i na njega. U drugom dijelu prikazujemo vizualizacije razvijene posebno za tekst, oblak riječi, graf ključnosti, graf leksičke disperzije i mrežu riječi. Većinu grafova crtamo paketom `ggplot2`. Svaki graf u tom paketu nastaje na isti način. Funkcijom `ggplot()` zadajemo podatke i preslikavanje varijabli na estetske osobine grafa (`aes()`), primjerice na os x, os y ili boju, a zatim dodajemo slojeve s geometrijskim oblicima (`geom_*()`), poput stupaca, točaka ili linija. Ostalo, primjerice skale, podjela na manje grafove i oznake, dodaje se na isti način, znakom `+`.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: Dear Abby"}
+Kao primjer koristimo pisma čitatelja rubrici *Dear Abby*, najpoznatijoj američkoj rubrici savjeta. Rubriku je 1956. pokrenula Pauline Phillips pod pseudonimom Abigail Van Buren, a od 2002. piše je njezina kći Jeanne Phillips. Rubrika izlazi u stotinama novina, a čitatelji joj pišu o problemima u braku, obitelji, na poslu i s prijateljima. Portal The Pudding prikupio je oko 20.000 pisama objavljenih od 1985. do 2017. godine i objavio ih kao jednu datoteku CSV. Takva pisma dobro pokazuju što ljude brine i kako se to s vremenom mijenja.
+
+Pisma se nalaze u repozitoriju [`the-pudding/data`](https://github.com/the-pudding/data/tree/master/dearabby) na GitHubu u datoteci `raw_da_qs.csv`. Za svako pismo zapisani su godina, mjesec i dan objave, naslov rubrike u kojoj je objavljeno i tekst pitanja (stupac `question_only`). Datoteku preuzimamo i spremamo u mapu `data`.
+
+```{r}
+#| eval: false
+download.file(
+  "https://raw.githubusercontent.com/the-pudding/data/master/dearabby/raw_da_qs.csv",
+  "data/dear_abby.csv",
+  mode = "wb"
+)
+```
+
+```{r}
+# Učitavanje i čišćenje pisama
+abby <- read_csv("data/dear_abby.csv", show_col_types = FALSE) |>
+  # Uklanjanje dvaput unesenih pisama
+  distinct(question_only, .keep_all = TRUE) |>
+  mutate(
+    text = question_only |>
+      # Ujednačavanje apostrofa i navodnika
+      str_replace_all("[‘’]", "'") |>
+      str_replace_all("[“”]", '"') |>
+      str_replace_all("—", " ") |>
+      # Uklanjanje redaka s oglasima za knjižice i napomenama o autorskim pravima
+      str_remove_all("[^\n]*(booklet|p\\.o\\. box|copyright)[^\n]*") |>
+      str_squish(),
+    words = str_count(text, "\\S+")
+  ) |>
+  # Uklanjanje praznih tekstova i dugih članaka koji nisu pisma
+  filter(words > 0, words <= 600) |>
+  arrange(year, month, day) |>
+  transmute(id = row_number(), year, decade = paste0(floor(year / 10) * 10, "-e"), text, words)
+```
+
+Kod u repozitoriju objavljen je pod licencom MIT, ali su sama pisma zaštićena autorskim pravom. Zato preuzetu datoteku držimo samo na vlastitom računalu i ne objavljujemo je zajedno s kodom.
+
+Pisma smo pripremili na način opisan u prethodnim poglavljima. Uklonili smo pisma koja su u datoteku unesena dvaput i ujednačili apostrofe i navodnike. Uklonili smo i retke s oglasima za knjižice i napomenama o autorskim pravima koji se nalaze u dijelu pisama iz 1980-ih te tekstove dulje od 600 riječi. To nisu pisma čitatelja, nego novinski članci i intervjui koji su greškom ušli u zbirku, a gotovo svi potječu iz 1980-ih i 1990-ih. Tako smo dobili podatkovni okvir `abby` s jednim pismom po retku, poredanim od najstarijeg prema najnovijem. Stupac `id` sadrži redni broj pisma, stupac `year` godinu objave, stupac `decade` desetljeće, stupac `text` tekst pisma, a stupac `words` broj riječi u pismu. Tekst je u izvornoj datoteci već sveden na mala slova.
+
+```{r}
+# Broj pisama po desetljeću
+abby |>
+  count(decade)
+```
+
+Zbirka sadrži 19.673 pisma. Iz 1980-ih ima ih 3096, iz 1990-ih 4589, iz 2000-ih 6125 i iz 2010-ih 5863. Desetljeća nisu jednako zastupljena jer zbirka počinje 1985., a završava 2017. godine. Pisma tokeniziramo na riječi i uklanjamo zaustavne riječi. Popisu zaustavnih riječi dodajemo i riječi *abby* i *dear* kojima počinje gotovo svako pismo, a uklanjamo i brojeve.
+
+```{r}
+# Zaustavne riječi s dodanim riječima "abby" i "dear"
+abby_stop_words <- stop_words |>
+  bind_rows(tibble(word = c("abby", "dear"), lexicon = "custom"))
+
+# Tokenizacija i uklanjanje zaustavnih riječi i brojeva
+abby_words <- abby |>
+  unnest_tokens(word, text) |>
+  anti_join(abby_stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]"))
+
+# Pregled
+abby_words
+```
+:::
+
+## Klasične vizualizacije
+
+### Stupčasti i točkasti graf
+
+**Stupčasti graf** najčešći je način prikaza učestalosti riječi. Svaka riječ dobiva jedan stupac, a duljina stupca pokazuje koliko se puta riječ pojavljuje. Najprije brojimo riječi i zadržavamo 15 najčešćih.
+
+```{r}
+# 15 najčešćih riječi
+abby_top_words <- abby_words |>
+  count(word, sort = TRUE) |>
+  slice_head(n = 15)
+
+# Stupčasti graf
+ggplot(abby_top_words, aes(x = n, y = word)) +
+  geom_col()
+```
+
+Graf je točan, ali nije pregledan. Riječi su na osi y poredane abecedno pa se ne vidi odmah koja je najčešća i kako slijede ostale. Kod kategorijalnih varijabli, a riječi su upravo to, `ggplot2` kategorije slaže abecedno ako ne zadamo drugačije. Zato redoslijed zadajemo funkcijom `fct_reorder()` iz paketa `forcats` koja kategorije slaže prema vrijednosti druge varijable, ovdje prema broju pojavljivanja. Riječi postavljamo na os y, a ne na os x jer se tako mogu čitati vodoravno bez okretanja glave. Funkcijom `labs()` grafu dodajemo i oznake osi na hrvatskom jeziku.
+
+```{r}
+# Stupčasti graf s riječima poredanima prema učestalosti
+ggplot(abby_top_words, aes(x = n, y = fct_reorder(word, n))) +
+  geom_col() +
+  labs(x = "Broj pojavljivanja", y = NULL)
+```
+
+Sada se odmah vidi da su najčešće riječi u pismima *husband* (7719 pojavljivanja) i *time* (7285), a zatim slijede *mother*, *family*, *people*, *children* i *married*. Gotovo sve riječi s grafa odnose se na obitelj i bliske odnose (*husband*, *mother*, *children*, *wife*, *parents* i *daughter*) ili na osjećaje (*feel* i *love*). To je i očekivano jer čitatelji rubrici savjeta pišu upravo o tome. Zanimljivo je da je *husband* gotovo dvostruko češća od riječi *wife* (4034). To upućuje na to da rubrici češće pišu žene o svojim muževima nego muškarci o svojim ženama.
+
+Ako želimo usporediti najčešće riječi u više skupina, primjerice u svakom desetljeću, crtamo više manjih grafova, po jedan za svaku skupinu. To radimo funkcijom `facet_wrap()`. Pritom se javlja problem s redoslijedom. Funkcija `fct_reorder()` riječi slaže jednom za sve skupine zajedno pa unutar pojedinog grafa riječi ne bi bile poredane. Zato koristimo funkciju `reorder_within()` iz paketa `tidytext`, koja riječi slaže zasebno unutar svake skupine, i funkciju `scale_y_reordered()`, koja s natpisa uklanja dodatak koji je `reorder_within()` dodala nazivima riječi. Argument `scales = "free_y"` omogućuje da svaki graf ima vlastitu os y, odnosno vlastiti popis riječi.
+
+```{r}
+#| fig-height: 6
+# Deset najčešćih riječi u svakom desetljeću
+abby_words |>
+  count(decade, word) |>
+  group_by(decade) |>
+  slice_max(n, n = 10, with_ties = FALSE) |>
+  ungroup() |>
+  ggplot(aes(x = n, y = reorder_within(word, n, decade), fill = decade)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~decade, scales = "free_y") +
+  scale_y_reordered() +
+  labs(x = "Broj pojavljivanja", y = NULL)
+```
+
+Riječi *husband* i *time* najčešće su u svim desetljećima, a popisi se uglavnom razlikuju tek u redoslijedu. Ipak, vidi se i promjena. Riječ *people* u 1980-ima je na drugom, u 1990-ima na trećem mjestu, a u 2010-ima tek na osmom. Na trećem je mjestu u 2010-ima riječ *feel*, a među deset najčešćih je i *friends*. Pisma iz novijeg razdoblja, dakle, više govore o osjećajima i prijateljima. Boja stupaca ovdje ne nosi nikakvu informaciju jer je desetljeće već navedeno u naslovu svakog grafa pa je legenda isključena (`show.legend = FALSE`). Boja tek olakšava razlikovanje grafova.
+
+Kad prikazujemo mnogo kategorija, pregledniji od stupčastog grafa može biti **točkasti graf**. Vrijednost se prikazuje točkom, a od osi do točke vodi tanka linija. Prikazuje iste informacije kao stupčasti graf, ali s manje tinte pa je pregledniji kad je stupaca mnogo. Linije crtamo funkcijom `geom_segment()` kojoj zadajemo početak (`x`, `y`) i kraj linije (`xend`, `yend`), a točke funkcijom `geom_point()`.
+
+```{r}
+# Točkasti graf 15 najčešćih riječi
+ggplot(abby_top_words, aes(x = n, y = fct_reorder(word, n))) +
+  geom_segment(aes(x = 0, xend = n, yend = fct_reorder(word, n)), colour = "grey60") +
+  geom_point(size = 3, colour = "#8B475D") +
+  labs(x = "Broj pojavljivanja", y = NULL)
+```
+
+### Raspodjele
+
+Uz riječi, u tekstu možemo prikazati i raspodjele brojčanih varijabli, primjerice duljine tekstova. **Histogram** dijeli raspon vrijednosti na razrede iste širine i za svaki razred prikazuje koliko vrijednosti u njega pada. Širinu razreda zadajemo argumentom `binwidth`, ovdje 20 riječi.
+
+```{r}
+# Histogram duljine pisama
+ggplot(abby, aes(x = words)) +
+  geom_histogram(binwidth = 20, fill = "#8B475D", colour = "white") +
+  labs(x = "Broj riječi u pismu", y = "Broj pisama")
+```
+
+Histogram pokazuje da pisma uglavnom imaju između 50 i 250 riječi, a polovica pisama ima manje od 134 riječi. Raspodjela je asimetrična udesno jer ima malo dugih pisama, a nijedno pismo ne može imati manje od nula riječi. Takve su raspodjele duljine tekstova vrlo česte.
+
+Kad želimo usporediti raspodjele više skupina, histogrami nacrtani jedan preko drugoga teško su čitljivi. Pregledniji je **graf gustoće** koji raspodjelu prikazuje glatkom krivuljom. Površina ispod svake krivulje jednaka je 1 pa se mogu uspoređivati i skupine različite veličine.
+
+```{r}
+# Graf gustoće duljine pisama po desetljećima
+ggplot(abby, aes(x = words, colour = decade)) +
+  geom_density() +
+  labs(x = "Broj riječi u pismu", y = "Gustoća", colour = "Desetljeće")
+```
+
+Krivulja za 2010-e viša je i uža od ostalih, a vrh joj je malo lijevije. Pisma iz 2010-ih, dakle, kraća su i ujednačenija po duljini od pisama iz ranijih desetljeća.
+
+Više raspodjela još se preglednije uspoređuje **kutijastim grafom**. Crta u kutiji označava medijan, a kutija raspon u kojem je srednja polovica vrijednosti, od prvog do trećeg kvartila. Linije izvan kutije sežu do najudaljenije vrijednosti koja nije od kutije udaljena više od 1,5 visine kutije, a vrijednosti izvan toga prikazane su kao zasebne točke. Kutijasti graf ne pokazuje oblik raspodjele pa ga se često kombinira s **violinskim grafom**. To je graf gustoće okrenut uspravno i zrcalno udvostručen pa je širina violine to veća što je u nekom rasponu više vrijednosti.
+
+```{r}
+# Violinski graf s kutijastim grafom duljine pisama po desetljećima
+ggplot(abby, aes(x = decade, y = words)) +
+  geom_violin(fill = "grey90") +
+  geom_boxplot(width = 0.1, outlier.shape = NA) +
+  labs(x = NULL, y = "Broj riječi u pismu")
+```
+
+Medijan duljine pisama iznosi 137 riječi u 1980-ima, 145 u 1990-ima, 134 u 2000-ima i 126 u 2010-ima. Medijani se, dakle, ne razlikuju mnogo, ali se jasno vidi da su pisma iz 2010-ih ujednačenija jer je njihova kutija niža, a violina kraća. U 1980-ima i 1990-ima objavljeno je više od stotinu pisama s 400 i više riječi, a u 2010-ima samo tri, i nijedno nije dulje od 436 riječi. Argumentom `outlier.shape = NA` isključili smo crtanje pojedinačnih točaka kutijastog grafa jer bi se preklapale s violinom.
+
+### Promjene kroz vrijeme
+
+Kad podaci imaju vremensku dimenziju za prikaz promjena najčešće se koristi **linijski graf**. Primjerice, možemo pratiti koliko se često u pismima spominju pojedine teme. Budući da broj pisama nije svake godine jednak, ne prikazujemo broj pojavljivanja riječi, nego udio pisama u kojima se riječ pojavljuje. Riječi pritom ne tražimo u podatkovnom okviru `abby_words` nego u tokeniziranom tekstu sa zaustavnim riječima. Funkcijom `distinct()` svaku riječ u pismu brojimo samo jednom, a funkcijom `complete()` dodajemo godine u kojima se riječ ne pojavljuje, s nulom.
+
+```{r}
+# Odabrane riječi
+trend_words <- c("aids", "smoking", "church", "boyfriend", "internet", "facebook")
+
+# Broj pisama po godinama
+abby_letters_year <- abby |>
+  count(year, name = "letters")
+
+# Udio pisama u kojima se riječ pojavljuje, po godinama
+abby_trend <- abby |>
+  unnest_tokens(word, text) |>
+  filter(word %in% trend_words) |>
+  distinct(id, year, word) |>
+  count(year, word) |>
+  complete(year = 1985:2017, word = trend_words, fill = list(n = 0)) |>
+  left_join(abby_letters_year, by = "year") |>
+  mutate(share = n / letters)
+
+# Linijski graf
+ggplot(abby_trend, aes(x = year, y = share)) +
+  geom_line(colour = "#8B475D") +
+  facet_wrap(~ factor(word, levels = trend_words), scales = "free_y") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = NULL, y = "Udio pisama")
+```
+
+Svaki od šest grafova pokazuje drugačiju priču. Riječ *aids* najčešća je krajem 1980-ih kad se o toj bolesti u javnosti najviše govorilo, i to 1987. u 2,5 % pisama, a nakon toga se spominje sve rjeđe. Pušenje (*smoking*) najčešća je tema 1994. godine, a u 2010-ima spominje se rjeđe. Riječ *church* do sredine 2000-ih nalazi se uglavnom u 3 do 5 % pisama, a nakon toga sve rjeđe. Riječ *boyfriend*, naprotiv, stalno raste, s 2,2 % pisama 1985. na 10 % 2015. *Internet* se prvi put pojavljuje 1996., a *facebook* 2009. godine. Argument `scales = "free_y"` daje svakom grafu vlastitu os y. Bez njega bi se zbog riječi *boyfriend*, koja je mnogo češća od ostalih, promjene ostalih riječi teško vidjele. Funkcija `label_percent()` iz paketa `scales` vrijednosti na osi prikazuje kao postotke.
+
+Kad pratimo mnogo riječi, linijski grafovi postaju nepregledni. Tada je bolja **toplinska karta** na kojoj je svaka riječ jedan redak, svaka godina jedan stupac, a boja polja pokazuje vrijednost. Toplinsku kartu crtamo funkcijom `geom_tile()`. Riječi biramo tako da u parovima opisuju istu temu, primjerice telefon nekad i danas, i redoslijedom na osi y zadajemo njihov poredak. Boju zadajemo funkcijom `scale_fill_viridis_c()` čija je ljestvica boja čitljiva i osobama koje ne razlikuju sve boje te pri ispisu u crno-bijeloj tehnici.
+
+```{r}
+#| fig-height: 6
+# Riječi za toplinsku kartu
+heat_words <- c("aids", "smoking", "drinking", "church", "god", "wedding", "divorce", "dating", "boyfriend", "telephone", "phone", "letter", "text", "internet", "online", "facebook")
+
+# Udio pisama u kojima se riječ pojavljuje, po godinama
+abby_heat <- abby |>
+  unnest_tokens(word, text) |>
+  filter(word %in% heat_words) |>
+  distinct(id, year, word) |>
+  count(year, word) |>
+  complete(year = 1985:2017, word = heat_words, fill = list(n = 0)) |>
+  left_join(abby_letters_year, by = "year") |>
+  mutate(share = n / letters, word = factor(word, levels = rev(heat_words)))
+
+# Toplinska karta
+ggplot(abby_heat, aes(x = year, y = word, fill = share)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  labs(x = NULL, y = NULL, fill = "Udio pisama")
+```
+
+Toplinska karta ima jedan nedostatak. Riječi *letter* i *wedding* mnogo su češće od ostalih pa njihovi redci zauzimaju gotovo cijelu ljestvicu boja, a ostali su redci gotovo jednolično tamni. Riječ *letter* u prvim se godinama pojavljuje u više od 10 % pisama, a *aids* ni u najčešćoj godini u više od 2,5 %. Zato je vrijednosti bolje **standardizirati** unutar svakog retka, primjerice podijeliti svaku vrijednost s najvećom vrijednošću te riječi. Tada je svaki redak svijetao u godini u kojoj je riječ bila najčešća pa se vidi kad je koja tema bila najvažnija, iako se gubi informacija o tome koliko je koja riječ česta.
+
+```{r}
+#| fig-height: 6
+# Toplinska karta s vrijednostima standardiziranima po riječima
+abby_heat |>
+  group_by(word) |>
+  mutate(relative_share = share / max(share)) |>
+  ungroup() |>
+  ggplot(aes(x = year, y = word, fill = relative_share)) +
+  geom_tile() +
+  scale_fill_viridis_c(labels = scales::label_percent()) +
+  labs(x = NULL, y = NULL, fill = "Udio u odnosu\nna najveći")
+```
+
+Sada se jasno vidi kako se teme smjenjuju. Redci *aids*, *smoking*, *church* i *god* najsvjetliji su u 1980-ima i 1990-ima, a redci *text*, *internet*, *online* i *facebook* u 2000-ima i 2010-ima. Neke se teme, naprotiv, ne mijenjaju. Riječi *drinking* i *divorce* svjetlije su u pojedinim godinama, ali bez jasnog smjera. Promjena u načinu komunikacije vidi se i u parovima riječi. Riječ *telephone* nakon 1990-ih gotovo nestaje, a kraća *phone* koristi se kroz cijelo razdoblje. Pisma (*letter*) spominju se sve rjeđe, a poruke (*text*) sve češće.
+
+### Dijagram raspršenja
+
+**Dijagram raspršenja** prikazuje odnos dviju brojčanih varijabli. U analizi teksta njime se često uspoređuju učestalosti riječi u dvije skupine tekstova. Svaka riječ je jedna točka, a njezin položaj na osi x pokazuje učestalost u jednoj skupini, a na osi y u drugoj. Usporedit ćemo pisma iz 1980-ih i 2010-ih. Za svako desetljeće računamo udio svake riječi u svim riječima tog desetljeća jer je u dva desetljeća ukupan broj riječi različit i zadržavamo riječi koje se u svakom desetljeću pojavljuju barem deset puta.
+
+```{r}
+# Udio riječi u 1980-ima i 2010-ima
+abby_decade_freq <- abby_words |>
+  filter(decade %in% c("1980-e", "2010-e")) |>
+  count(decade, word) |>
+  group_by(decade) |>
+  mutate(proportion = n / sum(n)) |>
+  ungroup() |>
+  filter(n >= 10) |>
+  select(-n) |>
+  pivot_wider(names_from = decade, values_from = proportion) |>
+  drop_na()
+
+# Pregled
+abby_decade_freq
+```
+
+Budući da se učestalosti riječi razlikuju za nekoliko redova veličine, obje osi crtamo na logaritamskoj skali (`scale_x_log10()`, `scale_y_log10()`). Funkcijom `geom_abline()` dodajemo dijagonalu na kojoj bi se nalazile riječi s jednakim udjelom u oba desetljeća. Riječi iznad dijagonale češće su u 2010-ima, a riječi ispod nje u 1980-ima. Natpise riječi dodajemo funkcijom `geom_text()` s argumentom `check_overlap = TRUE` koji ne crta natpise koji bi se preklapali s već nacrtanima. Točke su gotovo prozirne (`alpha = 0.1`) kako bi se vidjelo gdje ih je mnogo.
+
+```{r}
+#| fig-height: 7
+# Dijagram raspršenja
+ggplot(abby_decade_freq, aes(x = `1980-e`, y = `2010-e`)) +
+  geom_abline(colour = "grey40", linetype = "dashed") +
+  geom_point(alpha = 0.1) +
+  geom_text(aes(label = word), check_overlap = TRUE, vjust = 1.5, size = 3) +
+  scale_x_log10(labels = scales::label_percent()) +
+  scale_y_log10(labels = scales::label_percent()) +
+  labs(x = "Udio riječi u 1980-ima", y = "Udio riječi u 2010-ima")
+```
+
+Većina se riječi nalazi blizu dijagonale, odnosno jednako su česte u oba desetljeća. Takve su gotovo sve najčešće riječi, poput *husband*, *time* i *family*, u gornjem desnom kutu grafa. Riječi daleko iznad dijagonale, primjerice *siblings*, *excited*, *emotional* i *relationships*, više su nego četiri puta češće u 2010-ima. Riječi daleko ispod nje, primjerice *aids*, *smokers*, *newspaper*, *print* i *column*, šest do devet puta su češće u 1980-ima. Riječi koje se nalaze samo u jednom desetljeću ovdje nisu prikazane jer smo zadržali samo riječi koje se pojavljuju u oba. Takve riječi, međutim, mogu biti najzanimljivije, a prikazat ćemo ih grafom ključnosti.
+
+```{r}
+# Korelacija udjela riječi u dva desetljeća
+cor(log10(abby_decade_freq$`1980-e`), log10(abby_decade_freq$`2010-e`))
+```
+
+Korelacija logaritama udjela riječi u dva desetljeća iznosi 0,80. Rječnik pisama iz dva desetljeća, razmaknuta trideset godina, dakle je vrlo sličan, ali ne i jednak.
+
+## Vizualizacije specifične za tekst
+
+### Oblak riječi
+
+**Oblak riječi** (engl. *word cloud*) najpoznatija je vizualizacija teksta. Riječi su nasumično razmještene po grafu, a veličina slova pokazuje koliko je riječ česta. U paketu `ggplot2` oblak riječi crtamo funkcijom `geom_text_wordcloud()` iz paketa `ggwordcloud`. Riječ zadajemo argumentom `label`, a učestalost argumentom `size`. Funkcija `scale_size_area()` određuje najveću veličinu slova tako da površina riječi bude razmjerna njezinoj učestalosti. Budući da je raspored riječi nasumičan, funkcijom `set.seed()` osiguravamo da oblak pri svakom pokretanju izgleda jednako.
+
+```{r}
+# Osiguravanje ponovljivosti rasporeda riječi
+set.seed(2024)
+
+# Oblak 80 najčešćih riječi
+abby_words |>
+  count(word, sort = TRUE) |>
+  slice_head(n = 80) |>
+  ggplot(aes(label = word, size = n)) +
+  geom_text_wordcloud() +
+  scale_size_area(max_size = 14) +
+  theme_minimal()
+```
+
+Oblak riječi privlačan je i odmah daje dojam o tome o čemu tekst govori. U ovom se oblaku odmah vidi da pisma govore o obitelji, braku i bliskim osobama. No oblak riječi ima i ozbiljne nedostatke. Iz veličine slova ne može se pouzdano procijeniti koliko je riječ česta, a duge riječi izgledaju važnije od kratkih jer zauzimaju više mjesta. Riječi nisu ni poredane ni smještene na mjestima koja nešto znače pa je dvije riječi teško usporediti. Na prethodnom stupčastom grafu odmah se vidi da je *mother* tek malo češća od riječi *family*, a u oblaku riječi to se ne može procijeniti.
+
+Oblak riječi može se nacrtati i za više skupina tekstova, primjerice za svako desetljeće. Pritom se veličine slova uspoređuju unutar svakog oblaka.
+
+```{r}
+# Osiguravanje ponovljivosti rasporeda riječi
+set.seed(2024)
+
+# Oblak 40 najčešćih riječi u 1980-ima i 2010-ima
+abby_words |>
+  filter(decade %in% c("1980-e", "2010-e")) |>
+  count(decade, word) |>
+  group_by(decade) |>
+  slice_max(n, n = 40, with_ties = FALSE) |>
+  ggplot(aes(label = word, size = n)) +
+  geom_text_wordcloud() +
+  scale_size_area(max_size = 10) +
+  facet_wrap(~decade) +
+  theme_minimal()
+```
+
+Ovakva usporedba pokazuje još jedan nedostatak oblaka riječi. Najčešće su riječi u oba desetljeća gotovo iste pa su i oblaci gotovo isti, a ono po čemu se desetljeća razlikuju ne vidi se. Oblak riječi zato je najkorisniji za prvi dojam o tekstu ili za predstavljanje široj publici, a za usporedbe i preciznije zaključke bolji su stupčasti i točkasti grafovi.
+
+### Graf ključnosti
+
+Kad želimo vidjeti po čemu se dvije skupine tekstova razlikuju, korisnije je prikazati riječi koje su karakteristične za jednu skupinu u odnosu na drugu. Takve se riječi nazivaju **ključne riječi**, a mjera koliko je riječ karakteristična **ključnost**. Najjednostavnija mjera ključnosti je logaritam omjera udjela riječi u dvjema skupinama. Usporedit ćemo ponovno pisma iz 1980-ih i 2010-ih. Svakom broju pojavljivanja dodajemo 1 kako bismo mogli izračunati omjer i za riječi koje se u jednoj skupini ne pojavljuju, a zadržavamo samo riječi koje se u oba desetljeća zajedno pojavljuju barem 50 puta jer su omjeri za rijetke riječi nepouzdani.
+
+```{r}
+# Logaritam omjera udjela riječi u 2010-ima i 1980-ima
+abby_keyness <- abby_words |>
+  filter(decade %in% c("1980-e", "2010-e")) |>
+  count(decade, word) |>
+  pivot_wider(names_from = decade, values_from = n, values_fill = 0) |>
+  filter(`1980-e` + `2010-e` >= 50) |>
+  mutate(
+    log_ratio = log2(
+      ((`2010-e` + 1) / sum(`2010-e` + 1)) /
+        ((`1980-e` + 1) / sum(`1980-e` + 1))
+    ),
+    decade = if_else(log_ratio > 0, "2010-e", "1980-e")
+  )
+
+# 15 riječi s najvećom ključnošću za svako desetljeće
+abby_keyness |>
+  group_by(decade) |>
+  slice_max(abs(log_ratio), n = 15) |>
+  ungroup() |>
+  ggplot(aes(x = log_ratio, y = fct_reorder(word, log_ratio), fill = decade)) +
+  geom_col() +
+  labs(x = "Logaritam omjera udjela (baza 2)", y = NULL, fill = "Karakteristično za")
+```
+
+Graf ključnosti stupce crta s obje strane nule pa se odmah vidi koje su riječi karakteristične za koje desetljeće. Vrijednost 1 znači da je riječ u 2010-ima dvostruko češća nego u 1980-ima, a -1 da je dvostruko rjeđa. Za 2010-e najkarakterističnije su riječi *online*, *facebook*, *internet*, *email*, *cellphone*, *texting* i *text*, kojih u 1980-ima nema ili gotovo nema. Pisma iz 2010-ih, dakle, pišu o problemima koji nastaju u komunikaciji preko interneta i mobitela. Karakteristične su i riječi *issues*, *overreacting*, *hurtful* i *unsure* koje pokazuju i promjenu u tome kako ljudi govore o svojim problemima. Za 1980-e karakteristične su riječi *telephone* i *aids*, ali i *newspaper*, *print*, *letter* i *column* jer su se čitatelji tada češće obraćali samoj rubrici i spominjali pisma drugih čitatelja. Tu su i imena osoba i mjesta, poput *jones* ili *los angeles*, jer su se pisma tada češće potpisivala imenom i mjestom.
+
+Paket `quanteda.textstats` ključnost računa funkcijom `textstat_keyness()`, a paket `quanteda.textplots` crta je funkcijom `textplot_keyness()`. Funkcija `textstat_keyness()` umjesto omjera udjela koristi hi-kvadrat test koji pokazuje koliko se učestalost riječi u ciljnoj skupini razlikuje od one koju bismo očekivali da nema razlike među skupinama. Od pisama najprije stvaramo korpus, zatim ga tokeniziramo, uklanjamo zaustavne riječi i stvaramo matricu dokumenata i pojmova. Funkcijom `dfm_group()` pisma spajamo po desetljećima pa matrica ima samo dva retka. Argumentom `target` zadajemo ciljnu skupinu.
+
+```{r}
+# Matrica dokumenata i pojmova po desetljećima
+abby_dfm <- abby |>
+  filter(decade %in% c("1980-e", "2010-e")) |>
+  corpus(docid_field = "id", text_field = "text") |>
+  tokens(remove_punct = TRUE, remove_symbols = TRUE, remove_numbers = TRUE) |>
+  tokens_remove(abby_stop_words$word) |>
+  dfm() |>
+  dfm_group(groups = decade)
+
+# Ključnost riječi za 2010-e u odnosu na 1980-e
+abby_keyness_chi2 <- textstat_keyness(abby_dfm, target = "2010-e")
+
+# Graf ključnosti
+textplot_keyness(abby_keyness_chi2, n = 15)
+```
+
+Rezultat se razlikuje od prethodnog jer hi-kvadrat test daje veću težinu čestim riječima. Za 2010-e najkarakterističnije su riječi *mom*, *relationship*, *feel*, *boyfriend*, *life* i *friends*, a za 1980-e riječi *letter*, *column*, *telephone*, *read* i *wrote*. Riječi poput *facebook* ili *online* ovdje nisu na vrhu jer su, iako ih u 1980-ima nema, i u 2010-ima razmjerno rijetke. Dvije mjere, dakle, odgovaraju na različita pitanja. Logaritam omjera pokazuje koje su riječi najviše svojstvene jednoj skupini, a hi-kvadrat koje razlike najviše pridonose ukupnoj razlici među skupinama. Funkcija `textplot_keyness()` crta graf u stilu paketa `ggplot2` pa mu se mogu dodavati slojevi, primjerice oznake osi.
+
+### Leksička disperzija i mreža riječi
+
+Grafovi učestalosti pokazuju koliko je riječ česta, ali ne i gdje se u tekstu pojavljuje. To pokazuje **graf leksičke disperzije** (engl. *lexical dispersion plot*) koji se zbog izgleda naziva i rendgenski graf (engl. *x-ray plot*). Svaki dokument prikazan je kao vodoravna traka, a svako pojavljivanje riječi kao okomita crtica na mjestu na kojem se riječ pojavljuje. Graf crtamo funkcijom `textplot_xray()` kojoj kao argumente zadajemo rezultate pretraživanja ključnih riječi u kontekstu (`kwic()`), po jedan za svaku riječ. Kao dokumente uzimamo desetljeća. Budući da su pisma poredana od najstarijeg prema najnovijem, položaj crtice unutar trake pokazuje i kada je unutar desetljeća riječ upotrijebljena.
+
+```{r}
+# Korpus s jednim dokumentom za svako desetljeće
+abby_decade_tokens <- abby |>
+  group_by(decade) |>
+  summarise(text = paste(text, collapse = " ")) |>
+  corpus(docid_field = "decade", text_field = "text") |>
+  tokens()
+
+# Graf leksičke disperzije
+textplot_xray(
+  kwic(abby_decade_tokens, "aids"),
+  kwic(abby_decade_tokens, "smoking"),
+  kwic(abby_decade_tokens, "facebook")
+)
+```
+
+Os x pokazuje relativni položaj u dokumentu, od 0 na početku do 1 na kraju. Graf pokazuje da se riječ *aids* gusto pojavljuje u 1980-ima i ranim 1990-ima, a kasnije tek povremeno. Riječ *smoking* pojavljuje se kroz cijelo razdoblje, ali sve rjeđe. Riječ *facebook* pojavljuje se tek u drugoj polovici 2000-ih, a u 2010-ima ravnomjerno kroz cijelo desetljeće. Graf leksičke disperzije posebno je koristan kod dugih tekstova, primjerice romana, u kojima pokazuje u kojim se dijelovima teksta pojavljuje neki lik ili tema.
+
+Odnose među riječima, koje smo obradili u poglavlju o odnosima među riječima, prikazuje **mreža riječi**. Riječi su čvorovi, a riječi koje se pojavljuju zajedno povezane su bridovima. Ovdje kao primjer crtamo mrežu bigrama bez zaustavnih riječi koji se u pismima pojavljuju barem 100 puta. Postupak je detaljno objašnjen u tom poglavlju.
+
+```{r}
+#| fig-height: 7
+# Bigrami bez zaustavnih riječi koji se pojavljuju barem 100 puta
+abby_bigram_graph <- abby |>
+  unnest_tokens(bigram, text, token = "ngrams", n = 2) |>
+  filter(!is.na(bigram)) |>
+  separate(bigram, c("word1", "word2"), sep = " ") |>
+  filter(
+    !word1 %in% abby_stop_words$word,
+    !word2 %in% abby_stop_words$word,
+    !str_detect(word1, "[0-9]"),
+    !str_detect(word2, "[0-9]")
+  ) |>
+  count(word1, word2, sort = TRUE) |>
+  filter(n >= 100) |>
+  graph_from_data_frame()
+
+# Mreža bigrama
+set.seed(2024)
+ggraph(abby_bigram_graph, layout = "fr") +
+  geom_edge_link(
+    aes(edge_alpha = n),
+    show.legend = FALSE,
+    arrow = arrow(type = "closed", length = unit(0.1, "inches")),
+    end_cap = circle(0.07, "inches")
+  ) +
+  geom_node_point(colour = "lightblue", size = 4) +
+  geom_node_text(aes(label = name), vjust = 1, hjust = 1) +
+  theme_void()
+```
+
+Mreža se sastoji od 25 bigrama i nekoliko malih skupina. Najčešći je bigram *months ago* (664 pojavljivanja), a uz njega je i *weeks ago* jer čitatelji svoje probleme često počinju opisivati od trenutka kad su nastali. Slijede ustaljeni izrazi poput *feel guilty*, *happily married*, *child support* i *engagement ring* koji upućuju na teme pisama, osjećaj krivnje, brak, razvod i zaruke. Riječ *phone* povezana je s riječima *call*, *calls* i *cell*, a riječi *close* i *time* s više drugih riječi. Imena mjesta, poput *san francisco*, *los angeles* i *north carolina*, pojavljuju se zato što se pisma često potpisuju mjestom iz kojeg čitatelj piše.
+
+## Dobra praksa u vizualizaciji teksta
+
+Na kraju sažimamo nekoliko pravila koja smo primijenili u ovom poglavlju. Riječi i druge kategorije treba poredati prema vrijednosti koju prikazujemo, a ne abecedno, i postaviti ih na os y kako bi se mogle čitati vodoravno. Kad se uspoređuju skupine različite veličine, treba prikazivati udjele, a ne apsolutne brojeve. Kad se vrijednosti razlikuju za nekoliko redova veličine, kao što je čest slučaj s učestalošću riječi, treba koristiti logaritamsku skalu.
+
+Broj prikazanih riječi treba prilagoditi svrsi. Graf s pet riječi ne kaže mnogo, a graf s pedeset riječi teško se čita pa se obično prikazuje deset do dvadeset riječi. Boja treba nositi informaciju. Ako je skupina već označena naslovom grafa, boja nije potrebna, a ako je potrebna, treba birati ljestvice boja koje su čitljive i osobama koje ne razlikuju sve boje. Osi treba označiti razumljivim nazivima, s mjernim jedinicama, a ne nazivima varijabli iz koda.
+
+Konačno, graf nije uvijek najbolji izbor. Kad čitatelj treba točne vrijednosti, primjerice broj pojavljivanja pet riječi, tablica je preglednija od grafa. Graf je bolji kad treba pokazati obrazac, odnosno što je veće, što raste, što se razlikuje ili što ide zajedno.

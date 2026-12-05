@@ -1,0 +1,616 @@
+---
+title: "Regularni izrazi"
+description: "U prethodnom smo poglavlju u tekstu tražili točno zadane riječi i znakove, no u stvarnom radu češće znamo kakav oblik ima ono što tražimo nego što ono točno glasi. Primjeri takvih oblika su adrese e-pošte, brojevi telefona, datumi ili iznosi plaća, a koji se u svakom se tekstu zapisuju drugačije, ali imaju prepoznatljiv oblik. Takvi prepoznatljivi izrazi nazivaju se regularnim izrazima. Regularni izrazi formalni su jezik za opisivanje uzoraka u tekstu i jedan od najmoćnijih alata za rad s tekstualnim nizovima u R-u. Stoga je za rad s tekstom ključno poznavati sintaksu regularnih izraza, od metaznakova, klasa znakova, kvantifikatora do sidara, ali i načine sastavljanja složenih uzoraka te izdvajanja podataka iz teksta u podatkovni okvir."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: FALSE
+library(tidyverse)
+library(stringr)
+library(glue)
+
+job_ads <- c(
+  research_assistant = "Research Assistant (Survey Methods)\nRef. No. RA-2027-014\nThe Northbridge Institute for Social Research is looking for a Research Assistant to join its survey team for 2 years. The position is full-time (37.5 hours per week) and based at our office at 14 Mill Lane, Cambridge CB2 1RX. Salary: £29,500–£32,000 per annum. Applicants should hold a Master's degree (MA or MSc) in Sociology or a related field and have experience with R or Stata. Apply by 15 March 2027 via https://careers.example.org/jobs/RA-2027-014. Informal enquiries to Dr Jane Holloway (j.holloway@northbridge.example.org, +44 20 7946 0958).",
+  data_analyst = "Data Analyst – Text Data (m/f/d)\nJob ID: 48213\nThe Centre for Digital Society, Lindenweg 8, 10115 Berlin, is hiring a Data Analyst to work on large collections of news and social media texts. You will build text classifiers in Python or R and support researchers in our projects. 39 hours per week, salary EUR 3,850 gross per month. Deadline: 2027-03-31. Send your CV to jobs@digitalsociety.example.com or call +49 30 1234 5678. #hiring #textmining",
+  policy_researcher = "Junior Policy Researcher\nReference: POL-07\nRiverton City Council is seeking a junior researcher to analyse data on housing and local inequality. This is a full-time position. Salary range: $54,000 - $61,500 per year. Location: 220 Main Street, Suite 400, Riverton, OR 97301. Applications close on April 8th, 2027. Questions? Email HR@Riverton-Council.example.com or call (503) 555-0147.",
+  outreach_coordinator = "Community Outreach Coordinator (part-time)\nRef.: COC-2027-3\nThe Centre for Social Inclusion in Zagreb is looking for a coordinator to work with local communities and volunteers. Part-time (20 h/week), net salary 1.150,00 EUR per month. Address: Ilica 245, 10000 Zagreb. Applications should be sent by 20.4.2027. to posao@inclusion.example.org. For more information, contact Ivana Šimić on 01/2345-678.",
+  phd_position = "PhD Position in Computational Sociology\nVacancy number: SOC/PHD/03\nEastmoor University offers a fully funded 4-year PhD position on political polarisation in online discussions. The gross monthly salary starts at €2,770 and rises to €3,539 in the fourth year. Requirements: a Master's degree in Sociology, Political Science or Data Science and good programming skills. The position is located at Kloosterstraat 12, 3511 AB Utrecht. Applications are accepted until the 1st of May 2027 at https://www.example.org/vacancies/soc-phd-03. Contact: Prof. Anna de Vries, a.devries@eastmoor.example.org.",
+  ux_researcher = "UX Researcher (freelance, remote)\nRef: UXR-112\nA small software company is looking for a freelance researcher to run user interviews and usability tests (approx. 10 hours per week). Rate: 45 EUR/hour. Deadline: 03/05/2027. To apply, write to talent [at] example.com with the subject \"UXR-112\". Phone: +44 7700 900123."
+)
+```
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: oglasi za posao"}
+Regularne izraze u ovom ćemo poglavlju pokazivati na šest kratkih oglasa za posao. Oglase je za potrebe ovog poglavlja izradio jezični model umjetne inteligencije. Riječ je o oglasima za istraživačkog asistenta, analitičara tekstualnih podataka, istraživača javnih politika, koordinatora rada u zajednici, doktoranda i UX istraživača. Ustanove, osobe, adrese i brojevi telefona u njima su izmišljeni, a adrese e-pošte i poveznice koriste domene koje su rezervirane upravo za primjere.
+
+Oglasi su spremljeni u imenovani vektor `job_ads` u kojem je svaki oglas jedan element, a svaki element ima ime prema radnom mjestu, primjerice `research_assistant` ili `phd_position`. Svaki oglas u prvom retku ima naziv radnog mjesta, u drugom šifru oglasa, a u trećem opis s adresom e-pošte, poveznicom, brojem telefona, adresom, rokom za prijavu i plaćom. Oglasi su namjerno napisani tako kao da su ih objavili različiti poslodavci u različitim zemljama pa su isti podaci u svakom oglasu zapisani drugačije. Rokovi su, primjerice, zapisani kao *15 March 2027*, *2027-03-31*, *April 8th, 2027*, *20.4.2027.*, *1st of May 2027* i *03/05/2027*, a plaće u funtama, eurima i dolarima, godišnje, mjesečno ili po satu, s različitim oznakama tisućica i decimala.
+
+Na oglasima ćemo najprije upoznati pojedine dijelove regularnih izraza, a zatim ćemo iz njih korak po korak izdvojiti naziv radnog mjesta, šifru oglasa, adresu e-pošte, poveznicu, broj telefona, rok za prijavu i plaću te sve podatke složiti u jedan podatkovni okvir. Ovako, primjerice, izgleda oglas za istraživačkog asistenta.
+
+```{r}
+# Ispis oglasa za istraživačkog asistenta
+writeLines(job_ads[["research_assistant"]])
+```
+:::
+
+**Regularni izrazi** (*regular expressions*) su jezik za opisivanje uzoraka u nizovima znakova. Sam regularni izraz zapravo je niz znakova, ali u njemu pojedini znakovi imaju posebno značenje. Umjesto da u tekstu tražimo točno određenu riječ, regularnim izrazom opisujemo oblik onoga što tražimo, primjerice četiri uzastopne znamenke, riječ s velikim početnim slovom ili niz znakova u kojem se nalazi znak `@`. U praksi se regularni izrazi koriste za:
+
+- provjeru podudaranja (npr. počinje li tekst brojem),
+
+- izdvajanje dijelova teksta (npr. adrese e-pošte, brojeva ili datuma),
+
+- čišćenje teksta (npr. uklanjanje višestrukih razmaka ili suvišnih simbola) te
+
+- općenito za pripremu teksta za njegovu analizu.
+
+Iako je s regularnim izrazima moguće raditi i funkcijama osnovnog R-a, znatno je jednostavniji način rada s regularnim izrazima kroz paket `stringr`. Njegove funkcije imaju dosljedne nazive i argumente, niz im je uvijek prvi, a uzorak drugi argument, a rezultate vraćaju u predvidljivom obliku pa ih je lako povezivati. Većinu tih funkcija upoznali smo u prethodnom poglavlju gdje smo uzorak zadavali unutar funkcije `fixed()` kako bi se tumačio doslovno. Kad uzorak zadamo bez te funkcije, `stringr` ga tumači kao regularni izraz.
+
+Najjednostavnija i najpraktičnija funkcija paketa je `str_extract_all()` koja iz niza izdvaja sve dijelove koji odgovaraju zadanom uzorku, a za pronalaženje podudaranja koristi se i funkcija `str_view_all()` koja se koristi za vizualizaciju podudaranja između regularnog izraza i elemenata u nizovima, odnosno pomaže jasno vidjeti gdje i kako se uzorak podudara s tekstom.
+
+## Sintaksa regularnih izraza
+
+Rad s regularnim izrazima zahtijeva poznavanje posebne sintakse u kojoj pojedini znakovi imaju specifično značenje, a kojima se opisuje uzorak koji tražimo.
+
+Najjednostavniji regularni izraz je obična riječ. Većina znakova u regularnom izrazu, poput slova i znamenki označava samu sebe pa uzorak `full-time` pronalazi upravo niz *full-time*.
+
+```{r}
+# Je li riječ o poslu s punim radnim vremenom
+str_detect(job_ads, pattern = "full-time")
+```
+
+Puno radno vrijeme izrijekom se spominje samo u oglasu za istraživačkog asistenta i u oglasu za istraživača javnih politika.
+
+Neki znakovi u regularnim izrazima ne označavaju sami sebe, nego imaju posebno značenje, pa ih nazivamo **metaznakovima**. To su `.`, `\`, `|`, `(`, `)`, `[`, `]`, `{`, `}`, `^`, `$`, `*`, `+` i `?`. Najjednostavniji od njih je točka koja označava bilo koji znak osim novog retka. Recimo da u oglasu za analitičara podataka tražimo decimalni broj *3.8*. Uzorak `3.8` pronaći će i svaki niz u kojem se između znamenki *3* i *8* nalazi bilo koji znak.
+
+```{r}
+# Točka kao bilo koji znak
+str_view(job_ads[["data_analyst"]], pattern = "3.8")
+```
+
+Uzorak je pronašao početak iznosa plaće *3,850* jer je zarez između *3* i *8* jednako dobar znak kao i svaki drugi. Oglas ovdje funkciji `str_view()` predajemo s dvjema uglatim zagradama (`[["data_analyst"]]`), a ne s jednima. Jednim uglatim zagradama dobili bismo element vektora zajedno s njegovim imenom, a novije inačice paketa `stringr` tada javljaju pogrešku kada se uzorak u tekstu pojavljuje više puta, dok dvjema uglatim zagradama dobivamo samo tekst, bez imena.
+
+Želimo li da metaznak označava sam sebe, ispred njega stavljamo obrnutu kosu crtu (`\`), a takav postupak nazivamo **izbjegavanjem** (engl. *escaping*). Uzorak `\.` tako označava doslovnu točku. Ovdje se, međutim, javlja jedna nezgoda. Obrnuta kosa crta i u R-ovim nizovima ima posebno značenje, kao što smo vidjeli u prethodnom poglavlju, pa ju u nizu moramo zapisati dvaput. Regularni izraz `\.` u R-u se zato zapisuje kao `"\\."`, a regularni izraz `\d` kao `"\\d"`. Prva obrnuta kosa crta pritom R-u govori da je druga dio niza, a druga regularnom izrazu govori da točka nije metaznak. Isto vrijedi i za zagrade pa doslovnu otvorenu zagradu zapisujemo kao `"\\("`, a zatvorenu kao `"\\)"`. Pronađimo tako pozivni broj u zagradama u oglasu za istraživača javnih politika.
+
+```{r}
+# Pronalaženje pozivnog broja u zagradama
+str_view(job_ads[["policy_researcher"]], pattern = "\\(503\\)")
+```
+
+Ako želimo da cijeli uzorak bude doslovan, jednostavnije je koristiti funkciju `fixed()` iz prethodnog poglavlja. Postoji i suprotna mogućnost. Kad uzorak zadamo unutar funkcije `regex()`, možemo mu dodati i neke postavke, a najkorisnija je `ignore_case = TRUE` kojom se zanemaruje razlika između velikih i malih slova. Pogledajmo koliko se puta u oglasima pojavljuje riječ *sociology*, najprije uz razlikovanje velikih i malih slova, a zatim bez njega.
+
+```{r}
+# Broj pojavljivanja uz razlikovanje velikih i malih slova
+str_count(job_ads, pattern = "sociology")
+
+# Broj pojavljivanja bez razlikovanja velikih i malih slova
+str_count(job_ads, pattern = regex("sociology", ignore_case = TRUE))
+```
+
+Uz razlikovanje velikih i malih slova riječ nije pronađena nijednom jer se u oglasima pojavljuje samo kao naziv struke ili dio naziva radnog mjesta, a tada se u engleskom piše velikim početnim slovom. Tek kad smo zanemarili velika i mala slova, pronađena je jednom u oglasu za istraživačkog asistenta i dvaput u oglasu za doktoranda.
+
+### Klase znakova
+
+Često ne tražimo jedan određeni znak, nego bilo koji znak neke vrste, primjerice bilo koju znamenku ili bilo koje slovo. Za to služe **klase znakova**, a najčešće korištene klase prikazane su u tablici u nastavku.
+
+| Izraz                | Značenje                                                   |
+|----------------------|------------------------------------------------------------|
+| `.`                  | bilo koji znak osim prijeloma reda                         |
+| `\\.`                | doslovna točka                                             |
+| `\\d`                | brojevi (0-9)                                              |
+| `\\D`                | bilo koji znak osim brojeva                                |
+| `\\w`                | slova, brojevi ili donja crta                              |
+| `\\W`                | bilo koji znak osim slova, brojeva i donje crte            |
+| `"\\s"`              | bjelina (razmak, tabulator ili novi redak)                 |
+| `"\\S"`              | bilo koji znak osim bjeline                                |
+| `"\\p{L}"`           | bilo koje slovo, bez obzira na jezik i pismo               |
+| `"\\p{Lu}"`          | bilo koje veliko slovo                                     |
+| `"\\p{Ll}"`          | bilo koje malo slovo                                       |
+| `[A-Za-z]`           | veliko ili malo slovo engleske abecede                     |
+| `[A-Za-zČĆĐŠŽčćđšž]` | veliko ili malo slovo (uključujući č, ć, đ, š i ž)         |
+| `[aeiou]`            | bilo koji od navedenih znakova (ovdje mali samoglasnici)   |
+| `"[^aeiou]"`         | bilo koji znak osim navedenih                              |
+| `"[[:punct:]]"`      | bilo koji znak interpunkcije                               |
+
+Klasa `\\d` obuhvaća bilo koju znamenku pa njome možemo, primjerice, prebrojiti koliko znamenki ima svaki oglas. Velika slova u klasama `\\D`, `\\W` i `\\S` obrću značenje pa `\\D` obuhvaća sve znakove osim znamenki.
+
+```{r}
+# Broj znamenki u svakom oglasu
+str_count(job_ads, pattern = "\\d")
+```
+
+Vlastitu klasu znakova sastavljamo tako da znakove stavimo u uglate zagrade. Klasa `[aeiou]` obuhvaća bilo koji od pet malih samoglasnika, a crticom se mogu zadati i rasponi, pa `[a-z]` obuhvaća sva mala, a `[A-Z]` sva velika slova engleske abecede. Kad je znak `^` prvi unutar uglatih zagrada, značenje klase se obrće pa `[^aeiou]` obuhvaća bilo koji znak osim malih samoglasnika. Unutar uglatih zagrada većina metaznakova gubi posebno značenje, pa klasa `[\\d.,]` obuhvaća znamenke, doslovnu točku i zarez, odnosno sve znakove od kojih se sastoji zapis iznosa poput *3,850* ili *1.150,00*.
+
+Rasponi poput `[A-Z]` i `[a-z]` imaju jedan važan nedostatak. Obuhvaćaju samo slova engleske abecede pa ne prepoznaju slova poput *č*, *ć*, *š*, *ž*, *é* ili *ü*. To se jasno vidi ako u oglasu za koordinatora rada u zajednici pokušamo pronaći sve riječi koje počinju velikim slovom. Uzorak `[A-Z][a-z]+` traži jedno veliko slovo iza kojeg slijedi jedno ili više malih slova, a znak `+` upoznat ćemo u sljedećem odjeljku.
+
+```{r}
+# Riječi s velikim početnim slovom prema engleskoj abecedi
+str_extract_all(job_ads["outreach_coordinator"], pattern = "[A-Z][a-z]+")
+```
+
+Uzorak je pronašao ime kontaktne osobe *Ivana*, ali ne i njezino prezime *Šimić* jer slovo *Š* nije obuhvaćeno klasom `[A-Z]`. Slova hrvatske abecede možemo, doduše, dodati u klasu, pa klasa `[A-Za-zČĆĐŠŽčćđšž]` obuhvaća i njih, ali i dalje ne obuhvaća slova poput *é* i *ü*. Zato je bolje koristiti Unicode klase, i to `\\p{L}` za bilo koje slovo, `\\p{Lu}` za veliko i `\\p{Ll}` za malo slovo, bez obzira na jezik i pismo.
+
+```{r}
+# Riječi s velikim početnim slovom prema Unicode klasama
+str_extract_all(job_ads["outreach_coordinator"], pattern = "\\p{Lu}\\p{Ll}+")
+```
+
+Sada je među rezultatima i prezime *Šimić*. Pri radu s tekstovima koji sadrže slova izvan engleske abecede, a osobito s tekstovima na hrvatskom jeziku, zato uvijek treba koristiti Unicode klase, a ne raspone poput `[A-Z]` i `[a-z]`.
+
+Klasa `\\w` također obuhvaća slova svih jezika, ali uz njih obuhvaća i znamenke i donju crtu pa nije isto što i slovo. Klasa `[[:punct:]]` obuhvaća znakove interpunkcije, a klasa `\\s` bjeline. Klase se mogu i kombinirati pa klasa `[\\p{L}\\d]` obuhvaća bilo koje slovo ili znamenku.
+
+### Kvantifikatori
+
+Klasa znakova opisuje samo jedan znak, a rijetko tražimo samo jedan znak. Zato se, osim znakova iz tablice, u regularnim izrazima koriste i **kvantifikatori** (*quantifiers*) koji se pišu neposredno iza elementa na koji se odnose. Oni određuju koliko se puta element koji im neposredno prethodi smije ili mora ponoviti. Element pritom može biti jedan znak (npr. `b`), klasa znakova (npr. `\\d` ili `[aeiou]`) ili cijela grupa u zagradama.
+
+Broj ponavljanja najpreciznije se zadaje vitičastim zagradama `{}` pri čemu:
+
+- zagrada s jednim brojem (npr. `{2}`) znači da se element mora pojaviti točno toliko puta,
+
+- zagrada s dva broja odvojena zarezom (npr. `{2,4}`) zadaje najmanji i najveći dopušteni broj ponavljanja, a
+
+- zagrada s jednim brojem iza kojeg slijedi zarez (npr. `{2,}`) zadaje samo donju granicu, dok gornje granice nema.
+
+Uzorak `\\d{4}` označava četiri uzastopne znamenke. Mogli bismo pomisliti da ćemo njime iz oglasa izdvojiti godine, ali rezultat pokazuje nešto drugo.
+
+```{r}
+# Izdvajanje četiriju uzastopnih znamenki
+str_extract_all(job_ads, pattern = "\\d{4}")
+```
+
+Budući da jedan oglas može sadržavati više podudaranja, koristimo funkciju `str_extract_all()` koja vraća listu s jednim elementom za svaki oglas. Uz godinu *2027* uzorak je izdvojio i dijelove brojeva telefona, poput *7946* i *0958*, ali i prve četiri znamenke duljih brojeva, primjerice *4821* iz šifre oglasa *48213* i *1011* iz poštanskog broja *10115*. Uzorak, naime, ne zna što je godina, nego samo traži četiri znamenke zaredom bez obzira na to jesu li dio duljeg broja. Kako se to sprječava, vidjet ćemo u sljedećem odjeljku.
+
+Dodatno, postoje još tri znaka za kvantifikacije. Znak plus (`+`) označava da se element pojavljuje jednom ili više puta, zvjezdica (`*`) da se pojavljuje nula ili više puta, a upitnik (`?`) da se pojavljuje nula puta ili jednom, odnosno da je neobavezan. Pomoću njih možemo izdvojiti broj radnih sati tjedno koji je u oglasima zapisan kao *37.5 hours*, *39 hours*, *10 hours* i *20 h*. Uzorak `\\d+(\\.\\d+)? ?h(ours)?\\b` traži jednu ili više znamenki, zatim neobavezan decimalni dio koji se sastoji od točke i znamenki, neobavezan razmak, slovo *h* i neobavezan nastavak *ours*. Granica riječi `\\b` na kraju uzorka, koju ćemo upoznati u sljedećem odjeljku, sprječava da uzorak pronađe slovo *h* na početku neke druge riječi.
+
+```{r}
+# Izdvajanje broja radnih sati
+str_extract_all(job_ads, pattern = "\\d+(\\.\\d+)? ?h(ours)?\\b")
+```
+
+Ključno je razumjeti razliku između plusa i zvjezdice. Uz plus element se mora pojaviti barem jednom, a uz zvjezdicu je potpuno neobavezan pa se uzorak sa zvjezdicom podudara i s praznim nizom. Uzorak `\\d*` tako se podudara sa svakim tekstom pa i s onim u kojem nema nijedne znamenke jer nula znamenki postoji u svakom nizu. Zvjezdica je zato korisna samo kao dio šireg uzorka, a kad tražimo nešto što mora postojati, koristimo plus.
+
+Kvantifikatori `+`, `*` i `{n,m}` uvijek uzimaju što je moguće više znakova. To je najčešće upravo ono što želimo pa uzorak `\\d+` izdvaja cijele brojeve, a ne pojedinačne znamenke. Katkad nam, međutim, to nije potrebno. Recimo da iz oglasa za istraživačkog asistenta želimo izdvojiti sve dijelove teksta u zagradama. Uzorak `\\(.*\\)` traži otvorenu zagradu, zatim bilo koje znakove i zatvorenu zagradu.
+
+```{r}
+# Pohlepni kvantifikator
+str_extract_all(job_ads["research_assistant"], pattern = "\\(.*\\)")
+```
+
+Prvi je rezultat ispravan jer je dio naslova koji se nalazi u zasebnom retku, a točka ne obuhvaća novi redak. Drugi je rezultat, međutim, jedan dugi niz od prve otvorene do posljednje zatvorene zagrade u trećem retku jer je kvantifikator `*` uzeo što je više znakova mogao. Ako iza kvantifikatora dodamo upitnik, on uzima što je moguće manje znakova pa se podudaranje zaustavlja na prvoj sljedećoj zatvorenoj zagradi.
+
+```{r}
+# Lijeni kvantifikator
+str_extract_all(job_ads["research_assistant"], pattern = "\\(.*?\\)")
+```
+
+Upitnik tako ima dvije uloge. Iza znaka, klase ili grupe označava da je element neobavezan, a iza drugog kvantifikatora da je taj kvantifikator lijen. Isti se rezultat može dobiti i negiranom klasom znakova. Uzorak `\\([^)]+\\)` traži otvorenu zagradu, zatim jedan ili više znakova koji nisu zatvorena zagrada i na kraju zatvorenu zagradu. Unutar uglatih zagrada zatvorena zagrada gubi posebno značenje pa je ondje ne moramo izbjegavati. Takav je uzorak često pouzdaniji od lijenog kvantifikatora jer točno kaže koji znakovi smiju biti unutar zagrada.
+
+```{r}
+# Negirana klasa znakova umjesto lijenog kvantifikatora
+str_extract_all(job_ads["research_assistant"], pattern = "\\([^)]+\\)")
+```
+
+| Kvantifikator | Značenje                         | Isto kao |
+|---------------|----------------------------------|----------|
+| `{n}`         | točno *n* puta                   |          |
+| `{n,m}`       | najmanje *n*, a najviše *m* puta |          |
+| `{n,}`        | najmanje *n* puta                |          |
+| `+`           | jednom ili više puta             | `{1,}`   |
+| `*`           | nula ili više puta               | `{0,}`   |
+| `?`           | nula puta ili jednom             | `{0,1}`  |
+
+### Sidra i granice riječi
+
+Dosadašnji uzorci tražili su podudaranje bilo gdje u nizu. **Sidra** (engl. *anchors*) određuju mjesto na kojem se podudaranje mora nalaziti, a sama ne odgovaraju nijednom znaku. Znak `^` označava početak, a znak `$` kraj niza. Svaki oglas počinje nazivom radnog mjesta koji je zapisan u prvom retku pa uzorkom `^.+` možemo izdvojiti nazive svih oglasa. Točka ne obuhvaća novi redak pa se podudaranje zaustavlja na kraju prvog retka.
+
+```{r}
+# Izdvajanje prvog retka svakog oglasa
+str_extract(job_ads, pattern = "^.+")
+```
+
+Znak `^` ima, dakle, dva različita značenja, ovisno o mjestu na kojem se nalazi. Izvan uglatih zagrada označava početak niza, a kao prvi znak unutar njih obrće značenje klase. Uzorkom `\\S+$`, s druge strane, izdvajamo posljednju riječ svakog oglasa, zajedno s interpunkcijom.
+
+```{r}
+# Izdvajanje posljednje riječi
+str_extract(job_ads, pattern = "\\S+$")
+```
+
+Prema zadanim postavkama znakovi `^` i `$` označavaju početak i kraj cijelog niza, čak i kad se niz sastoji od više redaka. Želimo li da označavaju početak i kraj svakog retka, uzorak zadajemo unutar funkcije `regex()` s postavkom `multiline = TRUE`. Uzorak `^.+$` tada obuhvaća svaki redak zasebno pa njime oglas možemo rastaviti na retke.
+
+```{r}
+# Izdvajanje svakog retka
+str_extract_all(job_ads["research_assistant"], pattern = regex("^.+$", multiline = TRUE))
+```
+
+**Granica riječi** (engl. *word boundary*) zapisuje se kao `\\b` i označava mjesto između znaka riječi i znaka koji to nije, odnosno početak ili kraj riječi. Ni ona ne odgovara nijednom znaku. Stavimo li granicu riječi na oba kraja uzorka, uzorak će pronaći samo cijele riječi. Vratimo se uzorku za četiri znamenke koji je izdvajao i dijelove duljih brojeva.
+
+```{r}
+# Izdvajanje samo brojeva s točno četiri znamenke
+str_extract_all(job_ads, pattern = "\\b\\d{4}\\b")
+```
+
+Sada više nisu izdvojeni dijelovi šifre *48213* ni poštanskih brojeva *10115*, *97301* i *10000*, jer uzorak zahtijeva da broj ondje počne i završi. I dalje su, međutim, izdvojeni dijelovi brojeva telefona, poput *7946* i *0958*, jer su razmaci između skupina znamenki granice riječi. Ovaj primjer dobro pokazuje da regularni izraz prepoznaje oblik niza, a ne njegovo značenje pa uzorak uvijek treba provjeriti na stvarnom tekstu.
+
+### Alternacija i grupiranje
+
+**Okomita crta** (`|`) znači *ili* i dijeli uzorak na mogućnosti od kojih se bilo koja može podudarati s nizom. Uzorkom `£|€|\\$|EUR` tako jednim uzorkom pronalazimo sve oznake valuta koje se pojavljuju u oglasima. Znak dolara je metaznak pa ga izbjegavamo.
+
+```{r}
+# Pronalaženje oznaka valuta
+str_extract_all(job_ads, pattern = "£|€|\\$|EUR")
+```
+
+Okomita crta dijeli cijeli uzorak, a ne samo znakove koji su joj najbliži. Kad želimo da se mogućnosti odnose samo na dio uzorka, stavljamo ih u **zagrade**. Uzorak `(full|part)-time` tako traži riječ *full* ili riječ *part* iza koje slijedi *-time*, dok bi uzorak `full|part-time` tražio riječ *full* ili niz *part-time*. Dodamo li postavku `ignore_case = TRUE`, pronaći ćemo i oblik *Part-time* koji se nalazi na početku rečenice u oglasu za koordinatora.
+
+```{r}
+# Puno ili nepuno radno vrijeme
+str_extract_all(job_ads, pattern = regex("(full|part)-time", ignore_case = TRUE))
+```
+
+Zagrade imaju i drugu ulogu jer se kvantifikator iza njih odnosi na cijeli sadržaj zagrada. Tako smo već u uzorku za radne sate zapisali `(ours)?`, odnosno neobavezan nastavak *ours*, a uzorak `(st|nd|rd|th)?` označavao bi neobavezan nastavak engleskog rednog broja kakav se pojavljuje u datumima poput *April 8th, 2027* ili *1st of May 2027*.
+
+Kad mogućnosti ima mnogo, uzorak je lakše sastaviti od vektora. U prethodnom smo poglavlju vidjeli da funkcija `str_c()` s argumentom `collapse` spaja elemente vektora u jedan niz, a ako kao separator zadamo okomitu crtu, dobivamo uzorak u kojem je svaki element jedna mogućnost. Sastavimo tako uzorak od naziva mjeseci koji će nam trebati pri izdvajanju rokova za prijavu.
+
+```{r}
+# Nazivi mjeseci
+mjeseci <- c("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+# Spajanje naziva u uzorak
+uzorak_mjeseci <- str_c(mjeseci, collapse = "|")
+
+# Pregled
+uzorak_mjeseci
+```
+
+### Grupe hvatanja i povratne reference
+
+Zagrade u regularnom izrazu ne služe samo za grupiranje. Svaki dio uzorka u zagradama ujedno je i **grupa hvatanja** (engl. *capturing group*) čiji se sadržaj može zasebno izdvojiti. Za to služi funkcija `str_match()` koja vraća matricu u kojoj je u prvom stupcu cijelo podudaranje, a u svakom sljedećem stupcu sadržaj jedne grupe. U oglasu za istraživača javnih politika broj telefona zapisan je u američkom obliku *(503) 555-0147* pa ga možemo opisati uzorkom s tri grupe, za pozivni broj, prvi i drugi dio broja.
+
+```{r}
+# Izdvajanje dijelova broja telefona
+str_match(job_ads["policy_researcher"], pattern = "\\((\\d{3})\\) (\\d{3})-(\\d{4})")
+```
+
+Funkcija `str_match()` izdvaja samo prvo podudaranje, a funkcija `str_match_all()` sva podudaranja. Grupama možemo dati i imena tako da iza otvorene zagrade napišemo upitnik i ime u šiljastim zagradama, primjerice `(?<korisnik>...)`. Imena tada postaju nazivi stupaca matrice. Ime grupe smije sadržavati samo slova engleske abecede i znamenke pa ne smije sadržavati hrvatska slova, razmake ili donju crtu. Rastavimo tako adrese e-pošte na korisničko ime koje se nalazi ispred znaka `@` i domenu koja se nalazi iza njega.
+
+```{r}
+# Rastavljanje adresa e-pošte na korisničko ime i domenu
+str_match(job_ads, pattern = "(?<korisnik>[\\w.]+)@(?<domena>[\\w.-]+\\w)")
+```
+
+Uzorak za domenu završava klasom `\\w` kako se točka na kraju rečenice ne bi smatrala dijelom adrese, a u oglasu za UX istraživača adresa nije pronađena jer je znak `@` ondje zapisan kao *[at]*. To ćemo riješiti u nastavku poglavlja.
+
+Sadržaj grupa može se koristiti i pri zamjeni teksta. U argumentu `replacement` funkcija `str_replace()` i `str_replace_all()` na sadržaj pojedine grupe pozivamo se njezinim rednim brojem, ispred kojeg stoje dvije obrnute kose crte, pa se `\\1` zamjenjuje sadržajem prve grupe, `\\2` sadržajem druge i tako dalje. Takve se oznake nazivaju **povratne reference** (engl. *backreferences*). Pomoću njih možemo promijeniti redoslijed dijelova datuma pa rok iz oglasa za koordinatora, zapisan kao *20.4.2027.*, zapisati u međunarodnom obliku *godina-mjesec-dan*.
+
+```{r}
+# Zapisivanje datuma u obliku godina-mjesec-dan
+str_replace(
+  job_ads["outreach_coordinator"],
+  pattern = "(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})\\.",
+  replacement = "\\3-\\2-\\1"
+)
+```
+
+Datum je sada zapisan kao *2027-4-20*. Katkad zagrade trebamo samo za grupiranje, a sadržaj nam nije potreban. Tada koristimo **grupu bez hvatanja** (engl. *non-capturing group*) koja se zapisuje kao `(?:...)`. Takva grupa ponaša se jednako kao obična, ali se njezin sadržaj ne izdvaja i ne dobiva redni broj pa ne remeti numeriranje ostalih grupa.
+
+## Pogled unaprijed i unatrag
+
+Ponekad želimo izdvojiti neki dio teksta samo ako se nalazi uz neki drugi dio, ali taj drugi dio ne želimo u rezultatu. Za to služe **pogled unaprijed** (engl. *lookahead*) i **pogled unatrag** (engl. *lookbehind*) koji, kao i sidra, ne odgovaraju nijednom znaku, nego samo provjeravaju što se nalazi ispred ili iza nekog mjesta u nizu. Pogled unaprijed zapisuje se kao `(?=...)` i provjerava slijedi li iza nekog mjesta zadani uzorak, a pogled unatrag zapisuje se kao `(?<=...)` i provjerava prethodi li tom mjestu zadani uzorak. Postoje i njihove negirane inačice, `(?!...)` i `(?<!...)` koje provjeravaju da zadani uzorak *ne* slijedi, odnosno *ne* prethodi.
+
+Uzorkom `(?<=€)\\d[\\d,]*` izdvajamo iznose ispred kojih se nalazi znak eura, a sam znak ne ulazi u rezultat.
+
+```{r}
+# Izdvajanje iznosa iza znaka eura
+str_extract_all(job_ads, pattern = "(?<=€)\\d[\\d,]*")
+```
+
+Na sličan način, uzorkom `\\d+(\\.\\d+)?(?= hours)` izdvajamo samo brojeve iza kojih slijedi riječ *hours* bez same riječi.
+
+```{r}
+# Izdvajanje brojeva iza kojih slijedi riječ hours
+str_extract_all(job_ads, pattern = "\\d+(\\.\\d+)?(?= hours)")
+```
+
+Broj sati iz oglasa za koordinatora pritom nije pronađen jer je ondje zapisan kao *20 h*.
+
+## Izdvajanje podataka u podatkovni okvir
+
+Regularni izrazi mogu se primijeniti i na stupce podatkovnog okvira. Tako iz nestrukturiranog teksta možemo izdvojiti podatke i spremiti ih u zasebne stupce. Sad imamo sve što nam je potrebno da iz oglasa korak po korak izdvojimo podatke i složimo ih u podatkovni okvir. Najprije ćemo oglase spremiti u podatkovni okvir u kojem stupac `ad` sadrži oznaku oglasa, a stupac `text` sam tekst.
+
+```{r}
+# Spremanje oglasa u podatkovni okvir
+job_ads_df <- tibble(
+  ad = names(job_ads),
+  text = job_ads
+)
+
+# Pregled
+job_ads_df
+```
+
+**1. Naziv radnog mjesta i šifra oglasa**
+
+Svaki oglas u prvom retku ima naziv radnog mjesta, a u drugom šifru oglasa, a ostatak oglasa zapisan je u trećem retku. Kad iz teksta želimo izdvojiti više podataka odjednom i svaki spremiti u zaseban stupac, koristimo funkciju `separate_wider_regex()` iz paketa `tidyr`. Uzorak joj se ne zadaje kao jedan niz, nego kao vektor dijelova uzorka. Svaki imenovani dio postaje novi stupac istog naziva, a neimenovani dijelovi moraju se podudarati s tekstom, ali se ne spremaju. Funkcija pritom zahtijeva da se uzorak podudara s cijelim tekstom, od prvog do posljednjeg znaka. Funkcija ima sljedeće argumente:
+
+- `data` - podatkovni okvir,
+
+- `cols` - stupac u kojem je tekst,
+
+- `patterns` - imenovani vektor dijelova regularnog izraza (svaki imenovani dio postaje novi stupac istog naziva, a neimenovani dijelovi moraju se podudarati s tekstom, ali se ne spremaju),
+
+- `too_few` - što učiniti kada se uzorak s nekim retkom ne podudara (zadana vrijednost `"error"` znači da funkcija javlja grešku),
+
+- `cols_remove` - treba li ukloniti izvorni stupac (zadana vrijednost je `TRUE`).
+
+Naziv i oznaku opisujemo klasom `[^\\n]+`, odnosno jednim ili više znakova koji nisu novi redak, a između njih stoji znak novog retka.
+
+```{r}
+# Izdvajanje naziva, oznake i opisa
+osnovno <- job_ads_df |>
+  separate_wider_regex(
+    cols = text,
+    patterns = c(
+      naziv = "[^\\n]+",
+      "\\n",
+      oznaka = "[^\\n]+",
+      "\\n",
+      opis = ".+"
+    )
+  )
+
+# Pregled
+osnovno |>
+  select(ad, naziv, oznaka)
+```
+
+Stupac `oznaka` sadrži šifru oglasa, ali i različite natpise ispred nje, poput *Ref. No.*, *Job ID:* ili *Vacancy number:*. Svim je oznakama zajedničko da je šifra posljednja riječ u retku pa je izdvajamo uzorkom `\\S+$`.
+
+```{r}
+# Izdvajanje šifre oglasa
+osnovno <- osnovno |>
+  mutate(sifra = str_extract(oznaka, pattern = "\\S+$"))
+
+# Pregled
+osnovno |>
+  select(ad, oznaka, sifra)
+```
+
+Izvorni stupac `text` funkcija `separate_wider_regex()` prema zadanim postavkama uklanja, a ako ga želimo zadržati, zadajemo argument `cols_remove = FALSE`. Ako se uzorak s nekim retkom ne podudara, funkcija javlja pogrešku. Argumentom `too_few = "align_start"` možemo zadati da takve retke popuni vrijednostima `NA`, ali je pogreška obično korisnija jer nas upozorava da podaci nisu izdvojeni iz svih redaka.
+
+**2. Adrese e-pošte, poveznice i brojevi telefona**
+
+Adresa e-pošte sastoji se od korisničkog imena, znaka `@` i domene, a koja se sastoji od dva ili više dijelova odvojenih točkom. Uzorak `[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+` zato traži jedan ili više znakova riječi, točaka, plusova ili crtica, zatim znak `@`, jedan ili više znakova riječi ili crtica te jedno ili više ponavljanja točke iza koje slijede znakovi riječi ili crtice. Grupu iza znaka `@` zapisujemo kao grupu bez hvatanja jer nam njezin sadržaj nije potreban. Budući da domena ne smije završiti točkom, uzorak neće obuhvatiti točku na kraju rečenice.
+
+U oglasu za UX istraživača znak `@` zapisan je kao *[at]*, kako adresu ne bi pronašli programi koji s internetskih stranica prikupljaju adrese za neželjenu poštu. Takav zapis prije izdvajanja funkcijom `str_replace_all()` zamjenjujemo znakom `@`, a pri čemu uglate zagrade izbjegavamo jer su metaznakovi, a uzorkom `\\s*` uklanjamo i razmake oko njih. Na kraju sve adrese funkcijom `str_to_lower()` pretvaramo u mala slova jer se u adresama e-pošte velika i mala slova ne razlikuju, a jedna je adresa zapisana i velikim slovima.
+
+```{r}
+# Izdvajanje adresa e-pošte
+kontakt <- job_ads_df |>
+  mutate(
+    text = str_replace_all(text, pattern = "\\s*\\[at\\]\\s*", replacement = "@"),
+    email = text |>
+      str_extract(pattern = "[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+") |>
+      str_to_lower()
+  )
+
+# Pregled
+kontakt |>
+  select(ad, email)
+```
+
+Poveznica počinje s *http://* ili *https://*, a zatim slijede znakovi koji nisu bjeline. Uzorak `https?://\\S+` imao bi, međutim, isti problem kao i adrese e-pošte jer bi obuhvatio i točku na kraju rečenice koja nije dio poveznice. Zato uzorku dodajemo klasu `[^\\s.,]` koja zahtijeva da poveznica završi znakom koji nije bjelina, točka ili zarez.
+
+```{r}
+# Izdvajanje poveznica
+kontakt <- kontakt |>
+  mutate(poveznica = str_extract(text, pattern = "https?://\\S+[^\\s.,]"))
+
+# Pregled
+kontakt |>
+  select(ad, poveznica)
+```
+
+Brojevi telefona najteži su dio ovog koraka jer se u svakoj zemlji zapisuju drugačije. Mogli bismo pokušati s općenitim uzorkom koji traži neobavezan znak plus, a zatim najmanje osam znakova od kojih je svaki znamenka, razmak, zagrada, kosa crta ili crtica.
+
+```{r}
+# Općeniti uzorak za brojeve telefona
+str_extract_all(job_ads, pattern = "\\+?[\\d(][\\d ()/-]{7,}\\d")
+```
+
+Uz brojeve telefona uzorak je izdvojio i rokove *2027-03-31* i *03/05/2027* jer se i oni sastoje od znamenki i crtica ili kosih crta. Zato je bolje za svaki oblik zapisa napisati zaseban uzorak, a zatim ih spojiti okomitom crtom. Međunarodni broj počinje znakom plus i pozivnim brojem zemlje, a zatim slijede dvije ili tri skupine znamenki odvojene razmakom. Američki broj ima pozivni broj u zagradama i crticu između dvaju dijelova broja, a hrvatski broj kosu crtu iza pozivnog broja i crticu unutar broja.
+
+```{r}
+# Uzorci za različite oblike zapisa brojeva telefona
+oblici_telefona <- c(
+  medjunarodni = "\\+\\d{1,3}(?: \\d{2,6}){2,3}",
+  americki = "\\(\\d{3}\\) \\d{3}-\\d{4}",
+  hrvatski = "\\b0\\d{1,2}/\\d{3,4}-\\d{3,4}\\b"
+)
+
+# Izdvajanje brojeva telefona
+kontakt <- kontakt |>
+  mutate(telefon = str_extract(text, pattern = str_c(oblici_telefona, collapse = "|")))
+
+# Pregled
+kontakt |>
+  select(ad, telefon)
+```
+
+Pronađeni su svi brojevi telefona, a oglas za doktoranda nema broj telefona pa je u njemu vrijednost `NA`.
+
+**3. Rokovi za prijavu**
+
+Rokovi su u svakom oglasu zapisani drugačije pa ćemo za svaki oblik zapisa napisati zaseban uzorak, a zatim ih spojiti u jedan. U svim uzorcima koristimo granice riječi kako ne bismo dio broja proglasili danom ili godinom, a nazive mjeseci i nastavke rednih brojeva stavljamo u grupe bez hvatanja jer ih u ovom koraku ne želimo izdvajati. Uzorke s nazivima mjeseci sastavljamo funkcijom `glue()` koja u niz umeće sadržaj varijable `uzorak_mjeseci`. Budući da vitičaste zagrade u funkciji `glue()` označavaju R kod, vitičaste zagrade kvantifikatora moramo udvostručiti, a funkcija ih u rezultatu ponovno pretvara u jednostruke.
+
+```{r}
+# Uzorci za različite oblike zapisa datuma
+oblici_datuma <- c(
+  tocke = "\\b\\d{1,2}\\.\\s?\\d{1,2}\\.\\s?\\d{4}\\b",
+  kosa_crta = "\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b",
+  iso = "\\b\\d{4}-\\d{2}-\\d{2}\\b",
+  dan_prvi = glue("\\b\\d{{1,2}}(?:st|nd|rd|th)? (?:of )?(?:{uzorak_mjeseci}) \\d{{4}}\\b"),
+  mjesec_prvi = glue("\\b(?:{uzorak_mjeseci}) \\d{{1,2}}(?:st|nd|rd|th)?, \\d{{4}}\\b")
+)
+```
+
+Prvi uzorak, `tocke`, opisuje datume poput *20.4.2027* ili *20. 4. 2027* u kojima iza točke može, ali ne mora biti razmak. Drugi opisuje datume poput *03/05/2027*, a treći međunarodni oblik *2027-03-31*. Četvrti opisuje datume u kojima dan dolazi prije mjeseca, poput *15 March 2027* i *1st of May 2027*, a peti datume u kojima mjesec dolazi prije dana, poput *April 8th, 2027*. Uzorke spajamo okomitom crtom u jedan uzorak, a funkcijom `str_extract()` izdvajamo rok iz svakog oglasa.
+
+```{r}
+# Izdvajanje rokova
+rokovi <- job_ads_df |>
+  mutate(rok = str_extract(text, pattern = str_c(oblici_datuma, collapse = "|"))) |>
+  select(ad, rok)
+
+# Pregled
+rokovi
+```
+
+Sada rokove treba zapisati na isti način, a za to ćemo koristiti međunarodni oblik *godina-mjesec-dan* koji R može pretvoriti u datum. Prvi je korak zamijeniti nazive mjeseci brojevima. Funkcija `str_replace_all()` može primiti imenovani vektor u kojem su imena uzorci, a vrijednosti nizovi kojima ih zamjenjujemo. Takav vektor sastavljamo funkcijom `set_names()` kojom vektoru brojeva mjeseci dodjeljujemo nazive mjeseci kao imena. Nakon toga funkcijom `str_remove_all()` uklanjamo nastavke rednih brojeva, riječ *of* i zarez. Nastavke rednih brojeva uklanjamo samo ako se nalaze iza znamenke za što koristimo pogled unatrag, kako ne bismo slova *st* ili *th* uklonili iz nekog drugog dijela teksta.
+
+```{r}
+# Brojevi mjeseci s nazivima mjeseci kao imenima
+mjeseci_brojevi <- set_names(
+  c("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"),
+  mjeseci
+)
+
+# Zamjena naziva mjeseci brojevima i uklanjanje suvišnih znakova
+rokovi <- rokovi |>
+  mutate(
+    cisto = rok |>
+      str_replace_all(mjeseci_brojevi) |>
+      str_remove_all("(?<=\\d)(?:st|nd|rd|th)|of |,")
+  )
+
+# Pregled
+rokovi
+```
+
+Sada se u stupcu `cisto` nalaze samo brojevi odvojeni točkama, razmacima, kosim crtama ili crticama, ali su datumi i dalje zapisani u tri različita redoslijeda. U većini njih dan dolazi prije mjeseca, a mjesec prije godine, u roku iz oglasa za istraživača javnih politika mjesec dolazi prije dana, a rok iz oglasa za analitičara već je zapisan u obliku *godina-mjesec-dan*. Zato svaki redoslijed pretvaramo zasebno, za što koristimo funkciju `case_when()` iz paketa `dplyr`. Ona za svaki redak provjerava uvjete redom i primjenjuje prvu zamjenu čiji je uvjet ispunjen. Datume u obliku *godina-mjesec-dan* ostavljamo kakvi jesu. U datumima koji su u izvornom zapisu počinjali nazivom mjeseca prva grupa hvata mjesec, druga dan, a treća godinu pa ih zamjenom `\\3-\\1-\\2` slažemo redom godina, mjesec i dan. U svim ostalim datumima prva grupa hvata dan, druga mjesec, a treća godinu pa ih slažemo zamjenom `\\3-\\2-\\1`. Na kraju funkcijom `as.Date()` niz pretvaramo u datum.
+
+```{r}
+# Pretvaranje svih rokova u oblik godina-mjesec-dan
+rokovi <- rokovi |>
+  mutate(
+    iso = case_when(
+      str_detect(cisto, "^\\d{4}-\\d{2}-\\d{2}$") ~ cisto,
+      str_detect(rok, glue("^(?:{uzorak_mjeseci})")) ~ str_replace(cisto, "^(\\d{2}) (\\d{1,2}) (\\d{4})$", "\\3-\\1-\\2"),
+      .default = str_replace(cisto, "^(\\d{1,2})[./ ]\\s?(\\d{1,2})[./ ]\\s?(\\d{4})$", "\\3-\\2-\\1")
+    ),
+    rok_d = as.Date(iso)
+  )
+
+# Pregled
+rokovi
+```
+
+Svi su rokovi sada zapisani na isti način. Stupac `iso` je niz, u kojem neki dani i mjeseci još uvijek imaju samo jednu znamenku, ali je stupac `rok_d` pravi datum s kojim R može računati.
+
+Jedan rok zaslužuje posebnu pozornost. Datum *03/05/2027* iz oglasa za UX istraživača protumačili smo kao 3. svibnja 2027. jer se u većini europskih zemalja dan piše prije mjeseca. U SAD-u isti bi se zapis, međutim, čitao kao 5. ožujka 2027. Regularni izraz takvu dvoznačnost ne može razriješiti, nego o njoj moramo odlučiti sami na temelju onoga što znamo o izvoru teksta.
+
+**4. Plaće**
+
+Plaće su zapisane na najviše različitih načina. Razlikuju se valute koje su označene i simbolima (*£*, *€*, *\$*) i kraticama (*EUR*) razdoblja na koja se plaća odnosi i zapisi samih iznosa. U engleskom se tisućice odvajaju zarezom, a decimale točkom pa je *3,850* tri tisuće osamsto pedeset, dok se u hrvatskom tisućice odvajaju točkom, a decimale zarezom pa je *1.150,00* tisuću sto pedeset. Zato ćemo plaću izdvojiti u tri koraka.
+
+U prvom koraku izdvajamo valutu i razdoblje. Valutu tražimo uzorkom u kojem su okomitom crtom navedeni svi simboli i kratice, a zatim je funkcijom `str_replace_all()` i imenovanim vektorom zamjenjujemo kraticom. Isto činimo i s razdobljem koje je u oglasima zapisano kao *per annum*, *per year*, *per month*, *monthly* i */hour*.
+
+```{r}
+# Izdvajanje valute i razdoblja
+place <- job_ads_df |>
+  mutate(
+    valuta = text |>
+      str_extract("£|€|\\$|EUR") |>
+      str_replace_all(c("£" = "GBP", "€" = "EUR", "\\$" = "USD")),
+    razdoblje = text |>
+      str_extract("per (?:annum|year|month|hour)|monthly|/hour") |>
+      str_replace_all(c("per annum|per year" = "godina", "per month|monthly" = "mjesec", "per hour|/hour" = "sat"))
+  )
+
+# Pregled
+place |>
+  select(ad, valuta, razdoblje)
+```
+
+U drugom koraku izdvajamo iznose. Iznos se može nalaziti iza simbola valute ili kratice i razmaka kao u *£29,500* i *EUR 3,850* ili ispred kratice kao u *1.150,00 EUR* i *45 EUR*. Obje mogućnosti opisujemo zasebnim dijelom uzorka i spajamo ih okomitom crtom, a sam iznos opisujemo kao znamenku iza koje slijede znamenke, točke ili zarezi.
+
+```{r}
+# Uzorak za iznose
+uzorak_iznosa <- "(?:[£€$]|EUR )\\d[\\d.,]*|\\d[\\d.,]* ?EUR"
+
+# Izdvajanje iznosa
+place <- place |>
+  mutate(iznos = str_extract_all(text, pattern = uzorak_iznosa)) |>
+  select(ad, valuta, razdoblje, iznos) |>
+  unnest_longer(iznos)
+
+# Pregled
+place
+```
+
+Funkcija `str_extract_all()` vraća listu jer neki oglasi sadrže dva iznosa, najmanji i najveći. Funkcija `unnest_longer()` iz paketa `tidyr` takav stupac raspakirava pa svaki iznos dobiva zaseban redak.
+
+U trećem koraku iznose pretvaramo u brojeve. Najprije funkcijom `str_remove_all()` i negiranom klasom `[^\\d.,]` uklanjamo sve znakove osim znamenki, točaka i zareza. Zatim provjeravamo završava li iznos zarezom iza kojeg slijede dvije znamenke, što je znak hrvatskog zapisa. Ako završava, uklanjamo točke i zarez zamjenjujemo točkom, a ako ne završava, uklanjamo zareze. Na kraju funkcijom `as.numeric()` niz pretvaramo u broj, a za svaki oglas određujemo najmanji i najveći iznos.
+
+```{r}
+# Pretvaranje iznosa u brojeve
+place <- place |>
+  mutate(
+    broj = str_remove_all(iznos, "[^\\d.,]"),
+    broj = if_else(
+      str_detect(broj, ",\\d{2}$"),
+      broj |> str_remove_all("\\.") |> str_replace(",", "."),
+      str_remove_all(broj, ",")
+    ),
+    broj = as.numeric(broj)
+  )
+
+# Pregled
+place
+
+# Najmanji i najveći iznos za svaki ad
+place <- place |>
+  group_by(ad, valuta, razdoblje) |>
+  summarise(placa_od = min(broj), placa_do = max(broj), .groups = "drop")
+```
+
+Iznos *1.150,00* pretvoren je u 1150, a iznos *3,850* u 3850 pa su oba zapisa ispravno protumačena.
+
+**5. Spajanje podataka u jednu tablicu**
+
+Na kraju možemo spojiti sve što smo izdvojili. Funkcijom `left_join()` iz paketa `dplyr` spajamo tablice s nazivima i šiframa, kontaktima, rokovima i plaćama prema stupcu `ad`.
+
+```{r}
+# Spajanje svih podataka u jednu tablicu
+oglasi_tablica <- osnovno |>
+  select(ad, naziv, sifra) |>
+  left_join(kontakt |> select(ad, email, telefon), by = "ad") |>
+  left_join(rokovi |> select(ad, rok = rok_d), by = "ad") |>
+  left_join(place, by = "ad")
+
+# Pregled
+oglasi_tablica |>
+  print(width = Inf)
+```
+
+Od šest oglasa, u kojima su isti podaci zapisani na mnogo različitih načina, dobili smo uredni podatkovni okvir s nazivom radnog mjesta, šifrom oglasa, adresom e-pošte, brojem telefona, rokom za prijavu, valutom, razdobljem te najmanjom i najvećom plaćom. S njime možemo dalje raditi kao s bilo kojim drugim podacima, primjerice poredati oglase prema roku za prijavu ili zadržati samo one s mjesečnom plaćom u eurima.
+
+## Sastavljanje složenih uzoraka
+
+Uzorci poput onih za datume i brojeve telefona brzo postaju dugi i nepregledni. Jedan od načina da ih učinimo preglednijima već smo vidjeli, a to je sastavljanje uzorka od manjih dijelova spremljenih u vektor ili u zasebne varijable. Drugi je način zadati uzorak unutar funkcije `regex()` s postavkom `comments = TRUE`. Tada se razmaci i novi retci u uzorku zanemaruju, a sve što se nalazi iza znaka `#` smatra se komentarom, pa uzorak možemo rastaviti na više redaka i svaki dio opisati. Budući da se razmaci zanemaruju, razmak koji je dio uzorka moramo zapisati kao `\\s` ili kao `[ ]`. Pokažimo to na uzorku za adresu e-pošte koji ćemo proširiti grupama hvatanja za korisničko ime, naziv domene i završni dio domene.
+
+```{r}
+# Uzorak zapisan u više redaka s komentarima
+uzorak_email <- regex("
+  ([\\w.+-]+)              # korisničko ime
+  @                        # znak @
+  ([\\w-]+(?:\\.[\\w-]+)*) # naziv domene
+  \\.                      # točka
+  ([a-z]{2,})              # završni dio domene, npr. org ili com
+", comments = TRUE, ignore_case = TRUE)
+
+# Izdvajanje dijelova adrese
+str_match(job_ads, pattern = uzorak_email)
+```
+
+Uzorak je svaku adresu rastavio na korisničko ime, naziv domene i završni dio domene, a u oglasu za UX istraživača nije pronašao ništa jer smo ga primijenili na izvorne oglase, u kojima je znak `@` zapisan kao *[at]*. Takav je uzorak duži, ali ga je mnogo lakše čitati i mijenjati, a za nekoliko mjeseci lakše ćemo se sjetiti što koji njegov dio radi.

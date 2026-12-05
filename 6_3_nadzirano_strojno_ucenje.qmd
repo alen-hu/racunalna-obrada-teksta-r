@@ -1,0 +1,629 @@
+---
+title: "Nadzirano strojno učenje"
+description: "Kad za dio tekstova znamo kojoj kategoriji pripadaju, računalo iz njih može naučiti kako tekstove razvrstavati i zatim samo razvrstati nove tekstove. U ovom poglavlju na peticijama britanskom parlamentu pokazujemo kako se tekst pretvara u značajke, kako se modeli uče, uspoređuju i provjeravaju te što nam njihove pogreške govore o samim kategorijama."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| output: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidymodels)
+library(hardhat)
+library(textrecipes)
+library(discrim)
+library(themis)
+library(tidytext)
+library(jsonlite)
+library(httr2)
+```
+
+U dosadašnjim poglavljima tekst smo analizirali na dva načina. U analizi pomoću rječnika sami smo unaprijed odredili koje riječi označavaju neki pojam. U tematskom modeliranju i grupiranju računalo je samo tražilo obrasce u tekstovima, a mi smo ih tek nakon toga tumačili. U ovom se poglavlju bavimo trećim pristupom koji se nalazi između ta dva. Za dio tekstova unaprijed znamo kojoj kategoriji pripadaju, a računalo iz tih primjera uči kako tekst povezati s kategorijom. Tako naučeni model zatim može razvrstati tekstove kojima kategoriju ne znamo.
+
+Taj se pristup naziva **nadzirano strojno učenje** (engl. *supervised machine learning*). Naziv dolazi od toga što za svaki tekst iz kojeg model uči znamo ispravan odgovor koji „nadzire” učenje. Tematsko modeliranje i grupiranje, u kojima ispravnih odgovora nema, primjeri su **nenadziranog učenja** (engl. *unsupervised learning*). Kategorija koju želimo predvidjeti naziva se **ishod** (engl. *outcome*), a obilježja teksta iz kojih je predviđamo **značajke** (engl. *features*). Kad je ishod kategorija, govorimo o **klasifikaciji** (engl. *classification*), a kad je broj, o **regresiji**.
+
+Statistički modeli u društvenim znanostima obično služe za zaključivanje o odnosima među varijablama, primjerice za procjenu je li obrazovanje povezano s političkim stavovima. Kod strojnog učenja glavni je cilj drukčiji. Model treba što točnije predvidjeti ishod za tekstove koje još nije vidio. Zato modele ne procjenjujemo prema tome koliko dobro opisuju podatke iz kojih su učili, nego prema tome koliko dobro predviđaju na novim podacima. Oko tog načela organizirano je cijelo ovo poglavlje.
+
+Za rad koristimo skup paketa `tidymodels` koji za različite modele nudi jednako sučelje, a njegovim se učitavanjem pokreću i pakete koje ćemo stalno koristiti, poput `rsample` za podjelu podataka, `recipes` za pripremu značajki, `parsnip` za zadavanje modela, `workflows` za spajanje pripreme i modela, `tune` za podešavanje i `yardstick` za mjere uspješnosti. Za pretvaranje teksta u značajke koristimo paket `textrecipes`. Uz njih učitavamo paket `hardhat` koji `tidymodels` instalira, ali ne učitava, paket `discrim` za naivni Bayesov klasifikator, paket `themis` za rad s neuravnoteženim kategorijama, paket `tidytext` za jednu funkciju pri crtanju grafa te paket `jsonlite` za čitanje podataka.
+
+Same modele ne računaju paketi `tidymodels`, nego paketi koje oni pozivaju u pozadini. To su `naivebayes` za naivni Bayesov klasifikator, `glmnet` za regularizirane regresije i `LiblineaR` za stroj s potpornim vektorima. Paket `stopwords` sadrži popis zaustavnih riječi, a paket `httr2` koristimo za preuzimanje podataka. Te pakete ne moramo učitavati, ali moraju biti instalirani.
+
+Ako se pri učitavanju paketa `textrecipes` pojavi greška da neki objekt nije izvezen iz paketa `recipes`, instalirani paketi nisu međusobno usklađeni. Tada treba ponovno pokrenuti R i ponovno instalirati `tidymodels`, `recipes` i `textrecipes`.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: peticije britanskom parlamentu"}
+Kao primjer koristimo peticije britanskom parlamentu. Na stranici [petition.parliament.uk](https://petition.parliament.uk) britanski državljani i stanovnici Ujedinjenog Kraljevstva mogu pokrenuti peticiju. Peticija ima kratak naslov sa zahtjevom (`action`), obrazloženje (`background`) i dodatne pojedinosti (`additional_details`). Nakon što je podrži pet osoba, službe parlamenta provjeravaju zadovoljava li pravila. Ako ih zadovoljava, peticija se objavljuje i prikuplja potpise šest mjeseci, a ako ih ne zadovoljava, odbija se. Na peticiju koja skupi 10 000 potpisa vlada mora odgovoriti, a peticiju sa 100 000 potpisa parlament razmatra za raspravu. Svaka objavljena peticija označena je i ministarstvom nadležnim za temu peticije.
+
+Peticije su zanimljiv sociološki materijal. Pokazuju što građane brine, o čemu traže promjene i kako svoje zahtjeve formuliraju. Za ovo poglavlje važno je to što uz svaki tekst imamo i kategorije koje nisu nastale za potrebe istraživanja. Ministarstvo je administrativna kategorija, a broj potpisa ishod kolektivnog djelovanja. Iz teksta peticije predviđat ćemo oboje.
+
+Koristimo peticije iz saziva parlamenta od 2019. do 2024. godine, kad je Ujedinjenim Kraljevstvom upravljala konzervativna vlada. To razdoblje obuhvaća pandemiju bolesti COVID-19, posljedice izlaska iz Europske unije i porast troškova života. Za provjeru modela na kraju poglavlja koristimo i peticije iz sadašnjeg saziva, od 2024. godine, kad vlada laburistička vlada.
+
+Peticije su dostupne preko jednostavnog programskog sučelja koje ne traži ključ. Sučelje peticije vraća po stranicama, a svaku stranicu spremamo u zasebnu datoteku JSON u mapi `data/petitions`. Datoteke koje su već ispravno preuzete preskačemo, a svaka se datoteka najprije sprema pod privremenim nazivom i preimenuje tek kad je potpuno preuzeta. Zato se preuzimanje nakon prekida ili greške može jednostavno ponovno pokrenuti, a nastavit će se gdje je stalo. Argument `retry_on_failure` traži paket `httr2` inačice 1.0.0 ili novije. U studenome 2026. bilo je oko 2800 stranica, a preuzimanje je trajalo više od pola sata.
+
+```{r}
+#| eval: false
+dir.create("data/petitions", recursive = TRUE, showWarnings = FALSE)
+
+# Provjera je li datoteka ispravan JSON
+read_page <- function(file) {
+  tryCatch(read_json(file), error = \(e) NULL)
+}
+
+# Preuzimanje svih stranica jednog popisa peticija
+download_petitions <- function(url, query, prefix) {
+  page <- 1
+  repeat {
+    file <- sprintf("data/petitions/%s_%04d.json", prefix, page)
+    content <- if (file.exists(file)) read_page(file) else NULL
+    if (is.null(content)) {
+      tmp <- paste0(file, ".tmp")
+      request(url) |>
+        req_url_query(!!!query, page = page) |>
+        req_user_agent("Analiza teksta u R-u") |>
+        req_timeout(60) |>
+        req_retry(max_tries = 5, retry_on_failure = TRUE, backoff = \(attempt) 30) |>
+        req_perform(path = tmp)
+      unlink(file)
+      file.rename(tmp, file)
+      content <- read_page(file)
+      Sys.sleep(1)
+    }
+    if (is.null(content$links$`next`)) break
+    page <- page + 1
+  }
+}
+
+# Saziv 2019.–2024. (arhiva) i sadašnji saziv
+download_petitions(
+  "https://petition.parliament.uk/archived/petitions.json",
+  list(parliament = 4, state = "all"),
+  "p2019"
+)
+download_petitions(
+  "https://petition.parliament.uk/petitions.json",
+  list(state = "all"),
+  "p2024"
+)
+```
+
+Arhiva peticije poreda po broju potpisa, a mnoge peticije imaju jednak broj potpisa. Zato im se redoslijed mijenja od stranice do stranice pa se neke peticije pojave dvaput, a neke nijednom. Potpun popis objavljenih peticija dobivamo iz izvoza u formatu CSV, a peticije koje nedostaju, njih oko 2400, preuzimamo pojedinačno. To traje još četrdesetak minuta.
+
+```{r}
+#| eval: false
+# Potpun popis objavljenih peticija iz saziva 2019.–2024.
+request("https://petition.parliament.uk/archived/petitions.csv") |>
+  req_url_query(parliament = 4, state = "published") |>
+  req_user_agent("Analiza teksta u R-u") |>
+  req_timeout(300) |>
+  req_perform(path = "data/petitions_2019_published.csv")
+
+published <- read_csv("data/petitions_2019_published.csv", show_col_types = FALSE) |>
+  mutate(id = as.integer(str_extract(URL, "[0-9]+$")))
+
+# Oznake peticija koje već imamo i onih koje nedostaju
+have <- list.files("data/petitions", pattern = "^p2019.*\\.json$", full.names = TRUE) |>
+  map(\(f) map_int(read_json(f)$data, "id")) |>
+  unlist()
+missing <- setdiff(published$id, have)
+
+# Pojedinačno preuzimanje peticija koje nedostaju
+dir.create("data/petitions_missing", showWarnings = FALSE)
+for (id in missing) {
+  file <- sprintf("data/petitions_missing/%d.json", id)
+  if (file.exists(file) && !is.null(read_page(file))) next
+  tmp <- paste0(file, ".tmp")
+  request(sprintf("https://petition.parliament.uk/archived/petitions/%d.json", id)) |>
+    req_user_agent("Analiza teksta u R-u") |>
+    req_timeout(60) |>
+    req_retry(max_tries = 5, retry_on_failure = TRUE, backoff = \(attempt) 30) |>
+    req_perform(path = tmp)
+  unlink(file)
+  file.rename(tmp, file)
+  Sys.sleep(0.5)
+}
+```
+
+```{r}
+#| cache: true
+# Jedan redak za svaku peticiju
+petition_row <- function(p) {
+  a <- p$attributes
+  tibble(
+    id = p$id,
+    action = a$action,
+    background = a$background %||% "",
+    additional_details = a$additional_details %||% "",
+    state = a$state,
+    signatures = a$signature_count,
+    opened_at = a$opened_at %||% NA_character_,
+    departments = list(map_chr(a$departments, "acronym"))
+  )
+}
+
+# Čitanje datoteka sa stranicama ili s pojedinačnim peticijama
+read_petitions <- function(files, single = FALSE) {
+  map(files, \(f) {
+    x <- read_json(f)$data
+    if (single) list(x) else x
+  }) |>
+    list_flatten() |>
+    map(petition_row) |>
+    list_rbind()
+}
+
+# Objavljene peticije iz saziva 2019.–2024.
+petitions_2019 <- bind_rows(
+  read_petitions(list.files("data/petitions", "^p2019.*\\.json$", full.names = TRUE)),
+  read_petitions(list.files("data/petitions_missing", "\\.json$", full.names = TRUE), single = TRUE)
+) |>
+  filter(state != "rejected") |>
+  distinct(id, .keep_all = TRUE)
+
+# Objavljene peticije iz sadašnjeg saziva
+petitions_2024 <- read_petitions(list.files("data/petitions", "^p2024.*\\.json$", full.names = TRUE)) |>
+  filter(state != "rejected", opened_at < "2026-11-21")
+```
+
+Nakon preuzimanja i spajanja dobivamo dva podatkovna okvira, `petitions_2019` za saziv 2019.-2024. i `petitions_2024` za sadašnji saziv. U njima su samo objavljene peticije jer odbijene nemaju ni ministarstvo ni stvarnu priliku za prikupljanje potpisa. Svaki redak je jedna peticija. Stupac `signatures` sadrži broj potpisa, a stupac `departments` popis oznaka nadležnih ministarstava. Popis je potreban jer je nekoliko peticija označeno s više ministarstava. Sadašnji saziv još traje pa se u njemu stalno pojavljuju nove peticije. Kako bi rezultati bili ponovljivi, zadržavamo samo peticije objavljene do 20. studenoga 2026. kad smo podatke preuzeli. Naslov, obrazloženje i dodatne pojedinosti spajamo u jedan tekst. Iz teksta uklanjamo apostrofe, ravne i zakrivljene pa riječ *arent* nastaje iz *aren't*. Svaka riječ kasnije postaje naziv stupca, a apostrof u nazivu stupca može izazvati grešku pri predviđanju za nove tekstove.
+
+```{r}
+# Spajanje dijelova peticije u jedan tekst i uklanjanje apostrofa
+join_text <- function(data) {
+  data |>
+    mutate(
+      text = paste(action, background, additional_details),
+      text = str_remove_all(text, "['\u2018\u2019]")
+    )
+}
+petitions_2019 <- join_text(petitions_2019)
+petitions_2024 <- join_text(petitions_2024)
+
+# Broj peticija u svakom sazivu
+nrow(petitions_2019)
+nrow(petitions_2024)
+
+# Broj riječi po peticiji
+summary(str_count(petitions_2019$text, "\\S+"))
+```
+
+Iz saziva 2019.-2024. imamo 13 751 objavljenu peticiju, a iz sadašnjeg saziva 8287. Peticije su kratke. Polovina ima manje od 116 riječi, a najduža 211, jer stranica ograničava duljinu svakog dijela peticije.
+:::
+
+## Definiranje nadležnih ministarstava
+
+Prvi zadatak je predvidjeti koje je ministarstvo nadležno za peticiju. Takav model mogao bi, primjerice, novu peticiju automatski proslijediti ministarstvu ili pomoći istraživaču koji želi peticije razvrstati prema područjima javnih politika. Zadržavamo peticije označene samo jednim ministarstvom i deset ministarstava s najviše peticija. Ostala ministarstva imaju premalo peticija da bi model iz njih mogao dobro učiti.
+
+| Oznaka  | Ministarstvo                                           |
+|---------|--------------------------------------------------------|
+| `DHSC`  | Ministarstvo zdravstva i socijalne skrbi               |
+| `DfE`   | Ministarstvo obrazovanja                               |
+| `DfT`   | Ministarstvo prometa                                   |
+| `DEFRA` | Ministarstvo okoliša, hrane i ruralnih poslova         |
+| `HO`    | Ministarstvo unutarnjih poslova                        |
+| `CO`    | Ured vlade (engl. *Cabinet Office*)                    |
+| `HMT`   | Ministarstvo financija                                 |
+| `MoJ`   | Ministarstvo pravosuđa                                 |
+| `DWP`   | Ministarstvo rada i mirovina                           |
+| `FCDO`  | Ministarstvo vanjskih poslova, Commonwealtha i razvoja |
+
+```{r}
+# Deset ministarstava s najviše peticija
+departments_10 <- c("DHSC", "DfE", "DfT", "DEFRA", "HO", "CO", "HMT", "MoJ", "DWP", "FCDO")
+
+# Peticije s jednim od deset ministarstava
+select_departments <- function(data) {
+  data |>
+    filter(lengths(departments) == 1) |>
+    mutate(department = map_chr(departments, 1)) |>
+    filter(department %in% departments_10) |>
+    mutate(department = factor(department))
+}
+department_2019 <- select_departments(petitions_2019)
+department_2024 <- select_departments(petitions_2024)
+
+# Broj peticija po ministarstvu
+count(department_2019, department, sort = TRUE)
+```
+
+Za prvi zadatak ostaje 10 658 peticija. Najviše ih je nadležno Ministarstvo zdravstva i socijalne skrbi (1887), što ne iznenađuje s obzirom na to da je u ovaj saziv pala pandemija. Najmanje ih je nadležno Ministarstvo vanjskih poslova (460). Kategorije dakle nisu jednako velike, ali nijedna nije zanemarivo mala.
+
+## Podjela podataka
+
+Najvažnije pravilo nadziranog učenja je da model nikad ne provjeravamo na tekstovima iz kojih je učio. Model koji je dovoljno složen može gotovo savršeno naučiti podatke iz kojih uči, uključujući i slučajne osobitosti tih podataka koje se u novim podacima neće ponoviti. Tada model na podacima iz kojih je učio radi izvrsno, a na novim podacima loše. Ta se pojava naziva **prenaučenost** (engl. *overfitting*). Zato podatke na početku dijelimo na dva dijela. **Skup za učenje** (engl. *training set*) koristimo za učenje i odabir modela, a **skup za testiranje** (engl. *test set*) ostavljamo po strani do samog kraja. Na njemu samo jednom procjenjujemo konačni model jer bi svako ranije korištenje skupa za testiranje utjecalo na odabir modela i učinilo procjenu previše optimističnom.
+
+Funkcija `initial_split()` iz paketa `rsample` podatke nasumično dijeli tako da tri četvrtine idu u skup za učenje, a četvrtina u skup za testiranje. Argumentom `strata` zadajemo **stratificirano uzorkovanje** (engl. *stratified sampling*), a pri kojem se podjela provodi posebno unutar svake kategorije ishoda. Tako svako ministarstvo ima jednak udio peticija u oba skupa što je važno kad su neke kategorije male.
+
+Podjela je nasumična pa bi svako pokretanje koda dalo malo drukčiju podjelu i malo drukčije rezultate. Zato prije nje funkcijom `set.seed()` zadajemo početnu vrijednost generatora slučajnih brojeva kako bi rezultati bili ponovljivi.
+
+```{r}
+# Podjela na skup za učenje i skup za testiranje
+set.seed(1234)
+department_split <- initial_split(department_2019, strata = department)
+department_train <- training(department_split)
+department_test <- testing(department_split)
+
+nrow(department_train)
+nrow(department_test)
+```
+
+Prije konačne procjene ipak moramo nekako usporediti različite modele i odabrati njihove postavke. Za to koristimo **unakrsnu validaciju** (engl. *cross-validation*). Skup za učenje nasumično dijelimo na *k* dijelova približno jednake veličine. Model učimo na *k* - 1 dijelova i procjenjujemo na preostalom dijelu, a postupak ponavljamo *k* puta tako da svaki dio jednom posluži za procjenu. Prosjek tih *k* procjena je procjena uspješnosti modela na novim podacima. U praksi se obično uzima pet ili deset dijelova. Mi koristimo pet, kako bi izračun trajao kraće.
+
+```{r}
+# Pet dijelova za unakrsnu validaciju
+set.seed(1234)
+department_folds <- vfold_cv(department_train, v = 5, strata = department)
+department_folds
+```
+
+## Od teksta do značajki
+
+Modeli ne mogu raditi izravno s tekstom, nego trebaju brojeve. Tekst zato pretvaramo u značajke na isti način kao u ranijim poglavljima. Najjednostavnija je vreća riječi u kojoj je svaka riječ jedna značajka, a njezina vrijednost broj pojavljivanja ili tf-idf riječi u tekstu. U paketu `tidymodels` takva se priprema zapisuje kao **recept** (engl. *recipe*), niz koraka koji se primjenjuju na podatke. Recept najprije navodi ishod i značajke, a zatim korake iz paketa `textrecipes`:
+
+1. Funkcija `step_tokenize()` dijeli tekst na riječi.
+
+2. Funkcija `step_stopwords()` uklanja zaustavne riječi.
+
+3. Funkcija `step_tokenfilter()` zadržava samo najčešće riječi, u našem slučaju njih 2000. Rijetke riječi modelu malo pomažu, a znatno produljuju izračun.
+
+4. Funkcija `step_tfidf()` za svaku preostalu riječ računa tf-idf.
+
+```{r}
+# Recept za pretvaranje teksta u značajke
+department_recipe <- recipe(department ~ text, data = department_train) |>
+  step_tokenize(text) |>
+  step_stopwords(text) |>
+  step_tokenfilter(text, max_tokens = 2000) |>
+  step_tfidf(text)
+```
+
+Važno je da se recept uči samo na skupu za učenje. Koje će riječi biti među 2000 najčešćih i koliko je riječ rijetka u izračunu tf-idf određuje se samo iz skupa za učenje, a zatim se isto pravilo primjenjuje na nove tekstove. Kad bismo te vrijednosti računali na svim podacima, podaci iz skupa za testiranje utjecali bi na model što se naziva **curenje informacija** (engl. *information leakage*). Kad recept i model spojimo u **tijek rada** (engl. *workflow*), paket `tidymodels` o tome brine sam pa recept tijekom unakrsne validacije uči posebno na svakom dijelu za učenje.
+
+Kako izgledaju tako dobiveni podaci, možemo vidjeti funkcijama `prep()`, koja recept uči na podacima, i `bake()`, koja ga primjenjuje.
+
+```{r}
+# Primjena recepta na skup za učenje
+department_recipe |>
+  prep() |>
+  bake(new_data = NULL) |>
+  dim()
+```
+
+Skup za učenje sada ima 7991 redak, po jedan za svaku peticiju, i 2001 stupac, odnosno 2000 značajki za riječi i jedan stupac s ishodom. Većina vrijednosti u tablici jednaka je nuli jer svaka peticija sadrži samo mali dio od 2000 riječi.
+
+## Usporedba modela
+
+Usporedit ćemo četiri modela. Model se u paketu `tidymodels` zadaje funkcijom za vrstu modela, primjerice `multinom_reg()` za multinomnu logističku regresiju, a funkcijom `set_engine()` odabire se paket koji ga stvarno računa. Model i recept spajamo u tijek rada funkcijom `workflow()`. Kraći zapis `workflow(recept, model)` i duži zapis s funkcijama `add_recipe()` i `add_model()` daju isto, a duži koristimo kad receptu trebamo dodati još neku postavku. Funkcija `fit_resamples()` provodi unakrsnu validaciju, a funkcija `collect_metrics()` za svaku mjeru vraća prosjek kroz pet dijelova (`mean`), broj dijelova (`n`) i standardnu pogrešku tog prosjeka (`std_err`).
+
+### Nulti model
+
+Prvi je **nulti model** (engl. *null model*) koji ne gleda tekst, nego svakoj peticiji predviđa najčešću kategoriju. Taj model služi kao polazna točka. Model koji ne nadmaši nulti model iz teksta nije naučio ništa korisno.
+
+```{r}
+#| cache: true
+# Nulti model
+null_workflow <- workflow(
+  department_recipe,
+  null_model() |> set_engine("parsnip") |> set_mode("classification")
+)
+null_results <- fit_resamples(null_workflow, department_folds)
+collect_metrics(null_results)
+```
+
+Nulti model točno razvrstava 17,6 % peticija, odnosno upravo onoliko koliko je peticija iz najveće kategorije, Ministarstva zdravstva. Vrijednost ROC AUC od 0,5 pokazuje da model ne razlikuje kategorije. Svaki model koji nešto nauči iz teksta trebao bi biti znatno bolji od toga.
+
+### Naivni Bayes
+
+**Naivni Bayesov klasifikator** (engl. *naive Bayes classifier*) računa vjerojatnost svake kategorije iz toga koliko su pojedine riječi česte u tekstovima te kategorije. Pritom pretpostavlja da su značajke unutar svake kategorije međusobno neovisne, odnosno da pojava jedne riječi ne govori ništa o pojavi druge. Ta pretpostavka u tekstu sigurno ne vrijedi, ali često daje dobre rezultate, osobito kad je značajki mnogo u odnosu na broj tekstova. Naivni Bayes iz paketa `naivebayes` brojčane značajke inače tretira kao da imaju normalnu raspodjelu, što vrijednostima tf-idf, koje su uglavnom nula, ne odgovara. Zato mu umjesto tf-idf dajemo broj pojavljivanja riječi (funkcija `step_tf()`), a argumentom `usepoisson = TRUE` zadajemo da te brojeve modelira Poissonovom raspodjelom. Argument `Laplace = 1` dodaje jedan svakom broju kako riječ koja se u nekoj kategoriji ne pojavljuje ne bi toj kategoriji potpuno isključila.
+
+```{r}
+#| cache: true
+# Recept s brojem pojavljivanja riječi
+department_recipe_tf <- recipe(department ~ text, data = department_train) |>
+  step_tokenize(text) |>
+  step_stopwords(text) |>
+  step_tokenfilter(text, max_tokens = 2000) |>
+  step_tf(text)
+
+# Naivni Bayes
+nb_workflow <- workflow(
+  department_recipe_tf,
+  naive_Bayes(Laplace = 1) |> set_engine("naivebayes", usepoisson = TRUE)
+)
+nb_results <- fit_resamples(nb_workflow, department_folds)
+collect_metrics(nb_results)
+```
+
+Naivni Bayes točno razvrstava 75,2 % peticija, više nego četiri puta više od nultog modela. Uz točnost funkcija `fit_resamples()` računa i ROC AUC, o kojem više govorimo u drugom zadatku. Za klasifikaciju u više kategorija ta se mjera računa kao prosjek usporedbi svakog para kategorija, a vrijednost od 0,954 pokazuje da model vrlo dobro razlikuje ministarstva.
+
+### Logistička regresija s regularizacijom
+
+**Logistička regresija** modelira vjerojatnost da tekst pripada nekoj kategoriji, a kad kategorija ima više od dvije, koristi se **multinomna logistička regresija**. S 2000 značajki obična bi logistička regresija lako postala prenaučena. Zato koristimo **lasso** (engl. *least absolute shrinkage and selection operator*), regresiju s **regularizacijom** koja koeficijente sužava prema nuli, a mnoge postavlja točno na nulu. Lasso tako sam odabire značajke pa je dobiveni model i lakše tumačiti. Jačinu regularizacije određuje parametar `penalty`. Što je on veći, to je više koeficijenata jednako nuli.
+
+Vrijednost parametra `penalty` ne možemo procijeniti iz podataka kao koeficijente, nego je moramo odabrati. Takvi se parametri nazivaju **hiperparametri** (engl. *hyperparameters*), a njihov se odabir naziva **podešavanje** (engl. *tuning*). Najbolju vrijednost biramo unakrsnom validacijom. U specifikaciji modela umjesto vrijednosti pišemo `tune()`, funkcijom `grid_regular()` zadajemo deset vrijednosti između 0,0001 i 0,1, a funkcija `tune_grid()` za svaku od njih provodi unakrsnu validaciju. Argument `mixture = 1` označava lasso. Funkcija `autoplot()` prikazuje rezultate podešavanja, a funkcija `show_best()` ispisuje vrijednosti parametra s najboljim rezultatom.
+
+Lasso iz paketa `glmnet` mnogo brže radi sa značajkama zapisanima kao **rijetka matrica** (engl. *sparse matrix*) u kojoj se pamte samo vrijednosti različite od nule. Budući da je većina vrijednosti tf-idf jednaka nuli, recept dodajemo s nacrtom (engl. *blueprint*) koji podatke predaje u tom obliku.
+
+```{r}
+#| cache: true
+# Rijetka matrica za značajke
+sparse_blueprint <- default_recipe_blueprint(composition = "dgCMatrix")
+
+# Lasso s parametrom koji treba podesiti
+lasso_workflow <- workflow() |>
+  add_recipe(department_recipe, blueprint = sparse_blueprint) |>
+  add_model(multinom_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet"))
+
+# Podešavanje parametra penalty unakrsnom validacijom
+lasso_results <- tune_grid(
+  lasso_workflow,
+  department_folds,
+  grid = grid_regular(penalty(range = c(-4, -1)), levels = 10)
+)
+autoplot(lasso_results)
+show_best(lasso_results, metric = "accuracy", n = 3)
+```
+
+Graf pokazuje kako uspješnost modela ovisi o jačini regularizacije. Uz vrlo slabu regularizaciju model koristi gotovo sve riječi i postaje pomalo prenaučen pa je točnost oko 70 %. Kako regularizacija jača, točnost raste jer model zanemaruje riječi koje su slučajno povezane s nekim ministarstvom. Najveća je uz vrijednost parametra `penalty` od oko 0,005, kad iznosi 75,8 %. Uz još jaču regularizaciju model odbacuje i korisne riječi pa točnost naglo pada. Takav oblik krivulje tipičan je za podešavanje i pokazuje zašto hiperparametar ne treba odabrati napamet.
+
+### Stroj s potpornim vektorima
+
+**Stroj s potpornim vektorima** (engl. *support vector machine*, SVM) dvije kategorije razdvaja granicom koja je što udaljenija od tekstova obije kategorije, a pri čemu dopušta da nekoliko tekstova bude na krivoj strani granice. Granicu određuju samo tekstovi koji su joj najbliži ili na krivoj strani, takozvani potporni vektori. Kad kategorija ima više od dvije, model se uči posebno za svaku kategoriju u odnosu na sve ostale. Linearni SVM iz paketa `LiblineaR` vrlo je brz i za tekst često daje dobre rezultate, ali ne daje vjerojatnosti kategorija, pa za njega računamo samo točnost.
+
+```{r}
+#| cache: true
+# Linearni stroj s potpornim vektorima
+svm_workflow <- workflow() |>
+  add_recipe(department_recipe, blueprint = sparse_blueprint) |>
+  add_model(svm_linear() |> set_mode("classification") |> set_engine("LiblineaR"))
+svm_results <- fit_resamples(svm_workflow, department_folds, metrics = metric_set(accuracy))
+collect_metrics(svm_results)
+```
+
+Linearni SVM točno razvrstava 76,8 % peticija, a izračun traje samo nekoliko sekundi.
+
+```{r}
+# Usporedba točnosti u unakrsnoj validaciji
+bind_rows(
+  null = collect_metrics(null_results),
+  naive_bayes = collect_metrics(nb_results),
+  lasso = show_best(lasso_results, metric = "accuracy", n = 1),
+  svm = collect_metrics(svm_results),
+  .id = "model"
+) |>
+  filter(.metric == "accuracy") |>
+  select(model, accuracy = mean, std_err)
+```
+
+Sva tri modela koja koriste tekst daju vrlo slične rezultate, s točnošću od 75 do 77 %. Razlike među njima mnogo su manje od razlike prema nultom modelu. Standardne pogreške pomažu procijeniti jesu li razlike stvarne. Razlika između lassa i SVM-a iznosi jedan postotni bod, a to su tek dvije do tri standardne pogreške pa je razlika mala i nesigurna. To je čest ishod klasifikacije teksta. Izbor značajki i kvaliteta kategorija obično su važniji od izbora modela. Kao konačni model biramo lasso, iako je SVM neznatno točniji jer lasso daje vjerojatnosti kategorija i koeficijente koje možemo tumačiti.
+
+## Konačni model i skup za testiranje
+
+Lasso s najboljom vrijednošću parametra `penalty` sada učimo na cijelom skupu za učenje i procjenjujemo na skupu za testiranje. Funkcija `finalize_workflow()` u tijek rada upisuje odabranu vrijednost, a funkcija `last_fit()` u jednom koraku uči model na skupu za učenje i procjenjuje ga na skupu za testiranje.
+
+```{r}
+#| cache: true
+# Konačni model
+best_penalty <- select_best(lasso_results, metric = "accuracy")
+department_final <- finalize_workflow(lasso_workflow, best_penalty) |>
+  last_fit(department_split)
+
+# Uspješnost na skupu za testiranje
+collect_metrics(department_final)
+```
+
+Na skupu za testiranje model točno razvrstava 76,4 % peticija, gotovo jednako kao u unakrsnoj validaciji. To je dobar znak. Unakrsna validacija dala je realnu procjenu uspješnosti, a model nije prenaučen na skup za učenje.
+
+Funkcija `collect_predictions()` vraća predviđanja za skup za testiranje. Za svaku peticiju sadrži stvarno ministarstvo (`department`), predviđeno ministarstvo (`.pred_class`) i vjerojatnost svakog ministarstva (`.pred_CO`, `.pred_DEFRA` i tako dalje). Predviđeno je ono ministarstvo kojem model pridaje najveću vjerojatnost.
+
+Točnost je jedan broj za sve kategorije zajedno. Detaljniju sliku daje **matrica zabune** (engl. *confusion matrix*), tablica u kojoj se za svaku stvarnu kategoriju vidi koliko je tekstova model svrstao u koju kategoriju.
+
+```{r}
+#| fig-height: 6
+# Predviđanja za skup za testiranje
+department_predictions <- collect_predictions(department_final)
+
+# Matrica zabune
+department_predictions |>
+  conf_mat(truth = department, estimate = .pred_class) |>
+  autoplot(type = "heatmap")
+
+# Udio ispravno razvrstanih peticija za svako ministarstvo
+department_predictions |>
+  group_by(department) |>
+  summarise(n = n(), recall = mean(.pred_class == department)) |>
+  arrange(recall)
+```
+
+U matrici zabune stupci su stvarna ministarstva, a retci ministarstva koja je predvidio model. Brojevi na dijagonali su ispravno razvrstane peticije. Uspješnost se znatno razlikuje između ministarstava. Model najbolje prepoznaje peticije Ministarstva obrazovanja (88,4 %) i Ministarstva okoliša (87,2 %), a najlošije peticije Ministarstva pravosuđa (60,1 %) i Ministarstva unutarnjih poslova (65,6 %). Pogreške nisu raspoređene slučajno. Najčešće se miješaju Ministarstvo unutarnjih poslova i Ministarstvo pravosuđa pa je 29 peticija prvoga svrstano u drugo, a 26 peticija drugoga u prvo. Često se miješaju i Ministarstvo rada i mirovina i Ministarstvo financija te Ured vlade i Ministarstvo zdravstva.
+
+## Što je model naučio?
+
+Prednost lasso regresije je u tome što koeficijente možemo pogledati. Za svaku kategoriju model ima zaseban koeficijent za svaku riječ, a pozitivan koeficijent znači da riječ povećava vjerojatnost te kategorije. Funkcija `extract_workflow()` izdvaja naučeni model, a funkcija `tidy()` vraća koeficijente u urednom obliku.
+
+```{r}
+#| fig-height: 8
+# Koeficijenti konačnog modela
+department_coefficients <- department_final |>
+  extract_workflow() |>
+  tidy() |>
+  filter(term != "(Intercept)", estimate > 0) |>
+  mutate(term = str_remove(term, "tfidf_text_"))
+
+# Deset riječi s najvećim koeficijentom za svako ministarstvo
+department_coefficients |>
+  group_by(class) |>
+  slice_max(estimate, n = 10) |>
+  ungroup() |>
+  ggplot(aes(x = estimate, y = reorder_within(term, estimate, class))) +
+  geom_col(fill = "#8B475D") +
+  scale_y_reordered() +
+  facet_wrap(~ class, scales = "free", ncol = 3) +
+  labs(x = "Koeficijent", y = NULL)
+```
+
+Riječi s najvećim koeficijentima uglavnom jasno odgovaraju nadležnostima ministarstava. Za Ministarstvo rada i mirovina to su nazivi naknada, poput *universal* (*Universal Credit*), *uc* i *pip*, za Ministarstvo financija porezi i *furlough*, program potpore plaćama tijekom pandemije, a za Ministarstvo unutarnjih poslova vize, državljanstvo i policija. Model je naučio i nešto o samom razdoblju. Kod Ureda vlade, uz izbore i glasanje, nalaze se riječi *lockdown* i *christmas*, vjerojatno zato što je Ured vlade koordinirao mjere protiv pandemije, a među njima i pravila o okupljanju za Božić. Kod Ministarstva vanjskih poslova među najvažnijim su riječima *urge* i *pressure* koje ne opisuju temu, nego tipičan oblik takvih peticija u kojima građani traže da vlada izvrši pritisak na drugu državu. Pojedine riječi, poput *appears* kod Ureda vlade, nemaju jasno značenje i podsjećaju nas da model uči sve što mu pomaže predvidjeti kategoriju, a ne samo ono što bi istraživač smatrao smislenim.
+
+## Analiza pogrešaka
+
+Matrica zabune pokazuje koje se kategorije miješaju, ali ne i zašto. Za to treba pogledati same tekstove. Predviđanjima za skup za testiranje dodajemo naslove peticija i izdvajamo peticije iz nekoliko parova ministarstava koja se najčešće miješaju. Stupac `.row` sadrži broj retka peticije u izvornim podacima.
+
+```{r}
+# Naslovi peticija uz predviđanja
+department_errors <- department_predictions |>
+  mutate(action = department_2019$action[.row]) |>
+  filter(.pred_class != department)
+
+# Peticije Ministarstva unutarnjih poslova svrstane u Ministarstvo pravosuđa
+department_errors |>
+  filter(department == "HO", .pred_class == "MoJ") |>
+  slice_head(n = 5) |>
+  pull(action)
+
+# Peticije Ministarstva rada i mirovina svrstane u Ministarstvo financija
+department_errors |>
+  filter(department == "DWP", .pred_class == "HMT") |>
+  slice_head(n = 5) |>
+  pull(action)
+
+# Peticije Ureda vlade svrstane u Ministarstvo zdravstva
+department_errors |>
+  filter(department == "CO", .pred_class == "DHSC") |>
+  slice_head(n = 5) |>
+  pull(action)
+```
+
+Mnoge pogreške zapravo nisu pogreške u uobičajenom smislu. Peticije Ministarstva unutarnjih poslova koje je model svrstao u Ministarstvo pravosuđa traže nova kaznena djela ili strože kazne, a o kaznama i sudovima inače odlučuje upravo Ministarstvo pravosuđa. Peticije Ministarstva rada i mirovina koje je model svrstao u Ministarstvo financija govore o oporezivanju dječjeg doplatka i mirovina, dakle o području gdje se socijalna davanja i porezi preklapaju. Peticije Ureda vlade koje je model svrstao u Ministarstvo zdravstva odnose se na mjere protiv pandemije i na zakon o jednakosti, za koji je u Uredu vlade nadležan poseban ured. Model dakle najčešće griješi upravo tamo gdje je granica između ministarstava nejasna ili stvar dogovora. Analiza pogrešaka tako govori i o samim kategorijama. Administrativna podjela nadležnosti ne prati uvijek način na koji građani razmišljaju o problemima.
+
+## Primjena na novi saziv
+
+Model smo dosad provjeravali na peticijama iz istog razdoblja iz kojeg je učio. U stvarnoj primjeni model bi, međutim, razvrstavao peticije koje nastaju nakon učenja. Teme se s vremenom mijenjaju pa model naučen na jednom razdoblju u drugom može raditi lošije. Zato ga primjenjujemo na peticije iz sadašnjeg saziva nastale nakon promjene vlade. Funkcija `augment()` naučenom modelu dodaje predviđanja za nove podatke.
+
+```{r}
+# Predviđanja za peticije iz sadašnjeg saziva
+department_new <- department_final |>
+  extract_workflow() |>
+  augment(new_data = department_2024)
+
+# Ukupna točnost
+department_new |>
+  accuracy(truth = department, estimate = .pred_class)
+
+# Udio ispravno razvrstanih peticija za svako ministarstvo
+department_new |>
+  group_by(department) |>
+  summarise(n = n(), recall = mean(.pred_class == department)) |>
+  arrange(recall)
+```
+
+Na 6125 peticija iz sadašnjeg saziva model točno razvrstava 77,0 % peticija, jednako kao na skupu za testiranje iz razdoblja iz kojeg je učio. Redoslijed ministarstava prema uspješnosti također je gotovo isti, s Ministarstvom pravosuđa na dnu (59,6 %) i Ministarstvom obrazovanja na vrhu (87,3 %). Promjena vlade i tema dakle nije bitno utjecala na model. Razlog je vjerojatno u tome što su nadležnosti ministarstava stabilne, a riječi poput *school*, *nhs* ili *visa* upućuju na isto ministarstvo bez obzira na to tko je na vlasti. Za zadatke u kojima se jezik brže mijenja, primjerice kod objava na društvenim mrežama, takav rezultat ne bismo smjeli očekivati bez provjere.
+
+## Drugi zadatak, uspjeh peticije
+
+Drugi zadatak sociološki je zanimljiviji, ali i znatno teži. Pitamo možemo li iz teksta peticije predvidjeti hoće li skupiti 10 000 potpisa, odnosno hoće li vlada morati na nju odgovoriti. Uspjeh peticije nije svojstvo samog teksta, nego ishod kolektivnog djelovanja koji ovisi o tome tko je peticiju pokrenuo, kako se širila i koliko se o temi u tom trenutku javno raspravljalo. Zanima nas koliko od toga ipak možemo vidjeti u tekstu.
+
+```{r}
+# Ishod, je li peticija skupila 10 000 potpisa
+success_2019 <- petitions_2019 |>
+  mutate(success = factor(if_else(signatures >= 10000, "yes", "no"), levels = c("yes", "no")))
+
+count(success_2019, success) |>
+  mutate(share = n / sum(n))
+```
+
+Od 13 751 objavljene peticije samo je 1021, odnosno 7,4 %, skupilo 10 000 potpisa. Ishod je dakle izrazito neuravnotežen.
+
+Pri izradi ishoda kategoriju `yes` namjerno stavljamo na prvo mjesto. Paket `yardstick` prvu kategoriju smatra onom koju želimo prepoznati pa se osjetljivost i krivulja ROC računaju za uspješne peticije.
+
+Kad je jedna kategorija tako rijetka, točnost je loša mjera. Model koji za svaku peticiju predvidi neuspjeh bio bi točan u više od 92 % slučajeva, a ne bi prepoznao nijednu uspješnu peticiju. Zato gledamo i **osjetljivost** (engl. *sensitivity*), udio uspješnih peticija koje je model prepoznao, i **specifičnost** (engl. *specificity*), udio neuspješnih peticija koje je model ispravno označio kao neuspješne. Te dvije mjere ovise o pragu vjerojatnosti iznad kojeg peticiju proglašavamo uspješnom. Krivulja ROC prikazuje ih za sve moguće pragove, a površina ispod nje (engl. *area under the curve*, AUC) sažima uspješnost modela u jedan broj. AUC jednak 1 označava savršen model, a AUC jednak 0,5 model koji nije bolji od slučajnog pogađanja.
+
+Model učimo kao i prije, na tri četvrtine peticija, s lasso logističkom regresijom i unakrsnom validacijom s pet dijelova. Funkcijom `metric_set()` zadajemo mjere koje želimo izračunati.
+
+```{r}
+#| cache: true
+# Podjela podataka
+set.seed(1234)
+success_split <- initial_split(success_2019, strata = success)
+success_train <- training(success_split)
+success_folds <- vfold_cv(success_train, v = 5, strata = success)
+
+# Recept i model
+success_recipe <- recipe(success ~ text, data = success_train) |>
+  step_tokenize(text) |>
+  step_stopwords(text) |>
+  step_tokenfilter(text, max_tokens = 2000) |>
+  step_tfidf(text)
+
+success_workflow <- workflow() |>
+  add_recipe(success_recipe, blueprint = sparse_blueprint) |>
+  add_model(logistic_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet"))
+
+# Podešavanje
+success_metrics <- metric_set(roc_auc, accuracy, sensitivity, specificity)
+success_results <- tune_grid(
+  success_workflow,
+  success_folds,
+  grid = grid_regular(penalty(range = c(-4, -1)), levels = 10),
+  metrics = success_metrics
+)
+
+collect_metrics(success_results) |>
+  select(penalty, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean)
+```
+
+Rezultati pokazuju problem neuravnoteženih kategorija. Uz jaču regularizaciju točnost raste do 92,8 %, ali osjetljivost pada na nulu. Model tada za svaku peticiju predviđa neuspjeh i ne prepoznaje nijednu uspješnu peticiju, a točnost je visoka samo zato što je neuspjeh čest. Najveći ROC AUC, 0,610, model postiže uz slabu regularizaciju, ali i tada prepoznaje samo 1,3 % uspješnih peticija jer im rijetko pridaje vjerojatnost veću od 0,5.
+
+Jedan od načina na koji se modelu može pomoći s neuravnoteženim kategorijama je **poduzorkovanje** (engl. *downsampling*). Pri učenju se iz češće kategorije nasumično uklanja dio tekstova tako da obje kategorije budu jednako zastupljene. Funkcija `step_downsample()` iz paketa `themis` to radi kao posljednji korak recepta pa se značajke i dalje određuju na svim tekstovima, a poduzorkovanje utječe samo na učenje modela. Poduzorkovanje se primjenjuje samo na skup za učenje, a ne na tekstove za koje model predviđa.
+
+```{r}
+#| cache: true
+# Recept s poduzorkovanjem
+success_workflow_down <- success_workflow |>
+  update_recipe(
+    success_recipe |> step_downsample(success),
+    blueprint = sparse_blueprint
+  )
+
+success_results_down <- tune_grid(
+  success_workflow_down,
+  success_folds,
+  grid = grid_regular(penalty(range = c(-4, -1)), levels = 10),
+  metrics = success_metrics
+)
+
+collect_metrics(success_results_down) |>
+  select(penalty, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean)
+```
+
+S poduzorkovanjem model uspješnim i neuspješnim peticijama pridaje podjednaku važnost. Osjetljivost i specifičnost sada su uravnotežene, a obje se kreću između 0,53 i 0,60. Točnost je zato pala na 54 do 59 %. ROC AUC se pritom gotovo nije promijenio i najveći je, 0,598, uz vrijednost parametra `penalty` od oko 0,02. Poduzorkovanje dakle nije poboljšalo sposobnost modela da razlikuje uspješne i neuspješne peticije, nego je pomaknulo granicu odluke tako da model češće predviđa uspjeh.
+
+Konačni model biramo prema najvećem ROC AUC i procjenjujemo ga na skupu za testiranje. Krivulju ROC crtamo iz vjerojatnosti uspjeha koje se nalaze u stupcu `.pred_yes`.
+
+```{r}
+#| cache: true
+# Konačni model s poduzorkovanjem
+success_final <- success_workflow_down |>
+  finalize_workflow(select_best(success_results_down, metric = "roc_auc")) |>
+  last_fit(success_split, metrics = success_metrics)
+
+collect_metrics(success_final)
+
+# Krivulja ROC
+collect_predictions(success_final) |>
+  roc_curve(truth = success, .pred_yes) |>
+  autoplot()
+```
+
+Na skupu za testiranje ROC AUC iznosi 0,613. Model prepoznaje 56,4 % uspješnih i 59,9 % neuspješnih peticija. Krivulja ROC samo je malo iznad dijagonale koja označava slučajno pogađanje. Iz teksta peticije uspjeh se dakle može predvidjeti tek nešto bolje od slučajnog.
+
+Takav rezultat nije neuspjeh analize. On govori da uspjeh peticije ne ovisi mnogo o tome što u njoj piše. Peticije o istoj temi, napisane na sličan način, mogu skupiti nekoliko desetaka ili nekoliko stotina tisuća potpisa, ovisno o tome tko ih je pokrenuo, je li ih podijelila neka poznata osoba ili organizacija i je li tema u tom trenutku u medijima. Da bismo uspjeh bolje predvidjeli, trebali bismo podatke o tim društvenim procesima, a ne samo tekst. Za sociologiju je i to vrijedan nalaz jer pokazuje gdje su granice onoga što tekst može reći o društvenoj pojavi.
+
+## Ograničenja
+
+Nadzirano učenje omogućuje da razvrstavanje koje bi ljudima oduzelo tjedne računalo obavi u nekoliko minuta. Ipak, model je dobar samo onoliko koliko su dobre kategorije iz kojih uči. Ako su kategorije nejasne ili nedosljedne, kao kod peticija o kaznenim djelima, model će tu nejasnoću naučiti i ponoviti. Kad kategorije dolaze iz ručnog kodiranja, gornju granicu uspješnosti modela određuje pouzdanost kodiranja, o kojoj smo govorili u prethodnom poglavlju.
+
+Model uči i obrasce koji vrijede samo za razdoblje i kontekst iz kojeg potječu podaci. Kod peticija se to pokazalo u riječima vezanima uz pandemiju, a model bi na peticijama nekog drugog parlamenta ili na drugom jeziku vjerojatno radio znatno lošije. Zato ga uvijek treba provjeriti na podacima kojima ćemo ga stvarno primijeniti.
+
+Na kraju, uspješan model ne objašnjava pojavu. Model koji dobro pogađa nadležno ministarstvo ne govori nam zašto građani pišu peticije o određenim temama, a model koji loše predviđa uspjeh peticije pokazuje upravo to da uspjeh ne ovisi samo o tekstu. Za sociologa su oba rezultata korisna, ali kao polazište za daljnje pitanje, a ne kao odgovor.

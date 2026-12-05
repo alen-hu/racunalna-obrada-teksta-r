@@ -1,0 +1,468 @@
+---
+title: "Deskriptivna analiza teksta"
+description: "Čišćenjem teksta, tokenizacijom, uklanjanjem zaustavnih riječi i lematizacijom ispunjene su temeljne pretpostavke za analizu teksta koja se sada može provesti na dobivenom podatkovnom okviru. Sljedeći korak je jednostavna deskriptivna analiza teksta. Najjednostavniji je njezin oblik brojanje riječi, a iz njega slijede relativna učestalost i usporedba tekstova po rječniku. Pritom se pokazuje da najčešće riječi rijetko govore najviše o tekstu jer učestalost riječi slijedi Zipfov zakon, a koje su riječi za pojedini tekst doista karakteristične otkriva mjera tf-idf."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(tidytext)
+library(textstem)
+library(scales)
+library(quanteda)
+```
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: inauguracijski govori američkih predsjednika"}
+U ovom poglavlju analiziramo deset inauguracijskih govora američkih predsjednika, od govora Georgea Busha iz 1989. do govora Donalda Trumpa iz 2025. godine. Inauguracijski govor predsjednik održava na dan stupanja na dužnost. U njemu se obraća cijeloj naciji i iznosi viziju zemlje za svoj mandat pa je dobar izvor za proučavanje političkog jezika i vrijednosti na koje se predsjednici pozivaju. Govori se nalaze u paketu `quanteda`, a kao djela američke savezne vlade u javnom su vlasništvu. Tekstove smo tokenizirali, uklonili zaustavne riječi i lematizirali na način opisan u prethodnim poglavljima pa radimo s podatkovnim okvirom `inaugural_words` u kojem je jedan token po retku. Stupac `speech` sadrži oznaku govora sastavljenu od godine i prezimena predsjednika, stupac `word` riječ u izvornom obliku, a stupac `lemma` lematiziranu riječ.
+
+```{r}
+# Deset najnovijih inauguracijskih govora
+inaugural_speeches <- tibble(
+  speech = docnames(data_corpus_inaugural),
+  text = unname(as.character(data_corpus_inaugural))
+) |>
+  slice_tail(n = 10) |>
+  # Uklanjanje oznaka reakcija publike
+  mutate(text = str_remove_all(text, regex("\\((applause|laughter)\\.?\\)", ignore_case = TRUE)))
+
+# Tokenizacija
+inaugural_tokens <- inaugural_speeches |>
+  unnest_tokens(word, text)
+
+# Uklanjanje zaustavnih riječi i lematizacija
+inaugural_words <- inaugural_tokens |>
+  anti_join(stop_words, by = "word") |>
+  mutate(lemma = lemmatize_words(word))
+```
+:::
+
+## Brojanje riječi
+
+Najjednostavnija analiza teksta je brojanje koliko se puta pojedina riječ pojavljuje u tekstu. Takva se analiza provodi na tokenima, odnosno na riječima ili drugim jedinicama na koje je tekst podijeljen.
+
+Pritom možemo brojati riječi u obliku u kojem se pojavljuju u tekstu ili njihove lematizirane oblike, odnosno rječničke oblike. Riječi u izvornom obliku bolje je brojati kad nas zanima kako je tekst napisan jer one čuvaju gramatičke oblike poput broja (jednina ili množina) ili glagolskog vremena. Tada su, primjerice, *citizen* i *citizens* dvije različite riječi pa možemo vidjeti govori li tekst češće o pojedinom građaninu ili o građanima kao skupini. Lematizirane je oblike bolje brojati kad nas zanima o čemu tekst govori jer se tada svi oblici iste riječi broje zajedno, odnosno, *citizen* i *citizens* ubrajaju se u istu riječ, *citizen*.
+
+Brojanje se provodi funkcijom `count()` iz paketa `dplyr`. Argument `sort = TRUE` slaže rezultat od najčešće prema najrjeđoj riječi.
+
+```{r}
+# Brojanje riječi u izvornom obliku
+inaugural_words |>
+  count(word, sort = TRUE)
+```
+
+Ispis prikazuje sve riječi koje se pojavljuju u govorima, ukupno njih 2829 različitih, i koliko se puta svaka od njih pojavljuje. Najčešća je riječ *america* (121 pojavljivanje), a slijede *nation* (100) te *people* i *world* (po 82). Riječi *american* i *time* pojavljuju se po 62 puta, a *americans* 58 puta. Već i ovakav jednostavan popis dobro odražava vrstu teksta. Predsjednik se u inauguracijskom govoru obraća cijeloj naciji pa su najčešće riječi *america*, *nation*, *people* i *americans*, a riječi poput *world*, *freedom* i *government* upućuju na teme kojima se govori bave, odnosno na ulogu zemlje u svijetu, slobodu i vlast.
+
+Ako brojimo lematizirane oblike, rezultat se mijenja.
+
+```{r}
+# Brojanje lematiziranih riječi
+inaugural_words |>
+  count(lemma, sort = TRUE)
+```
+
+Brojanjem lema broj različitih riječi smanjio se s 2829 na 2236 jer su se različiti oblici iste riječi spojili u jednu lematiziranu. Promijenio se i redoslijed najčešćih riječi. Najviše se ističe riječ *american* koja se kao lema pojavljuje 120 puta, dok se u izvornom obliku pojavljivala 62 puta jer su joj pribrojena i pojavljivanja riječi *americans*. Zato je s petog mjesta došla na drugo, odmah iza riječi *america*. Slično tome, lema *citizen* pojavljuje se 51 put i nalazi se među deset najčešćih, iako riječ *citizen* u izvornom obliku među njima nije bila. To znači da se znatan dio pojavljivanja tih riječi odnosi na njihove druge oblike, najčešće na množinu. Koji su to oblici, možemo provjeriti tako da funkcijom `filter()` iz paketa `dplyr` zadržimo samo retke s određenom lematiziranom riječju i zatim prebrojimo riječi u izvornom obliku.
+
+```{r}
+# Oblici u kojima se pojavljuje lematizirana riječ "citizen"
+inaugural_words |>
+  filter(lemma == "citizen") |>
+  count(word, sort = TRUE)
+```
+
+Riječ *citizens* pojavljuje se 46 puta, a *citizen* samo pet puta. Predsjednici se, dakle, gotovo uvijek obraćaju građanima kao zajednici, a rijetko pojedinom građaninu.
+
+Ovakvi su ispisi korisni za rad, ali nisu pregledni za predstavljanje rezultata. Zato je rezultate bolje prikazati grafički, paketom `ggplot2`. Funkcija `slice_max()` zadržava deset najčešćih riječi, a `fct_reorder()` slaže riječi na osi y prema broju pojavljivanja kako bi najčešća riječ bila na vrhu.
+
+```{r}
+# Grafički prikaz deset najčešćih lematiziranih riječi
+inaugural_words |>
+  count(lemma, sort = TRUE) |>
+  slice_max(n, n = 10) |>
+  ggplot(aes(x = n, y = fct_reorder(lemma, n))) +
+  geom_col() +
+  labs(
+    x = "Broj pojavljivanja u govorima",
+    y = "Lematizirana riječ"
+  )
+```
+
+Brojanje riječi možemo provesti i za svaki govor zasebno. Za to funkciji `count()` uz lematiziranu riječ navodimo i stupac `speech` pa se riječi broje unutar svakog govora.
+
+```{r}
+# Brojanje lema po govorima
+inaugural_words |>
+  count(speech, lemma, sort = TRUE)
+```
+
+Najčešće riječi u svakom govoru najpreglednije je prikazati u zasebnim grafovima, funkcijom `facet_wrap()`. Budući da je redoslijed riječi u svakom govoru drugačiji za slaganje riječi unutar svakog grafa koriste se funkcije `reorder_within()` i `scale_y_reordered()` iz paketa `tidytext`. Funkcija `slice_max()` pritom zadržava osam najčešćih riječi u svakom govoru. Ako više riječi ima jednak broj pojavljivanja, prikazuju se sve pa neki grafovi mogu imati više od osam riječi.
+
+```{r}
+# Grafički prikaz najčešćih lema po govorima
+inaugural_words |>
+  count(speech, lemma, sort = TRUE) |>
+  group_by(speech) |>
+  slice_max(n, n = 8) |>
+  ungroup() |>
+  ggplot(aes(x = n, y = reorder_within(lemma, n, speech), fill = speech)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~speech, scales = "free_y") +
+  scale_y_reordered() +
+  labs(
+    x = "Broj pojavljivanja",
+    y = "Lematizirana riječ",
+    title = "Najčešće riječi u svakom govoru"
+  )
+```
+
+Grafovi jasno pokazuju po čemu se govori razlikuju. U govoru Georgea W. Busha iz 2005. daleko je najčešća riječ *freedom* (25 pojavljivanja), uz *liberty* (15), jer je govor bio posvećen širenju slobode u svijetu. U Clintonovu govoru iz 1997. najčešća je riječ *century* (21) jer je govorio o ulasku u 21. stoljeće, a u njegovu govoru iz 1993. *world* (18) i *change*. U Bidenovu govoru iz 2021. među najčešćima je riječ *democracy* (10), a u oba Trumpova govora *america*, *american*, *country* i *nation*, uz riječ *dream* u govoru iz 2017. i *government* u govoru iz 2025. U nekoliko govora ima više od osam riječi jer ih nekoliko ima jednak broj pojavljivanja.
+
+Konačno, može nas zanimati i neka određena riječ, primjerice *freedom* i u kojim se govorima i koliko često pojavljuje.
+
+```{r}
+# Učestalost riječi "freedom" po govorima
+inaugural_words |>
+  count(speech, lemma, sort = TRUE) |>
+  filter(lemma == "freedom")
+```
+
+Lema *freedom* pojavljuje se u devet od deset govora, ukupno 55 puta, ali vrlo neravnomjerno. Najčešća je u Bushovu govoru iz 2005. (25 pojavljivanja), dok se u ostalim govorima pojavljuje od jednom do sedam puta. U Bidenovu govoru iz 2021. nema je uopće, a u Trumpovu govoru iz 2017. pojavljuje se samo jednom. Pritom treba imati na umu da su govori različite duljine pa apsolutni broj pojavljivanja ne govori nužno koliko je neka riječ važna u pojedinom govoru. Zato ćemo u sljedećem odjeljku govore usporediti prema relativnoj učestalosti riječi.
+
+## Relativna učestalost riječi
+
+Broj pojavljivanja riječi ovisi i o duljini teksta jer se u duljem govoru gotovo svaka riječ pojavljuje češće. Zato je govore bolje uspoređivati prema **relativnoj učestalosti**, odnosno udjelu pojedine riječi u ukupnom broju riječi u govoru.
+
+Relativna se učestalost računa u nekoliko koraka.
+
+1. Iz podataka uklanjamo tokene koji nisu riječi, poput brojeva. Funkcija `str_detect()` s uzorkom `"^[\\p{L}']+$"` zadržava samo one riječi koje se od početka (`^`) do kraja (`$`) sastoje isključivo od slova i apostrofa.
+
+2. Funkcijom `count()` brojimo pojavljivanja svake riječi u svakom govoru.
+
+3. Podatke grupiramo prema govoru i za svaku riječ računamo udio u ukupnom broju riječi u tom govoru (`n / sum(n)`).
+
+4. Uklanjamo apsolutni broj pojavljivanja i slažemo riječi od najveće prema najmanjoj relativnoj učestalosti.
+
+```{r}
+inaugural_frequency <- inaugural_words |>
+  # Zadržavanje lema koje se sastoje samo od slova i apostrofa (bez brojeva)
+  filter(str_detect(lemma, "^[\\p{L}']+$")) |>
+  # Broj pojavljivanja svake leme u svakom govoru
+  count(speech, lemma) |>
+  # Grupiranje prema govoru
+  group_by(speech) |>
+  # Udio leme u ukupnom broju riječi u govoru
+  mutate(proportion = n / sum(n)) |>
+  ungroup() |>
+  # Uklanjanje apsolutnog broja pojavljivanja
+  select(-n) |>
+  # Slaganje od najveće prema najmanjoj relativnoj učestalosti
+  arrange(desc(proportion))
+
+# Pregled
+inaugural_frequency
+```
+
+Rezultat je tablica s 4733 retka u kojoj svaki redak sadrži relativnu učestalost jedne lematizirane riječi u jednom govoru. Najveću relativnu učestalost ima riječ *america* u Trumpovu govoru iz 2017. (0,0338), a u istom su govoru visoko i riječi *american* (0,0281) i *country* (0,0225). Slijede *world* u Clintonovu govoru iz 1993. (0,0309), *freedom* u Bushovu govoru iz 2005. (0,0302) i *century* u Clintonovu govoru iz 1997. (0,0264). U Bidenovu govoru najistaknutije su riječi *america* i *american* (po 0,0224). Najviše vrijednosti tako izdvajaju središnje teme pojedinih govora, Ameriku kod Trumpa iz 2017., svijet i promjene kod Clintona iz 1993. i slobodu kod Busha iz 2005. Trumpov govor iz 2025. ne pojavljuje se među deset najviših vrijednosti, iako se u njemu riječi *american* i *nation* pojavljuju vrlo često. Razlog je u tome što je to najdulji od deset govora pa svaka riječ u njemu čini manji udio.
+
+Pritom je važno ispravno protumačiti relativnu učestalost. Vrijednost 0,0338 za riječ *america* u Trumpovu govoru iz 2017. znači da ta riječ čini 3,38 % svih riječi u govoru nakon uklanjanja zaustavnih riječi. Drugim riječima, otprilike je svaka trideseta riječ u tom govoru *america*. To je i očekivano jer je Trump govor izgradio oko gesla *America first*. Ista riječ pokazuje i zašto apsolutni i relativni broj ne moraju dati isti poredak. Riječ *america* pojavljuje se u Trumpovim govorima iz 2017. i 2025. jednak broj puta, po 18 puta. Ipak, u govoru iz 2017. ima dvostruko veću relativnu učestalost. Budući da je govor iz 2017. znatno kraći, isti broj pojavljivanja u njemu čini veći udio svih riječi.
+
+Može nas zanimati i frekvencija pojedinih riječi u različitim govorima što možemo jednostavnije vidjeti filtriranjem pojedine riječi, primjerice riječi *freedom*.
+
+```{r}
+# Relativna učestalost riječi "freedom" po govorima
+inaugural_frequency |>
+  filter(lemma == "freedom", sort = TRUE)
+```
+
+Ovdje su vidljive razlike među govorima. Riječ *freedom* ima najveću relativnu učestalost u Bushovu govoru iz 2005. (0,0302) u kojem čini oko 3 % svih riječi. Slijede Obamin govor iz 2013. (0,0086) te Bushovi govori iz 2001. i 1989. (oko 0,0084 i 0,0082), a najmanja je u Trumpovim govorima iz 2025. (0,0028) i 2017. (0,0019). Clintonov govor iz 1993. i Trumpov iz 2025. dobro pokazuju razliku između apsolutne i relativne učestalosti. Riječ *freedom* u oba se govora pojavljuje po tri puta, ali je u Clintonovu govoru relativno gotovo dvostruko češća (0,0052 prema 0,0028). Razlog je u duljini govora. Iz broja pojavljivanja i relativne učestalosti može se procijeniti da Clintonov govor ima oko 580 riječi (nakon uklanjanja zaustavnih riječi), a Trumpov oko 1090, odnosno gotovo dvostruko više. Isti broj pojavljivanja u kraćem govoru zato čini veći udio. Upravo zbog toga se govori različite duljine bolje uspoređuju prema relativnoj nego prema apsolutnoj učestalosti.
+
+Relativne učestalosti svih riječi u dva govora najpreglednije je usporediti dijagramom raspršenja. Kao referentni govor uzet ćemo najnoviji, Trumpov govor iz 2025., i s njim usporediti svaki od ostalih devet govora. Za to podatke najprije treba preoblikovati u tri koraka.
+
+1. Funkcijom `pivot_wider()` podatke pretvaramo u široki oblik u kojem je svaki govor zaseban stupac, a svaki redak jedna riječ. Tako su relativne učestalosti iste riječi u različitim govorima u istom retku.
+
+2. Funkcijom `pivot_longer()` ostalih devet govora vraćamo u dugi oblik, dok stupac referentnog govora ostaje zaseban. Svaki redak tada sadrži riječ, njezinu relativnu učestalost u referentnom govoru i njezinu relativnu učestalost u jednom od ostalih govora.
+
+3. Uklanjamo retke u kojima neka od dvije vrijednosti nedostaje (`NA`), odnosno riječi koje se ne pojavljuju u oba govora.
+
+```{r}
+# Priprema podataka za usporedbu s Trumpovim govorom iz 2025.
+inaugural_frequency_compare <- inaugural_frequency |>
+  # Svaki govor postaje zaseban stupac
+  pivot_wider(names_from = speech, values_from = proportion) |>
+  # Ostali govori vraćaju se u dugi oblik, referentni govor ostaje stupac
+  pivot_longer(
+    cols = -c(lemma, `2025-Trump`),
+    names_to = "speech",
+    values_to = "proportion"
+  ) |>
+  # Zadržavanje lema koje se pojavljuju u oba govora
+  filter(!is.na(proportion), !is.na(`2025-Trump`))
+
+# Pregled
+inaugural_frequency_compare
+```
+
+Tablica ima 1427 redaka. Svaki redak sadrži jednu riječ, njezinu relativnu učestalost u Trumpovu govoru iz 2025. i njezinu relativnu učestalost u jednom od ostalih govora. Riječ *freedom*, primjerice, pojavljuje se u osam redaka, po jednom za svaki govor s kojim se uspoređuje i u kojem se ta riječ pojavljuje, a u svakom je retku njezina vrijednost u Trumpovu govoru ista (0,0028). U tablici su samo riječi koje se pojavljuju u oba govora pa riječi karakteristične samo za jedan govor u usporedbi ne sudjeluju. Zato u njoj nema ni para s Bidenovim govorom u kojem se riječ *freedom* ne pojavljuje.
+
+```{r}
+# Dijagram raspršenja relativnih učestalosti
+ggplot(
+  inaugural_frequency_compare,
+  aes(x = proportion, y = `2025-Trump`, color = speech)
+) +
+  # Dijagonala kao referentna crta
+  geom_abline(color = "gray40", lty = 2) +
+  # Točke s malim nasumičnim pomakom, kako se ne bi preklapale
+  geom_jitter(alpha = 0.3, size = 2.5, width = 0.3, height = 0.3) +
+  # Natpisi s lemama
+  geom_text(aes(label = lemma), check_overlap = TRUE, vjust = 1.5) +
+  # Logaritamske skale s postocima
+  scale_x_log10(labels = percent_format()) +
+  scale_y_log10(labels = percent_format()) +
+  # Zaseban graf za svaki govor
+  facet_wrap(~speech, ncol = 3) +
+  # Sakrivanje legende
+  theme(legend.position = "none") +
+  # Nazivi osi
+  labs(
+    x = NULL,
+    y = "Trump, 2025."
+  )
+```
+
+Uzmimo za primjer riječ *freedom* i graf za Bushov govor iz 2005. U tablici za tu riječ i govor stoje dvije vrijednosti, u Bushovu govoru riječ čini 3,02 % riječi, a u Trumpovu govoru iz 2025. 0,28 %. Prva vrijednost određuje položaj točke na osi x, a druga na osi y. Točku zato tražimo desno na osi x (oko 3 %) i nisko na osi y (oko 0,3 %). Položaj ispod dijagonale znači da je riječ relativno češća u govoru na osi x nego u govoru na osi y. Koliko je češća dobivamo dijeljenjem dviju vrijednosti, 3,02 / 0,28 ≈ 11. Riječ *freedom* je, dakle, u Bushovu govoru relativno jedanaest puta češća nego u Trumpovu, a što je i očekivano jer je sloboda bila glavna tema Bushova govora.
+
+Suprotan primjer je riječ *border* na grafu za Bidenov govor iz 2021. U Bidenovu govoru čini samo 0,125 % riječi, a u Trumpovu 0,367 % pa se točka nalazi lijevo i iznad dijagonale. Omjer 0,367 / 0,125 ≈ 2,9 znači da je granica u Trumpovu govoru relativno tri puta češća tema. Na istom grafu točka vrlo blizu dijagonale je riječ *nation*, 1,49 % na osi x i 1,74 % na osi y, jer je omjer blizu jedan (1,74 / 1,49 ≈ 1,2). Nacija je, dakle, podjednako važna riječ u oba govora. Na grafu za Trumpov govor iz 2017. riječ *dream* nalazi se ispod dijagonale (1,13 % prema 0,73 %) pa je san o Americi relativno oko jedan i pol puta češći u Trumpovu prvom inauguracijskom govoru nego u drugom.
+
+Dakle, iz ovih primjera proizlaze tri pravila za čitanje grafa:
+
+- Točka na dijagonali znači da riječ ima jednak udio u oba govora.
+
+- Točka iznad dijagonale znači da je riječ relativno češća u Trumpovu govoru iz 2025., a točka ispod dijagonale da je češća u govoru navedenom iznad grafa.
+
+- Što je točka dalje od dijagonale, to je razlika veća. Budući da obje osi imaju logaritamsku skalu, jednaka udaljenost od dijagonale znači jednak omjer, a ne jednaku razliku pa je riječ s udjelima 0,5 % i 1 % jednako udaljena od dijagonale kao riječ s udjelima 2 % i 4 %.
+
+Gledamo li grafove u cjelini, većina se točaka nalazi ispod dijagonale. To je dijelom posljedica duljine govora, odnosno toga da je Trumpov govor iz 2025. najdulji od deset govora pa svaka riječ u njemu čini manji udio nego u kraćim govorima. Zato pri tumačenju treba gledati prije svega točke koje su od dijagonale izrazito udaljene, poput riječi *freedom* na grafu za Bushov govor iz 2005. godine.
+
+### Korelacija relativnih učestalosti
+
+Sličnost dva govora po rječniku može se izraziti i brojem, **koeficijentom korelacije relativnih učestalosti**. Primjerice, možemo se pitati koliko su povezane relativne učestalosti riječi u dva najnovija govora, Bidenovu iz 2021. i Trumpovu iz 2025. godine. Za to se koristi Pearsonov koeficijent korelacije i funkcija `cor.test()` koja uz koeficijent provodi i test njegove statističke značajnosti.
+
+Ključno je da se pritom uspoređuju relativne učestalosti iste riječi u dva govora. Upravo je takav oblik podataka pripremljen u podatkovnom okviru `inaugural_frequency_compare` u kojem je u svakom retku jedna riječ, njezina relativna učestalost u Trumpovu govoru iz 2025. (stupac `2025-Trump`) i njezina relativna učestalost u jednom od ostalih govora (stupac `proportion`). Postupak zato ima samo dva koraka.
+
+1. Funkcijom `filter()` iz podatkovnog okvira `inaugural_frequency_compare` izdvajamo retke za Bidenov govor iz 2021. i spremamo ih u novi objekt `biden_compare`. U njemu su sada samo riječi koje se pojavljuju u oba govora, a uz svaku stoje njezine dvije relativne učestalosti.
+
+2. Funkcijom `cor.test()` računamo Pearsonov koeficijent korelacije između te dvije vrijednosti i testiramo njegovu statističku značajnost. Stupce koje uspoređujemo zadajemo formulom `~ proportion + `2025-Trump`` u kojoj se nazivi stupaca navode iza znaka `~` i povezuju znakom `+`. Argumentom `data` navodimo podatkovni okvir u kojem se ti stupci nalaze. Budući da naziv drugog stupca počinje brojem i sadrži crticu, pišemo ga unutar obrnutih jednostrukih navodnika.
+
+```{r}
+# Izdvajanje usporedbe s Bidenovim govorom iz 2021.
+biden_compare <- inaugural_frequency_compare |>
+  filter(speech == "2021-Biden")
+
+# Korelacija relativnih učestalosti lema u dvama govorima
+cor.test(
+  ~ proportion + `2025-Trump`,
+  data = biden_compare
+)
+```
+
+Koeficijent korelacije iznosi 0,68 što upućuje na razmjerno jaku pozitivnu povezanost relativnih učestalosti riječi u dva govora. Riječi koje su relativno česte u Trumpovu govoru uglavnom su relativno česte i u Bidenovu i obrnuto. Na dijagramu raspršenja to se vidi tako što se točke na grafu za Bidenov govor raspoređuju uz dijagonalu, od donjeg lijevog prema gornjem desnom kutu. Jedan od primjera je riječ *nation* koja je u oba govora među relativno češćim riječima (1,74 % i 1,49 %).
+
+Ostale vrijednosti u ispisu govore o tome može li se taj rezultat pripisati slučaju. Vrijednost `df = 162` broj je stupnjeva slobode koji je kod korelacije jednak broju parova umanjenom za dva pa se korelacija računala na 164 riječi zajedničke za oba govora. T-statistika iznosi 11,75, a p-vrijednost je manja od 2,2 × 10^-16^, odnosno najmanje vrijednosti koju R ispisuje. Budući da je p-vrijednost manja od 0,05, najčešće korištenog praga statističke značajnosti, možemo odbaciti nultu hipotezu prema kojoj korelacija ne postoji i zaključiti da je povezanost statistički značajna. Tako mala p-vrijednost znači da bi, kad korelacije stvarno ne bi bilo, dobivanje ovako jake ili jače korelacije samo slučajno bilo gotovo nemoguće.
+
+Kako bismo procijenili koliko je ta procjena precizna, koristimo 95 %-tni interval pouzdanosti koji se proteže od 0,59 do 0,75. Cijeli je interval iznad nule, a što potvrđuje da je povezanost pozitivna i razmjerno je uzak pa je možemo smatrati razmjerno jakom. Iako su govore održali predsjednici iz suprotnih stranaka, oni dijele velik dio rječnika koji je u oba relativno važan, poput riječi *america*, *american* i *nation*. To je i očekivano jer je inauguracijski govor ustaljena vrsta teksta u kojoj se predsjednici obraćaju cijeloj naciji. Razlike su ponajprije u riječima koje se pojavljuju samo u jednom od govora, poput riječi *democracy*, koja je česta kod Bidena, a u ovoj usporedbi sudjeluje samo zato što se kod Trumpa pojavljuje jednom.
+
+## Zipfov zakon
+
+U prethodnim smo odjeljcima učestalost riječi analizirali brojanjem, odnosno računanjem koliko se puta pojedina riječ pojavljuje u tekstu i koliki je njezin udio u ukupnom broju riječi. Takva analiza govori koje su riječi česte, ali ne i koje su važne. Veći broj pojavljivanja ne znači nužno da je riječ važnija za sadržaj teksta. U nastavku ćemo najprije pogledati kako je učestalost riječi u tekstu raspoređena, a zatim upoznati mjeru koja pokušava izdvojiti riječi koje su za pojedini tekst doista karakteristične.
+
+Raspodjela učestalosti riječi u jeziku slijedi pravilnost poznatu kao **Zipfov zakon**, nazvan prema američkom lingvistu Georgeu Zipfu. Prema tom zakonu, učestalost riječi obrnuto je proporcionalna njezinu rangu, odnosno mjestu na popisu riječi poredanih od najčešće prema najrjeđoj. Drugim riječima, druga najčešća riječ pojavljuje se otprilike upola rjeđe od najčešće, treća otprilike trećinu toliko često i tako dalje. Matematički se to može zapisati ovako.
+
+$\text{Učestalost riječi} \propto \frac{1}{\text{rang riječi}}$
+
+Primjerice, ako se u nekom velikom tekstu najčešća riječ pojavljuje 10000 puta, druga najčešća pojavit će se otprilike 5000 puta, a treća otprilike 3333 puta. Posljedica je da malobrojne riječi, uglavnom zaustavne riječi poput *the*, *and* ili *of*, čine velik dio svakog teksta, dok se velika većina riječi pojavljuje tek nekoliko puta ili samo jednom.
+
+Zipfov zakon možemo provjeriti na inauguracijskim govorima s nekoliko funkcija iz paketa `dplyr`. Budući da nas zanima raspodjela učestalosti svih riječi u tekstu, koristimo tokenizirani tekst u izvornom obliku, sa zaustavnim riječima (`inaugural_tokens`). Postupak ima tri koraka:
+
+1. Funkcijom `count()` brojimo koliko se puta svaka riječ pojavljuje u svakom govoru. Argument `sort = TRUE` slaže riječi od najčešće prema najrjeđoj.
+
+2. Podatke grupiramo prema govoru kako bi se sljedeći izračuni provodili zasebno za svaki govor.
+
+3. Funkcijom `mutate()` stvaramo tri nova stupca:
+
+  - `rank` - redni broj riječi na popisu poredanom prema učestalosti koji dobivamo funkcijom `row_number()`;
+
+  - `total` - ukupan broj riječi u govoru i
+
+  - `term_frequency` - relativnu učestalost riječi, odnosno njezin udio u ukupnom broju riječi u govoru.
+
+```{r}
+# Rang i relativna učestalost riječi u svakom govoru
+inaugural_freq_by_rank <- inaugural_tokens |>
+  count(speech, word, sort = TRUE) |>
+  group_by(speech) |>
+  mutate(
+    # Rang riječi unutar govora
+    rank = row_number(),
+    # Ukupan broj riječi u govoru
+    total = sum(n),
+    # Relativna učestalost riječi
+    term_frequency = n / total
+  ) |>
+  ungroup()
+
+# Pregled
+inaugural_freq_by_rank
+```
+
+Stupac `rank` pokazuje mjesto svake riječi na popisu riječi u njezinu govoru, poredanom od najčešće prema najrjeđoj.
+
+Zipfov zakon najlakše je provjeriti na jednom govoru, primjerice na govoru Georgea W. Busha iz 2005. godine.
+
+```{r}
+# Rang i relativna učestalost riječi u Bushovu govoru iz 2005.
+inaugural_freq_by_rank |>
+  filter(speech == "2005-Bush")
+```
+
+Bushov govor iz 2005. ima ukupno 2073 riječi od čega 724 različite. Najčešća riječ je *the* koja se pojavljuje 142 puta i čini 6,85 % svih riječi u govoru, pa je otprilike svaka petnaesta riječ *the*. Druga najčešća riječ, *of*, pojavljuje se 116 puta, a treća, *and*, 108 puta. Prema Zipfovu zakonu, riječ na rangu *r* trebala bi se pojavljivati otprilike 142 / *r* puta.
+
+| Rang | Riječ | Očekivano (142 / *r*) | Opaženo |
+|------|-------|-----------------------|---------|
+| 1    | *the* | 142                   | 142     |
+| 2    | *of*  | 71                    | 116     |
+| 3    | *and* | 47                    | 108     |
+| 4    | *in*  | 36                    | 51      |
+| 5    | *our* | 28                    | 50      |
+| 10   | *a*   | 14                    | 27      |
+
+Opažene se vrijednosti s onima koje predviđa Zipfov zakon slažu tek približno. Sve su riječi na rangovima od 2 do 10 češće od predviđenog, a riječi *of* i *and* pojavljuju se gotovo jednako često kao *the*, iako bi prema zakonu trebale biti upola, odnosno trećinu toliko česte. Zipfov zakon, dakle, opisuje opći oblik raspodjele, a ne točne vrijednosti, a u kratkim tekstovima odstupanja među najčešćim riječima mogu biti velika. Ispis pokazuje i drugu posljedicu Zipfova zakona. Svih deset najčešćih riječi zaustavne su riječi, a zajedno se pojavljuju 627 puta pa čine 30 % svih riječi u govoru. Gotovo trećina riječi u tekstu, dakle, otpada na riječi koje ne govore ništa o njegovu sadržaju. Među njima su i *our* i *we* koje su u političkim govorima osobito česte jer se govornik njima obraća zajednici kojoj pripada. Riječi koje se pojavljuju jednako često, poput *by* i *have* (po 24 puta), dobivaju različite rangove (12 i 13) jer funkcija `row_number()` svakoj riječi dodjeljuje drugi redni broj.
+
+Zipfov zakon obično se prikazuje grafom na kojem je rang na osi x, a relativna učestalost na osi y. Pritom obje osi imaju logaritamsku skalu. Na takvom grafu obrnuto proporcionalan odnos izgleda kao pravac s negativnim nagibom.
+
+```{r}
+ggplot(inaugural_freq_by_rank, aes(x = rank, y = term_frequency, colour = speech)) +
+  geom_line(linewidth = 1.1, alpha = 0.8) +
+  scale_x_log10() +
+  scale_y_log10() +
+  labs(
+    x = "Rang",
+    y = "Relativna učestalost",
+    colour = "Govor"
+  ) +
+  theme(legend.position = "bottom") +
+  guides(colour = guide_legend(ncol = 2))
+```
+
+Crte svih deset govora gotovo se preklapaju i spuštaju od gornjeg lijevog prema donjem desnom kutu. Najčešće riječi, na rangu 1, čine između 4 i 7 % svih riječi u govoru, dok se riječi na rangu od nekoliko stotina pojavljuju sa samo nekoliko stotinki postotka. Budući da obje osi imaju logaritamsku skalu, takav pad, koji je kroz veći dio raspona približno ravna crta, upravo je ono što predviđa Zipfov zakon. Odnos ranga i relativne učestalosti, dakle, gotovo je jednak u svim govorima bez obzira na to tko ih je održao i o čemu govore.
+
+Ipak, crte nisu posve ravne. Na desnom kraju pretvaraju se u vodoravne stube jer se mnogo rijetkih riječi pojavljuje jednako često, samo jednom ili dvaput, pa sve imaju istu relativnu učestalost. Crte su i različite duljine. Crta Trumpova govora iz 2017. završava ranije i na višoj vrijednosti od ostalih jer je to najkraći govor pa ima manje različitih riječi, a riječ koja se u njemu pojavi samo jednom čini veći udio svih riječi. Zato ćemo nagib izračunati za srednji dio raspona ranga u kojem je odnos najpravilniji. Za to koristimo funkciju `lm()` koja procjenjuje linearni model. Budući da je odnos linearan tek na logaritamskoj skali, u model unosimo logaritme ranga i relativne učestalosti (`log10()`).
+
+```{r}
+# Riječi srednjeg raspona ranga
+inaugural_rank_subset <- inaugural_freq_by_rank |>
+  filter(rank > 10, rank < 500)
+
+# Linearni model logaritma relativne učestalosti i logaritma ranga
+inaugural_zipf_model <- lm(log10(term_frequency) ~ log10(rank), data = inaugural_rank_subset)
+inaugural_zipf_model
+```
+
+Ispis prikazuje dva koeficijenta. Odsječak (`(Intercept)`) iznosi -1,05, a nagib (koeficijent uz `log10(rank)`) -0,88. Nagib je najvažniji jer pokazuje koliko brzo relativna učestalost pada s porastom ranga. U klasičnom obliku Zipfova zakona nagib je -1, a što znači da se dvostrukim povećanjem ranga učestalost smanjuje upola. Nagib od -0,88 znači da pri dvostrukom povećanju ranga relativna učestalost pada na otprilike 54 % prethodne vrijednosti (2^−0,88^ ≈ 0,54), a ne na 50 %. U inauguracijskim govorima, dakle, učestalost riječi u srednjem dijelu raspona pada nešto sporije nego što predviđa klasični Zipfov zakon, ali je obrazac i dalje jasno potencijski.
+
+Blaži nagib dijelom je posljedica kratkoće govora. Svaki govor ima tek nekoliko stotina različitih riječi, od 540 u Trumpovu govoru iz 2017. do 945 u njegovu govoru iz 2025. pa raspon ranga od 10 do 500 obuhvaća i velik broj riječi koje se pojavljuju samo jednom ili dvaput. Kao što smo vidjeli na grafu, takve riječi čine vodoravne stube pa u tom dijelu učestalost gotovo ne pada, a što ublažava procijenjeni nagib. U duljim tekstovima nagib je obično bliži -1.
+
+Procijenjeni pravac možemo ucrtati u graf. Funkcija `coef()` izdvaja koeficijente modela, prvi je odsječak na osi y (`intercept`), a drugi nagib (`slope`).
+
+```{r}
+# Grafički prikaz Zipfova zakona s procijenjenim pravcem
+ggplot(inaugural_freq_by_rank, aes(x = rank, y = term_frequency, colour = speech)) +
+  geom_abline(
+    intercept = coef(inaugural_zipf_model)[1],
+    slope = coef(inaugural_zipf_model)[2],
+    colour = "gray50",
+    linetype = 2
+  ) +
+  geom_line(linewidth = 1.1, alpha = 0.8) +
+  scale_x_log10() +
+  scale_y_log10() +
+  labs(
+    x = "Rang",
+    y = "Relativna učestalost",
+    colour = "Govor"
+  )
+```
+
+Ovakva se analiza može proširiti i na usporedbu različitih autora ili bilo kojih drugih zbirki tekstova, a zahvaljujući urednom obliku podataka provodi se istim postupkom.
+
+## tf-idf analiza
+
+Zipfov zakon pokazuje da su najčešće riječi u tekstu uglavnom one koje o njegovu sadržaju govore najmanje, no, slijedeći prikazani zakon, ostaje pronaći riječi koje su za neki tekst doista važne. Dva su takva pristupa u analizi učestalosti riječi.
+
+Jedan je pristup **učestalost pojma** (engl. *term frequency*, **tf**), odnosno relativna učestalost riječi u dokumentu koju smo računali i u prethodnom odjeljku. Što se riječ češće pojavljuje u dokumentu, to je vjerojatnije da je za njega važna. No mnoge su riječi česte u svim dokumentima pa ne govore ništa o tome po čemu se pojedini dokument razlikuje od ostalih.
+
+Drugi je pristup **inverzna učestalost dokumenata** (engl. *inverse document frequency*, **idf**). Ona pokazuje u koliko se dokumenata u zbirci riječ pojavljuje. Pritom riječ koja se pojavljuje u svim dokumentima dobiva idf 0, a što je u manje dokumenata, to joj je idf veći. Računa se kao prirodni logaritam omjera ukupnog broja dokumenata i broja dokumenata koji sadrže riječ.
+
+$\text{idf} = \ln \left( \frac{\text{broj dokumenata}}{\text{broj dokumenata koji sadrže riječ}} \right)$
+
+U našem slučaju dokumenti su govori pa riječ koja se pojavljuje u samo jednom od deset govora ima idf = ln(10/1) ≈ 2,30, riječ koja se pojavljuje u dva govora ln(10/2) ≈ 1,61, a riječ koja se pojavljuje u svih deset ln(10/10) = 0.
+
+Umnožak te dvije mjere je **tf-idf**, odnosno mjera prema kojoj riječ ima visok tf-idf ako se često pojavljuje u jednom dokumentu (visok tf), a rijetka je u ostalim dokumentima (visok idf). Tako tf-idf izdvaja riječi koje su karakteristične za pojedini dokument unutar zbirke dokumenata.
+
+Tf-idf se računa funkcijom `bind_tf_idf()` iz paketa `tidytext`. Funkcija kao ulaz očekuje tablicu u kojoj svaki redak sadrži jedan pojam iz jednog dokumenta i broj njegovih pojavljivanja u tom dokumentu. Zato najprije funkcijom `count()` prebrojimo lematizirane riječi u svakom govoru. Funkciji `bind_tf_idf()` zatim zadajemo tri argumenta.
+
+- `term` - stupac s riječima,
+
+- `document` - stupac s dokumentima (govori) i
+
+- `n` - stupac s brojem pojavljivanja.
+
+Funkcija tablici dodaje tri nova stupca, `tf`, `idf` i `tf_idf`.
+
+```{r}
+# Izračun tf-a, idf-a i tf-idf-a
+inaugural_tf_idf <- inaugural_words |>
+  count(speech, lemma, sort = TRUE) |>
+  bind_tf_idf(
+    term = lemma,
+    document = speech,
+    n = n
+  ) |>
+  arrange(desc(tf_idf))
+
+# Pregled
+inaugural_tf_idf
+```
+
+Tablica prikazuje lematizirane riječi poredane od najveće prema najmanjoj vrijednosti tf-idf, a na vrhu su riječi koje su najkarakterističnije za svoj govor. Najveći tf-idf ima lema *story* u govoru Georgea W. Busha iz 2001. (0,0182). Ona ima visoku relativnu učestalost u tom govoru (tf = 0,0151) jer se Bush u njemu više puta pozivao na američku priču (*the American story*), a pojavljuje se u samo tri od deset govora pa ima visok idf (idf = ln(10/3) ≈ 1,20).
+
+Umnožak tih vrijednosti (0,0151 × 1,20 ≈ 0,018) čini je ključnom riječi koja opisuje taj govor i razlikuje ga od ostalih. Slično vrijedi i za ostale leme na vrhu tablice, primjerice *season* i *spring* za Clintonov govor iz 1993., *blow* i *breeze* za govor Georgea Busha iz 1989., u kojem je govorio o novom povjetarcu koji puše svijetom, *civility* za Bushov govor iz 2001., *virus* za Bidenov govor iz 2021. te *immediately* i *panama* za Trumpov govor iz 2025. Većina njih ima idf 2,30, a što znači da se svaka pojavljuje u samo jednom govoru.
+
+Kako idf mijenja poredak najbolje se vidi na lemi *freedom*. U Bushovu govoru iz 2005. ima treću najveću relativnu učestalost od svih lema u tablici (tf = 0,0302), višestruko veću od leme *story* u Bushovu govoru iz 2001. (0,0151). Ipak, u tablici je tek na 548. mjestu. Razlog je u tome što se pojavljuje u devet od deset govora pa njezin idf iznosi samo ln(10/9) ≈ 0,11, a tf-idf 0,0302 × 0,11 ≈ 0,003. Sloboda je, dakle, središnja tema Bushova govora iz 2005., ali riječ *freedom* ipak ne razlikuje taj govor od ostalih tako jasno kao riječ *story* razlikuje govor iz 2001.
+
+Na suprotnom kraju tablice nalaze se riječi koje se pojavljuju u svim govorima, poput *america*, *american*, *nation*, *people* i *world*. Njihov idf iznosi ln(10/10) = 0 pa je i tf-idf 0, bez obzira na to koliko su česte. Riječ *america* u Trumpovu govoru iz 2017. ima čak najveću relativnu učestalost od svih riječi u tablici (tf = 0,0336), ali je njezin tf-idf 0. Takve riječi, koliko god bile česte, ne pomažu razlikovati jedan govor od drugih.
+
+Iste podatke možemo prikazati i grafički, s deset riječi s najvećim tf-idf vrijednostima u svakom govoru.
+
+```{r}
+# Riječi s najvećim tf-idf vrijednostima po govorima
+inaugural_tf_idf |>
+  group_by(speech) |>
+  slice_max(tf_idf, n = 10) |>
+  ungroup() |>
+  ggplot(aes(x = tf_idf, y = reorder_within(lemma, tf_idf, speech), fill = speech)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~speech, scales = "free_y") +
+  scale_y_reordered() +
+  labs(
+    x = "tf-idf",
+    y = "Riječ",
+    title = "Najkarakterističnije riječi po govoru"
+  )
+```
+
+Graf pokazuje po čemu se govori međusobno razlikuju. Najkarakterističnije riječi uglavnom su povezane s povijesnim trenutkom u kojem je govor održan ili s porukom koju je predsjednik želio istaknuti. U govoru Georgea Busha iz 1989. to su povjetarac (*breeze*) koji puše (*blow*) na kraju Hladnog rata, u Clintonovu govoru iz 1993. godišnje doba (*season*), proljeće (*spring*), obnova (*renewal*) i promjena (*change*), a u njegovu govoru iz 1997. stoljeće (*century*) te *19th*, *20th* i *21st* jer je govorio o prelasku u novo stoljeće. U govoru Georgea W. Busha iz 2001. ističu se priča (*story*), uljudnost (*civility*) i suosjećanje (*compassion*), u Obaminu govoru iz 2013. riječi *evident* i *happiness* iz Deklaracije neovisnosti, a u Bidenovu govoru iz 2021., održanom za vrijeme pandemije bolesti COVID-19, virus (*virus*), pandemija (*pandemic*) i ekstremizam (*extremism*). U Trumpovu govoru iz 2025. ističu se *immediately*, *panama* i *canal* jer je najavio hitne mjere i povratak Panamskog kanala. Na grafu za taj govor nalaze se i riječi *america’s* i *that’s*, napisane sa zaobljenim apostrofom, a ne s ravnim kao u ostalim govorima. Zbog toga ih računalo smatra drugim riječima koje se pojavljuju samo u tom govoru pa imaju najveći mogući idf. To je dobar podsjetnik da se i takve sitnice u pripremi teksta odražavaju na rezultate analize.
+
+Graf pokazuje i koliko se govori razlikuju po tome koliko se jedna riječ ističe. U Clintonovu govoru iz 1993. riječ *season* ima vidljivo veći tf-idf od ostalih, a u govoru Georgea Busha iz 1989. riječi *blow* i *breeze* izrazito su ispred sljedećih. U Obaminu govoru iz 2009., naprotiv, deset riječi ima gotovo jednake vrijednosti pa taj govor ne određuje nijedna riječ posebno, nego ga opisuje skupina riječi. Na nekim je grafovima više od deset riječi jer ih nekoliko ima jednak tf-idf. To je i svrha mjere tf-idf, izdvojiti riječi koje su važne za jedan dokument unutar zbirke dokumenata, a koje ga ujedno razlikuju od ostalih dokumenata.

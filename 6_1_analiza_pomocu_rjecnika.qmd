@@ -1,0 +1,664 @@
+---
+title: "Analiza pomoću rječnika"
+description: "Tekst se ne mora samo istraživati, nego se njime može i mjeriti. Ako unaprijed znamo što želimo izmjeriti, poput osjećaja, nesigurnosti ili financijskih teškoća, možemo sastaviti popis riječi koje to pokazuju i prebrojati ih u tekstu. Takav je pristup jednostavan i pregledan, ali i ograničen jer riječ izvučena iz rečenice gubi kontekst, a negacija, ironija ili neobičan jezik mogu promijeniti njezino značenje. Zato je za analizu pomoću rječnika jednako važno znati što ona može pokazati koliko i gdje griješi."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(textdata)
+library(quanteda)
+```
+
+Dosad smo tekst uglavnom istraživali. Brojali smo riječi, tražili teme i skupine sličnih tekstova, a da unaprijed nismo znali što ćemo pronaći. U ovom dijelu knjige tekst koristimo kao **mjerni instrument**. Unaprijed određujemo što želimo izmjeriti, primjerice koliko je tekst negativan, koliko izražava strah ili koliko govori o financijskim teškoćama, a zatim to mjerimo u svakom tekstu. Najjednostavniji je način za to **rječnik**, popis riječi razvrstanih u kategorije. Mjerenje se tada svodi na brojanje riječi iz svake kategorije u tekstu.
+
+Takav je pristup **deduktivan**. Kategorije i riječi određujemo prije analize na temelju teorije ili prethodnih istraživanja, za razliku od tematskog modeliranja u kojem kategorije proizlaze iz samih tekstova. Analiza pomoću rječnika ima velike prednosti. Jednostavna je, svaki korak je vidljiv, a rezultat se može ponoviti na bilo kojim drugim tekstovima. No ima i važno ograničenje. Rječnik ne razumije tekst, nego samo prepoznaje riječi pa ista riječ može u različitim tekstovima značiti različite stvari. Zato je glavno pitanje analize pomoću rječnika isto kao i kod svakog drugog mjernog instrumenta u društvenim znanostima, kao što su anketne ljestvice. Mjeri li rječnik doista ono što tvrdi da mjeri, odnosno je li mjerenje **valjano**? Odgovor nikad nije unaprijed poznat pa svaku automatsku mjeru treba provjeriti na tekstovima na koje je primjenjujemo.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: pritužbe potrošača upućene Uredu za financijsku zaštitu potrošača"}
+Kao primjer koristimo pritužbe koje su potrošači u SAD-u uputili Uredu za financijsku zaštitu potrošača (engl. *Consumer Financial Protection Bureau*, CFPB). To je savezna agencija kojoj se građani mogu žaliti na banke, agencije za naplatu dugova, davatelje hipotekarnih i studentskih zajmova i druge financijske tvrtke. Uz podatke o proizvodu, problemu i odgovoru tvrtke, potrošači svojim riječima opisuju što im se dogodilo. U tim opisima govore o dugovima, prijevarama, deložacijama i nemogućnosti plaćanja, ali i o ljutnji, strahu i nemoći. Pritužbe su zato zanimljiv sociološki izvor o financijskim teškoćama u svakodnevnom životu. Koristimo pritužbe zaprimljene od svibnja 2018. do travnja 2021. godine.
+
+CFPB pritužbe objavljuje u bazi podataka *Consumer Complaint Database*. U kolovozu 2026. prestao je u njoj objavljivati opise pritužbi, ali su svi ranije objavljeni opisi dostupni u [arhivi](https://www.consumerfinance.gov/foia-requests/foia-electronic-reading-room/cfpb-consumer-complaint-database-narratives-archive/), podijeljenoj u datoteke ZIP po razdobljima. Preuzimamo datoteku s pritužbama od svibnja 2018. do travnja 2021. i raspakiravamo je u mapu `data/cfpb`. Budući da je datoteka velika, oko 160 MB, a raspakirana gotovo 800 MB, funkcijom `options()` produljujemo vrijeme koje R čeka na preuzimanje.
+
+```{r}
+#| eval: false
+# Duže vrijeme čekanja jer je datoteka velika
+options(timeout = 3600)
+
+download.file(
+  "https://files.consumerfinance.gov/f/documents/CCDB_Export_2_May_2018_through_April_2021.zip",
+  "data/cfpb_2018_2021.zip",
+  mode = "wb"
+)
+
+# Raspakiravanje u mapu data/cfpb
+unzip("data/cfpb_2018_2021.zip", exdir = "data/cfpb")
+```
+
+Podaci su djelo savezne agencije SAD-a i nalaze se u javnom vlasništvu, a osobni podaci uklonjeni su iz opisa prije objave. Datoteke su ipak prevelike da bi se objavile zajedno s kodom na GitHubu pa ih držimo samo na vlastitom računalu.
+
+Arhiva sadrži više od milijun pritužbi, ali samo 420.022 imaju opis od barem 20 riječi. Više od polovine pritužbi odnosi se na kreditna izvješća, a mnoge od njih napisane su prema gotovim predlošcima agencija koje nude „popravak” kreditnog rejtinga. Da takve pritužbe ne bi prevladale, izabrali smo **slojeviti uzorak** (engl. *stratified sample*), po 2000 nasumično odabranih pritužbi za svaki od devet proizvoda. Prije analize iz teksta smo uklonili oznake `XXXX` i `XX/XX/XXXX` kojima je CFPB zamijenio imena, brojeve računa i datume, te iznose novca zapisane u obliku `{$50000}`. Tako smo dobili podatkovni okvir `complaints`. Stupac `id` sadrži oznaku pritužbe, stupac `date` datum zaprimanja, stupac `product` proizvod, stupac `issue` problem koji je potrošač odabrao s popisa, stupac `response` odgovor tvrtke, a stupac `text` opis pritužbe.
+
+```{r}
+# Kratki nazivi proizvoda
+product_names <- c(
+  "Checking or savings account" = "Tekući i štedni račun",
+  "Credit card or prepaid card" = "Kreditna kartica",
+  "Credit reporting, credit repair services, or other personal consumer reports" = "Kreditno izvješće",
+  "Debt collection" = "Naplata dugova",
+  "Money transfer, virtual currency, or money service" = "Prijenos novca",
+  "Mortgage" = "Hipoteka",
+  "Payday loan, title loan, or personal loan" = "Kratkoročni zajam",
+  "Student loan" = "Studentski zajam",
+  "Vehicle loan or lease" = "Zajam za vozilo"
+)
+
+# Učitavanje svih pritužbi
+cfpb <- read_csv(
+  "data/cfpb/CCDB_Export_2_May_2018_through_April_2021.csv",
+  show_col_types = FALSE
+)
+
+# Slojeviti uzorak od 2000 pritužbi s opisom od barem 20 riječi po proizvodu
+set.seed(2025)
+complaints <- cfpb |>
+  filter(!is.na(`Consumer complaint narrative`)) |>
+  mutate(words = str_count(`Consumer complaint narrative`, "\\S+")) |>
+  filter(words >= 20) |>
+  group_by(Product) |>
+  slice_sample(n = 2000) |>
+  ungroup() |>
+  transmute(
+    id = `Complaint ID`,
+    date = `Date received`,
+    product = product_names[Product],
+    issue = Issue,
+    response = `Company response to consumer`,
+    text = `Consumer complaint narrative` |>
+      # Ujednačavanje apostrofa
+      str_replace_all("[‘’]", "'") |>
+      # Uklanjanje zaklonjenih podataka i iznosa
+      str_remove_all("\\bX+\\b|XX/XX/X+|\\{\\$[0-9.,]+\\}") |>
+      str_squish()
+  )
+
+rm(cfpb)
+
+# Pregled pritužbi
+complaints
+
+# Broj riječi u opisu pritužbe
+summary(str_count(complaints$text, "\\S+"))
+```
+
+Uzorak ima 18.000 pritužbi, po 2000 za svaki proizvod. Nakon uklanjanja zaklonjenih podataka polovica pritužbi ima više od 153 riječi, a najdulje imaju i više od 5000 riječi. Pritužbe su, dakle, mnogo dulje od novinskih sažetaka iz prethodnog dijela knjige, a i vrlo različite duljine, pa ćemo rezultate uvijek izražavati u odnosu na broj riječi.
+
+Za većinu analiza u ovom poglavlju pritužbe tokeniziramo na riječi i uklanjamo zaustavne riječi i brojeve. Budući da se rezultati analize pomoću rječnika obično izražavaju u odnosu na duljinu teksta, za svaku pritužbu brojimo i ukupan broj preostalih riječi.
+
+```{r}
+# Tokenizacija, uklanjanje zaustavnih riječi i brojeva
+complaint_words <- complaints |>
+  select(id, product, text) |>
+  unnest_tokens(word, text) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]"))
+
+# Broj riječi u svakoj pritužbi
+complaint_lengths <- complaint_words |>
+  count(id, name = "words")
+```
+:::
+
+## Vrste rječnika
+
+Rječnici se razlikuju prema tome što mjere i za kakve su tekstove namijenjeni:
+
+1. **Opći rječnici** namijenjeni su bilo kojoj vrsti teksta. Najpoznatiji su rječnici sentimenta koji riječi razvrstavaju na pozitivne i negativne i rječnici emocija koji ih razvrstavaju prema emocijama, poput ljutnje, straha ili radosti.
+
+2. **Specijalizirani rječnici** namijenjeni su tekstovima iz određene domene. Ista riječ u različitim domenama može imati različito značenje. U općem rječniku riječ *liability* je negativna jer znači i teret ili nedostatak, a u financijskom izvješću samo je knjigovodstvena obveza. Zato su Loughran i McDonald za financijske tekstove izradili rječnik u kojem su riječi razvrstane u kategorije prikladne za tu domenu.
+
+3. **Teorijski rječnici** mjere pojmove iz društvenih teorija. Rooduijn, primjerice, mjeri populizam u predizbornim programima stranaka rječnikom riječi kojima stranke izražavaju negativan stav prema elitama i suprotstavljaju „dobar narod” „lošim elitama”. Riječi za rječnik izabrao je na temelju teorije populizma i programa populističkih stranaka, a valjanost rječnika provjerio je usporedbom s ručnim kodiranjem istih programa. Graham, Haidt i Nosek izradili su rječnik moralnih temelja s riječima koje izražavaju brigu, pravednost, odanost, autoritet i čistoću i njime pokazali da liberalni i konzervativni propovjednici u propovijedima ističu različite moralne vrijednosti.
+
+4. **Vlastite rječnike** istraživač izrađuje sam za pojam i tekstove koji ga zanimaju, a kada za njih ne postoji gotov rječnik.
+
+U nastavku poglavlja najprije ćemo opširnije obraditi najčešću primjenu općih rječnika, analizu sentimenata. Zatim ćemo isti tekst izmjeriti specijaliziranim financijskim rječnikom, izraditi vlastiti rječnik financijske ugroženosti i provjeriti njegovu valjanost.
+
+## Analiza sentimenata
+
+Kad čitamo tekst, na temelju značenja riječi zaključujemo je li neki njegov dio pozitivan ili negativan te prevladava li u njemu neka emocija, poput radosti, straha ili gađenja. **Analiza sentimenata** (engl. *sentiment analysis*) postupak je kojim se taj emocionalni ton teksta pokušava odrediti računalno. Cilj joj je prepoznati stavove, mišljenja i emocije izražene u tekstu. Primjenjuje se, primjerice, na društvenim mrežama gdje se analizom objava i komentara prate javno mnijenje i reakcije na događaje, u marketingu gdje se analizom recenzija proizvoda i usluga utvrđuje što kupci o njima misle i u politici gdje se analizom medijskih sadržaja prate stavovi javnosti o strankama, političarima i javnim politikama. Ovdje ćemo se koristiti najjednostavnijim pristupom u kojem tekst promatramo kao skup pojedinačnih riječi, a sentiment teksta kao zbroj sentimenata riječi od kojih se sastoji.
+
+### Leksikoni sentimenata
+
+Sentiment pojedinih riječi određuje se pomoću **leksikona sentimenata**, rječnika u kojima je velikom broju riječi pridružena oznaka ili ocjena sentimenta. Paket `tidytext` omogućuje pristup četirima leksikonima za engleski jezik, `bing`, `AFINN`, `nrc` i `loughran`. Svi se temelje na pojedinačnim riječima, a dohvaćaju se funkcijom `get_sentiments()` kojoj se kao argument zadaje naziv leksikona.
+
+Leksikon `bing` dio je paketa `tidytext`, dok se leksikoni `AFINN`, `nrc` i `loughran` preuzimaju s interneta paketom `textdata`. Pri prvom pozivu, npr. `get_sentiments("afinn")`, R pita prihvaćamo li uvjete korištenja leksikona na što treba odgovoriti u konzoli. Leksikon se zatim sprema na računalo i sljedeći put učitava bez pitanja. Zato svaki od tih leksikona prvi put treba učitati ručno u konzoli, a ne pri renderiranju dokumenta jer renderiranje na pitanje ne može odgovoriti i zaustavit će se. Uvjeti korištenja razlikuju se od leksikona do leksikona. Leksikone `nrc` i `loughran` autori dopuštaju slobodno koristiti samo u istraživačke i obrazovne svrhe pa ih ne smijemo dalje dijeliti ni koristiti u komercijalne svrhe bez njihova dopuštenja.
+
+Leksikon **bing** riječi razvrstava binarno, na pozitivne i negativne. Prikladan je za osnovne analize sentimenta, ali ne razlikuje intenzitet sentimenta niti pojedine emocije, poput ljutnje ili radosti.
+
+```{r}
+get_sentiments("bing")
+```
+
+Leksikon **AFINN** riječima pridružuje ocjenu od -5 do 5, a pri čemu negativna ocjena označava negativan, a pozitivna pozitivan sentiment. Koristan je kad nam je potrebna mjera intenziteta jer, primjerice, riječ *outstanding* ima ocjenu 5, a riječ *good* ocjenu 3. Izrađen je za kratke objave na društvenim mrežama pa sadrži i neformalne izraze, ali ima manje riječi od ostalih leksikona i ne razlikuje pojedine emocije.
+
+```{r}
+get_sentiments("afinn")
+```
+
+Leksikon **NRC** riječi razvrstava u dvije opće kategorije, pozitivnu i negativnu, i u osam emocija, ljutnju, iščekivanje, gađenje, strah, radost, tugu, iznenađenje i povjerenje. Izrađen je tako da su tisuće ljudi preko interneta za svaku riječ procjenjivale s kojim je emocijama povezuju. Omogućuje detaljniju analizu emocionalnog tona teksta, ali, kao i `bing`, ne razlikuje intenzitet. Ista riječ može pripadati u više kategorija.
+
+```{r}
+get_sentiments("nrc")
+```
+
+Leksikon **loughran** izrađen je posebno za financijske i poslovne tekstove. Riječi razvrstava u šest kategorija, pozitivnu, negativnu, sudsko-pravnu (*litigious*), nesigurnost (*uncertainty*), ograničavajuću (*constraining*) i suvišnu (*superfluous*). Budući da je prilagođen poslovnom jeziku za opće tekstove nije prikladan, ali je za naše pritužbe koje govore o financijskim proizvodima, upravo zanimljiv. Njemu se posebno vraćamo u odjeljku o specijaliziranim rječnicima.
+
+```{r}
+get_sentiments("loughran")
+```
+
+Paket `quanteda` sadrži još jedan često korišten leksikon, **Lexicoder Sentiment Dictionary** u objektu `data_dictionary_LSD2015`. Izrađen je za analizu političkih tekstova i vijesti, a od ostalih se razlikuje po tome što uz pozitivne i negativne riječi sadrži i negirane izraze, poput *not good*. Njime se bavimo u odjeljku o sentimentu izvan pojedinačnih riječi.
+
+Odabir leksikona ovisi o svrsi analize, prirodi teksta i vrsti informacija koje želimo dobiti.
+
+| **Svrha analize**                      | **Preporučeni leksikon** |
+|----------------------------------------|--------------------------|
+| razvrstavanje na pozitivno i negativno | `bing`, `nrc`, LSD       |
+| intenzitet sentimenta                  | `AFINN`                  |
+| analiza pojedinih emocija              | `nrc`                    |
+| uzimanje u obzir negacije              | LSD                      |
+| poslovni i financijski tekstovi        | `loughran`               |
+
+Leksikoni sentimenata izrađeni su za suvremeni engleski jezik i provjereni uglavnom na određenim vrstama tekstova, poput recenzija, objava na društvenim mrežama ili vijesti. Na tekstovima drugačije vrste mogu davati manje pouzdane rezultate jer neke riječi u njima imaju drugačije značenje. Kao što ćemo vidjeti, to vrijedi i za pritužbe potrošača.
+
+### Sentiment pojedinih riječi
+
+Analiza sentimenata provodi se na tekstu tokeniziranom na riječi iz kojeg su uklonjene zaustavne riječi. Riječi iz teksta zatim povezujemo s riječima iz leksikona funkcijom `inner_join()` iz paketa `dplyr`. Ona zadržava samo one riječi iz teksta koje se nalaze i u leksikonu, a svakoj od njih pridružuje oznaku sentimenta iz leksikona. Argumentom `by = "word"` navodimo da se tablice povezuju prema stupcu `word`.
+
+Recimo da nas zanimaju riječi koje izražavaju ljutnju u pritužbama na agencije za naplatu dugova. Najprije iz leksikona `nrc` izdvajamo riječi u kategoriji ljutnje (*anger*), a zatim ih povezujemo s riječima iz pritužbi i brojimo.
+
+```{r}
+# Riječi iz leksikona nrc koje izražavaju ljutnju
+nrc_anger <- get_sentiments("nrc") |>
+  filter(sentiment == "anger")
+
+# Riječi koje izražavaju ljutnju u pritužbama na naplatu dugova
+complaint_words |>
+  filter(product == "Naplata dugova") |>
+  inner_join(nrc_anger, by = "word") |>
+  count(word, sort = TRUE)
+```
+
+U pritužbama na agencije za naplatu dugova pojavljuje se 319 različitih riječi koje leksikon `nrc` svrstava u kategoriju ljutnje. Najčešće su *dispute* (441 pojavljivanje), *money* (393), *remove* i *theft* (po 312), *complaint* (282) i *violation* (281). Neke od njih, poput *theft*, *fraud*, *harassing* i *victim*, doista izražavaju ljutnju ili opisuju ono što je ljutnju izazvalo. Druge to ne izražavaju. Riječi *dispute*, *court*, *attorney* i *desist* (iz izraza *cease and desist*, zahtjev za prestankom uznemiravanja) dio su pravnog postupka osporavanja duga, a riječ *money* u kategoriji ljutnje nalazi se zato što su je sudionici pri izradi leksikona bez konteksta povezali i s ljutnjom. Ovaj primjer dobro pokazuje glavno ograničenje analize pomoću leksikona, a to je da je oznaka sentimenta pridružena riječi, a ne njezinu značenju u konkretnom tekstu. Zato rezultate uvijek treba provjeriti pregledom riječi koje su im najviše pridonijele.
+
+Na isti način možemo prebrojati riječi u svim kategorijama leksikona `nrc`. Razlika je samo u tome što leksikon ne filtriramo, nego povezujemo cijeli leksikon i brojimo riječi po kategorijama sentimenta. Pritom je u funkciji potreban argument `relationship = "many-to-many"` jer se ista riječ u leksikonu `nrc` može pojaviti u više kategorija, a ista riječ u pritužbama više puta. Bez tog argumenta funkcija javlja upozorenje. Budući da su pritužbe različitih proizvoda različito duge, broj riječi u svakoj kategoriji dijelimo s ukupnim brojem riječi i prikazujemo na 100 riječi.
+
+```{r}
+#| fig-height: 7
+# Udio riječi po kategorijama emocija na 100 riječi, po proizvodima
+complaint_words |>
+  inner_join(
+    get_sentiments("nrc") |> filter(!sentiment %in% c("positive", "negative")),
+    by = "word",
+    relationship = "many-to-many"
+  ) |>
+  count(product, sentiment) |>
+  left_join(count(complaint_words, product, name = "words"), by = "product") |>
+  mutate(per_100 = n / words * 100) |>
+  ggplot(aes(x = sentiment, y = product, fill = per_100)) +
+  geom_tile() +
+  geom_text(aes(label = round(per_100, 1)), colour = "white", size = 3) +
+  scale_fill_viridis_c() +
+  labs(x = NULL, y = NULL, fill = "Na 100\nriječi")
+```
+
+Toplinska karta pokazuje koliko je riječi iz svake kategorije emocija na 100 riječi u pritužbama za svaki proizvod. Najveće su vrijednosti u kategoriji povjerenja (*trust*), od oko 9,5 riječi na 100 kod studentskih zajmova i hipoteka do više od 15 kod tekućih računa i prijenosa novca. To, međutim, ne znači da potrošači iskazuju povjerenje. Najčešće riječi u kategoriji povjerenja su *account*, *credit*, *bank* i *money* koje se u pritužbama na račune i prijenos novca pojavljuju u gotovo svakoj rečenici. Usporedba proizvoda unutar iste emocije zanimljivija je. Pritužbe na prijenos novca i kreditna izvješća imaju najviše riječi ljutnje, pritužbe na kreditna izvješća najviše riječi gađenja, pritužbe na naplatu dugova najviše riječi tuge, a pritužbe na hipoteke najviše riječi straha. Strah kod hipoteka razumljiv je jer se u njima često govori o mogućem gubitku doma.
+
+### Najčešće pozitivne i negativne riječi
+
+Korisno je pogledati i koje riječi najviše pridonose pozitivnom, a koje negativnom sentimentu. Tako se može provjeriti odgovaraju li oznake iz leksikona značenju riječi u našem tekstu. Za to koristimo leksikon `bing`.
+
+```{r}
+# Najčešće pozitivne i negativne riječi u pritužbama
+complaint_bing_word_counts <- complaint_words |>
+  inner_join(get_sentiments("bing"), by = "word") |>
+  count(word, sentiment, sort = TRUE)
+
+# Pregled
+complaint_bing_word_counts
+
+# Grafički prikaz
+complaint_bing_word_counts |>
+  group_by(sentiment) |>
+  slice_max(n, n = 15, with_ties = FALSE) |>
+  ungroup() |>
+  ggplot(aes(x = n, y = reorder_within(word, n, sentiment), fill = sentiment)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~sentiment, scales = "free_y") +
+  scale_y_reordered() +
+  labs(x = "Broj pojavljivanja", y = NULL)
+```
+
+U pritužbama se pojavljuje 2878 različitih riječi kojima leksikon `bing` pridružuje sentiment. Najčešća negativna riječ je *debt* (6083 pojavljivanja), a slijede *complaint*, *issue*, *dispute* i *fraud*. Najčešće pozitivne riječi su *refund* (2269), *correct*, *fair*, *support* i *protection*.
+
+Popis pokazuje koliko je važno provjeriti riječi koje najviše pridonose sentimentu. Riječi poput *fraud*, *denied*, *refused* ili *wrong* doista nose negativan sentiment. No nekoliko je riječi svrstano pogrešno jer leksikon ne poznaje njihovo značenje u pritužbama potrošača. Riječ *debt* u leksikonu je negativna, ali u pritužbama samo imenuje predmet pritužbe pa je najčešća upravo u pritužbama na naplatu dugova, bez obzira na njihov ton. Riječi *fair* i *protection* u otprilike polovini pojavljivanja dio su naziva, zakona o pravednom izvještavanju o kreditima (*Fair Credit Reporting Act*) i samog Ureda za financijsku zaštitu potrošača (*Consumer Financial Protection Bureau*). Riječ *refund* pozitivna je, ali u pritužbama ne izražava zadovoljstvo, nego najčešće povrat novca koji potrošač traži. Riječ *afford* u gotovo dvije trećine pojavljivanja dolazi iza negacije, u izrazima poput *can't afford* ili *unable to afford*. Takve riječi iskrivljuju rezultat.
+
+Riječi koje leksikon pogrešno tumači u našim tekstovima možemo ukloniti iz samog leksikona, funkcijom `anti_join()`. To je bolje nego dodati ih na popis zaustavnih riječi jer bi ih tada uklonili iz svih analiza, a ne samo iz analize sentimenata.
+
+```{r}
+# Riječi koje leksikon bing u pritužbama pogrešno tumači
+bing_misread <- c("debt", "debts", "fair", "protection", "refund", "refunded", "afford", "credit")
+
+# Prilagođeni leksikon
+bing_complaints <- get_sentiments("bing") |>
+  filter(!word %in% bing_misread)
+```
+
+### Sentiment pritužbi
+
+Sentiment svake pritužbe računamo kao **neto sentiment**, odnosno razliku između broja pozitivnih i broja negativnih riječi. Budući da su pritužbe različite duljine, neto sentiment dijelimo s brojem riječi u pritužbi i množimo sa 100. Tako dobivamo neto sentiment na 100 riječi koji ne ovisi o duljini pritužbe. Postupak ima četiri koraka:
+
+1. Funkcijom `inner_join()` riječima pridružujemo sentiment iz prilagođenog leksikona `bing`.
+
+2. Funkcijom `count()` brojimo pozitivne i negativne riječi u svakoj pritužbi.
+
+3. Funkcijom `pivot_wider()` pozitivne i negativne riječi stavljamo u zasebne stupce, a pri čemu pritužbama bez pozitivnih ili negativnih riječi upisujemo 0 (`values_fill = 0`).
+
+4. Funkcijom `mutate()` računamo neto sentiment na 100 riječi.
+
+Pritužbe u kojima nema nijedne riječi iz leksikona nakon povezivanja nestaju. Zato rezultat na kraju spajamo s popisom svih pritužbi i njihovih duljina, a pritužbama bez riječi iz leksikona upisujemo neto sentiment 0.
+
+```{r}
+# Neto sentiment svake pritužbe na 100 riječi
+complaint_sentiment <- complaint_words |>
+  inner_join(bing_complaints, by = "word") |>
+  count(id, sentiment) |>
+  pivot_wider(names_from = sentiment, values_from = n, values_fill = 0) |>
+  right_join(complaint_lengths, by = "id") |>
+  mutate(
+    across(c(positive, negative), \(x) replace_na(x, 0)),
+    bing = (positive - negative) / words * 100
+  ) |>
+  left_join(complaints |> select(id, date, product), by = "id")
+
+# Prosječni neto sentiment po proizvodima
+complaint_sentiment |>
+  group_by(product) |>
+  summarise(complaints = n(), bing = mean(bing)) |>
+  arrange(bing)
+```
+
+Prosječni neto sentiment svih pritužbi iznosi -4,4 na 100 riječi, a negativan je u 72 % pritužbi. To nije neobično jer su pritužbe po samoj svojoj svrsi negativni tekstovi. U 8,6 % pritužbi nema nijedne riječi iz leksikona pa im je neto sentiment 0. Najnegativnije su pritužbe na kreditna izvješća (-6,6), a najmanje negativne pritužbe na studentske zajmove (-3,2). Prilagodba leksikona pritom bitno mijenja poredak. Da smo koristili izvorni leksikon `bing`, najnegativnije bi bile pritužbe na naplatu dugova, s neto sentimentom od -8,0 samo zato što se u njima stalno ponavlja riječ *debt*. S prilagođenim leksikonom one su na trećem mjestu, s -4,6.
+
+Sentiment možemo pratiti i kroz vrijeme. Funkcijom `floor_date()` datum zaokružujemo na početak tromjesečja i računamo prosječni neto sentiment za svako tromjesečje.
+
+```{r}
+# Prosječni neto sentiment po tromjesečjima
+complaint_sentiment |>
+  group_by(quarter = floor_date(date, "quarter")) |>
+  summarise(bing = mean(bing), complaints = n()) |>
+  ggplot(aes(x = quarter, y = bing)) +
+  geom_line(colour = "#8B475D") +
+  geom_point(colour = "#8B475D") +
+  geom_vline(xintercept = as.Date("2020-03-01"), linetype = "dashed") +
+  labs(x = NULL, y = "Prosječni neto sentiment na 100 riječi")
+```
+
+Prosječni neto sentiment kroz cijelo razdoblje kreće se između -3,9 i -4,8 na 100 riječi, a isprekidana crta označava početak pandemije u ožujku 2020. Nakon početka pandemije sentiment je nešto negativniji, a najnegativniji je krajem 2020. godine, ali su razlike među tromjesečjima malene, a slične razlike postoje i prije pandemije. Pri tumačenju treba imati na umu i to da os y na grafu ne počinje od nule pa i male razlike izgledaju velike. Prema leksikonu `bing`, dakle, pandemija nije bitno promijenila ton pritužbi. Kao što ćemo vidjeti kod vlastitog rječnika, promijenilo se nešto drugo, odnosno ono o čemu potrošači pišu.
+
+### Najnegativnije pritužbe
+
+Rezultate analize sentimenata uvijek je dobro provjeriti čitanjem tekstova s najvišim i najnižim vrijednostima. Izostavljamo kratke pritužbe s manje od 30 riječi nakon uklanjanja zaustavnih riječi jer bi u njima već nekoliko negativnih riječi dalo vrlo nisku vrijednost i prikazujemo početak teksta triju najnegativnijih pritužbi.
+
+```{r}
+# Tri najnegativnije pritužbe s barem 30 riječi
+complaint_sentiment |>
+  filter(words >= 30) |>
+  slice_min(bing, n = 3, with_ties = FALSE) |>
+  left_join(complaints |> select(id, text), by = "id") |>
+  mutate(text = str_trunc(text, 300)) |>
+  select(product, words, negative, bing, text)
+```
+
+Najnegativnija pritužba, na kreditnu karticu, ima 32 riječi, od kojih je 12 negativnih pa joj je neto sentiment -37,5 na 100 riječi. U njoj potrošač niže pogrdne izraze o banci (*very cheap terrible bank*). Druge dvije opisuju prijevaru i netočne podatke u kreditnom izvješću. Sve tri su kratke pa je njihova vrlo niska vrijednost i posljedica kratkoće. Čak i uz granicu od 30 riječi, nekoliko negativnih riječi u kratkoj pritužbi daje mnogo nižu vrijednost nego isti broj negativnih riječi u dugoj pritužbi. Zato je dobro pročitati same pritužbe kako bismo provjerili odgovara li njihov sadržaj izračunatom sentimentu.
+
+### Usporedba leksikona
+
+Različiti leksikoni na istim tekstovima ne daju nužno iste rezultate. Za svaku pritužbu računamo neto sentiment na 100 riječi i leksikonima `AFINN` i `nrc`. Kod leksikona `AFINN` neto sentiment je zbroj ocjena riječi, a kod leksikona `nrc` razlika broja riječi u kategorijama *positive* i *negative*. Kako bismo pokazali razlike među samim leksikonima, ovdje ih koristimo bez prilagodbe.
+
+```{r}
+# Neto sentiment prema leksikonu AFINN
+complaint_afinn <- complaint_words |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(id) |>
+  summarise(afinn = sum(value))
+
+# Neto sentiment prema leksikonu nrc
+complaint_nrc <- complaint_words |>
+  inner_join(
+    get_sentiments("nrc") |> filter(sentiment %in% c("positive", "negative")),
+    by = "word",
+    relationship = "many-to-many"
+  ) |>
+  count(id, sentiment) |>
+  pivot_wider(names_from = sentiment, values_from = n, values_fill = 0) |>
+  transmute(id, nrc = positive - negative)
+
+# Neto sentiment prema leksikonu bing bez prilagodbe
+complaint_bing <- complaint_words |>
+  inner_join(get_sentiments("bing"), by = "word") |>
+  count(id, sentiment) |>
+  pivot_wider(names_from = sentiment, values_from = n, values_fill = 0) |>
+  transmute(id, bing = positive - negative)
+
+# Sve tri mjere na 100 riječi
+complaint_lexicons <- complaint_lengths |>
+  left_join(complaint_bing, by = "id") |>
+  left_join(complaint_afinn, by = "id") |>
+  left_join(complaint_nrc, by = "id") |>
+  mutate(across(c(bing, afinn, nrc), \(x) replace_na(x, 0) / words * 100))
+
+# Korelacije među leksikonima
+complaint_lexicons |>
+  select(bing, afinn, nrc) |>
+  cor() |>
+  round(2)
+
+# Prosječni neto sentiment po leksikonima
+complaint_lexicons |>
+  summarise(across(c(bing, afinn, nrc), mean))
+```
+
+Korelacija između neto sentimenta prema leksikonima `bing` i `AFINN` iznosi 0,61, a korelacije s leksikonom `nrc` samo 0,38 i 0,35. Različiti leksikoni, dakle, isti tekst ocjenjuju različito. Još je veća razlika u prosjecima. Prema leksikonima `bing` i `AFINN` pritužbe su u prosjeku negativne, a prema leksikonu `nrc` čak pozitivne s prosječnim neto sentimentom od 3,7 na 100 riječi. Razlog postaje jasan kad pogledamo koje riječi leksikon `nrc` smatra pozitivnima.
+
+```{r}
+# Najčešće pozitivne riječi prema leksikonu nrc
+complaint_words |>
+  inner_join(get_sentiments("nrc") |> filter(sentiment == "positive"), by = "word") |>
+  count(word, sort = TRUE)
+```
+
+Najčešće pozitivne riječi prema leksikonu `nrc` su *credit* (21.597 pojavljivanja), *received*, *information*, *money*, *pay* i *balance*. To su riječi koje u pritužbama na financijske proizvode samo opisuju predmet pritužbe, a pojavljuju se toliko često da nadjačaju sve negativne riječi. Izbor leksikona, dakle, nije tehnička sitnica. On može promijeniti i sam smjer rezultata, a koji je leksikon prikladan može se utvrditi samo provjerom na tekstovima koje analiziramo.
+
+### Sentiment izvan pojedinačnih riječi
+
+Analiza pojedinačnih riječi zanemaruje kontekst. U rečenici *I am not happy* riječ *happy* pozitivna je, iako je rečenica u cjelini negativna, jer je riječ negirana. Jednostavan način da se uzme u obzir kontekst je analiza bigrama. Kad je tekst podijeljen na bigrame, možemo vidjeti kojim riječima prethodi negacija, primjerice riječ *not*. Za to koristimo bigrame sa zaustavnim riječima jer su riječi poput *not*, *no* i *never* i same zaustavne riječi.
+
+```{r}
+# Bigrami podijeljeni na dvije riječi
+complaint_bigrams <- complaints |>
+  select(id, text) |>
+  unnest_tokens(bigram, text, token = "ngrams", n = 2) |>
+  filter(!is.na(bigram)) |>
+  separate(bigram, c("word1", "word2"), sep = " ")
+
+# Uobičajene negacije
+negation_words <- c("not", "no", "never", "without")
+
+# Riječi sa sentimentom kojima prethodi negacija
+complaint_negated_words <- complaint_bigrams |>
+  filter(word1 %in% negation_words) |>
+  inner_join(get_sentiments("afinn"), by = c(word2 = "word")) |>
+  count(word1, word2, value, sort = TRUE)
+
+# Pregled
+complaint_negated_words
+```
+
+Koliko je koja od tih riječi pridonijela pogrešnom smjeru sentimenta možemo izračunati tako da njezinu ocjenu pomnožimo s brojem pojavljivanja. Riječ s ocjenom +3 koja se pojavljuje deset puta tako ima isti učinak kao riječ s ocjenom +1 koja se pojavljuje 30 puta.
+
+```{r}
+#| fig-height: 7
+# Doprinos riječi kojima prethodi negacija
+complaint_negated_words |>
+  mutate(contribution = n * value) |>
+  group_by(word1) |>
+  slice_max(abs(contribution), n = 10, with_ties = FALSE) |>
+  ungroup() |>
+  ggplot(aes(x = contribution, y = reorder_within(word2, contribution, word1), fill = contribution > 0)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~word1, scales = "free") +
+  scale_y_reordered() +
+  labs(
+    x = "Ocjena sentimenta × broj pojavljivanja",
+    y = "Riječi kojima prethodi negacija"
+  )
+```
+
+Iza četiri negacija pronađeno je 610 različitih riječi sa sentimentom u leksikonu `AFINN`. Daleko najveći doprinos u pogrešnom smjeru imaju izrazi *not help* (274 pojavljivanja), *not want*, *not true*, *no help* i *not allow* u kojima je pozitivna riječ negirana pa ih analiza pojedinačnih riječi broji kao pozitivne, iako izražavaju nezadovoljstvo. Obrnuto, izrazi *never missed* (u rečenicama poput *I never missed a payment*), *no problem* i *no fraud* imaju pozitivno ili neutralno značenje, a broje se kao negativni. Primjer *not pay* pokazuje, međutim, da negacija ne mijenja uvijek smjer sentimenta riječi koja slijedi. Izraz *did not pay* nije pozitivan, nego opisuje neplaćanje. Analiza bigrama zato je koristan način da se otkriju mjesta na kojima analiza pojedinačnih riječi griješi, ali ne i potpuno rješenje problema konteksta.
+
+Leksikon Lexicoder Sentiment Dictionary negaciju uzima u obzir sam. Osim pozitivnih i negativnih riječi, sadrži i dvije kategorije negiranih izraza, negirane pozitivne izraze (`neg_positive`), poput *not good* ili *not able*, i negirane negativne izraze (`neg_negative`), poput *not bad*. Leksikon je objekt klase `dictionary` iz paketa `quanteda` pa ga primjenjujemo funkcijama tog paketa. Pritužbe najprije pretvaramo u korpus i tokeniziramo funkcijom `tokens()` uz uklanjanje interpunkcije. Zatim funkcijom `tokens_lookup()` svaki token ili izraz iz rječnika zamjenjujemo nazivom njegove kategorije. Funkcija pritom prepoznaje i izraze od više riječi pa *not able* broji kao jedan negirani pozitivni izraz, a ne kao pozitivnu riječ *able*. Na kraju funkcijom `dfm()` brojimo kategorije u svakoj pritužbi.
+
+```{r}
+# Tokeni pritužbi u paketu quanteda
+complaint_tokens <- complaints |>
+  corpus(docid_field = "id", text_field = "text") |>
+  tokens(remove_punct = TRUE, remove_numbers = TRUE) |>
+  tokens_tolower()
+
+# Kategorije leksikona LSD u svakoj pritužbi
+complaint_lsd <- complaint_tokens |>
+  tokens_lookup(dictionary = data_dictionary_LSD2015) |>
+  dfm()
+
+# Ukupan broj riječi i izraza u svakoj kategoriji
+colSums(complaint_lsd)
+```
+
+Leksikon je u pritužbama pronašao oko 123.500 negativnih i 130.500 pozitivnih riječi te 5112 negiranih pozitivnih i 1001 negirani negativni izraz. Negirani pozitivni izrazi, dakle, nisu rijetki. Kad bismo ih brojali kao pozitivne riječi, kao što to radi analiza pojedinačnih riječi, rezultat bi bio pomaknut prema pozitivnom. Pri računanju neto sentimenta leksikonom LSD zato se negirani pozitivni izrazi obično pribrajaju negativnima, a negirani negativni pozitivnima. Zanimljivo je i to da i ovaj leksikon u pritužbama pronalazi više pozitivnih nego negativnih riječi iz istog razloga kao i `nrc`. I u njemu je riječ *credit* pozitivna.
+
+## Rječnici u paketu quanteda
+
+U prethodnom smo odjeljku vidjeli da paket `quanteda` rječnike primjenjuje drugačije nego `tidytext`. U paketu `tidytext` rječnik je podatkovni okvir s riječima i kategorijama koji s tekstom povezujemo funkcijom `inner_join()`. U paketu `quanteda` rječnik je poseban objekt koji stvaramo funkcijom `dictionary()` iz popisa (`list()`), a u kojem je svaka kategorija jedan vektor riječi. Takav način zapisa ima dvije prednosti. Rječnik može sadržavati **zamjenske znakove** (engl. *wildcards*) pa, primjerice, `foreclos*` obuhvaća *foreclose*, *foreclosed*, *foreclosure* i *foreclosing*. Može sadržavati i **izraze od više riječi**, poput *lost my job*. Obje mogućnosti koristit ćemo pri izradi vlastitog rječnika.
+
+Rječnik možemo primijeniti na tokene funkcijom `tokens_lookup()` kao u prethodnom primjeru ili na matricu dokumenata i pojmova funkcijom `dfm_lookup()`. Razlika je u tome što matrica više ne zna redoslijed riječi pa `dfm_lookup()` ne može prepoznati izraze od više riječi. Zato je za rječnike s izrazima bolje koristiti `tokens_lookup()`. Leksikon iz paketa `tidytext` u rječnik paketa `quanteda` pretvaramo funkcijom `as.dictionary()` kojoj zadajemo podatkovni okvir sa stupcima `word` i `sentiment`.
+
+```{r}
+# Leksikon loughran kao rječnik paketa quanteda
+loughran_dictionary <- as.dictionary(get_sentiments("loughran"))
+
+# Pregled
+loughran_dictionary
+```
+
+## Specijalizirani rječnici
+
+Pritužbe potrošača govore o financijskim proizvodima pa je zanimljivo usporediti opći leksikon sentimenta s financijskim rječnikom Loughrana i McDonalda. Loughran i McDonald pokazali su da gotovo tri četvrtine riječi koje tada najčešće korišteni opći rječnik, *Harvard General Inquirer*, označava negativnima, u godišnjim izvješćima tvrtki obično nisu negativne jer u financijama imaju drugo značenje. Riječi poput *tax*, *cost*, *liability* ili *debt* u općem su jeziku negativne, a u financijama samo opisuju poslovanje. Provjerimo koje od negativnih riječi leksikona `bing` u našim pritužbama nisu negativne u financijskom rječniku.
+
+```{r}
+# Negativne riječi leksikona loughran
+loughran_negative <- get_sentiments("loughran") |>
+  filter(sentiment == "negative")
+
+# Najčešće negativne riječi prema leksikonu bing koje nisu negativne prema leksikonu loughran
+complaint_bing_word_counts |>
+  filter(sentiment == "negative") |>
+  anti_join(loughran_negative, by = "word") |>
+  slice_head(n = 15)
+
+# Najčešće negativne riječi prema leksikonu loughran koje nisu negativne prema leksikonu bing
+complaint_words |>
+  inner_join(loughran_negative, by = "word") |>
+  anti_join(get_sentiments("bing") |> filter(sentiment == "negative"), by = "word") |>
+  count(word, sort = TRUE)
+```
+
+Najčešća negativna riječ leksikona `bing`, *debt*, u financijskom rječniku nije negativna, kao ni *issue*, *limit*, *unknown* ili *risk*. Financijski rječnik, dakle, ispravno prepoznaje da je dug u pritužbama predmet, a ne ocjena. S druge strane, financijski rječnik negativnima smatra riječi koje u općem leksikonu nemaju sentiment, poput *late* (5225 pojavljivanja), *closed*, *closing*, *investigation* i *bankruptcy*. Riječ *late* u financijskom smislu znači zakašnjelo plaćanje što je u pritužbama doista negativna informacija. Riječi *closed* i *closing*, međutim, u pritužbama često opisuju zatvaranje računa ili zaključenje kupoprodaje nekretnine pa ni financijski rječnik nije savršeno prilagođen ovim tekstovima. Pritužbe potrošača nisu godišnja izvješća tvrtki za koja je rječnik izrađen.
+
+Financijski rječnik ima i kategorije koje opći leksikoni nemaju. Kategorija sudsko-pravnih riječi (*litigious*) obuhvaća riječi poput *claim*, *contract*, *law* i *attorney*, kategorija nesigurnosti (*uncertainty*) riječi poput *approximately*, *pending* i *unknown*, a ograničavajuća kategorija (*constraining*) riječi poput *required*, *limit* i *obligation*. Primijenimo rječnik na pritužbe funkcijom `tokens_lookup()` i usporedimo proizvode.
+
+```{r}
+#| fig-height: 6
+# Kategorije leksikona loughran u svakoj pritužbi, na 100 riječi
+complaint_loughran <- complaint_tokens |>
+  tokens_lookup(dictionary = loughran_dictionary) |>
+  dfm() |>
+  convert(to = "data.frame") |>
+  as_tibble() |>
+  mutate(
+    id = as.numeric(doc_id),
+    words = ntoken(complaint_tokens),
+    across(c(litigious, uncertainty, constraining), \(x) x / words * 100)
+  ) |>
+  left_join(complaints |> select(id, product), by = "id")
+
+# Prosječne vrijednosti po proizvodima
+complaint_loughran |>
+  group_by(product) |>
+  summarise(across(c(litigious, uncertainty, constraining), mean)) |>
+  pivot_longer(-product, names_to = "category", values_to = "per_100") |>
+  ggplot(aes(x = per_100, y = fct_reorder(product, per_100))) +
+  geom_col(fill = "#8B475D") +
+  facet_wrap(~category, scales = "free_x") +
+  labs(x = "Na 100 riječi", y = NULL)
+```
+
+Sudsko-pravnih riječi najviše je u pritužbama na naplatu dugova (1,16 na 100 riječi), gotovo dvostruko više nego u većini drugih proizvoda. Potrošači u njima često osporavaju dug pozivajući se na zakone i prava, spominju odvjetnike i sud. Slijede pritužbe na kreditna izvješća (0,73) od kojih su mnoge pisane prema pravnim predlošcima. Ograničavajućih riječi najviše je u pritužbama na hipoteke (0,45) ponajviše zbog riječi *escrow* (namjenski račun za plaćanje poreza i osiguranja) i *required*. Riječi nesigurnosti podjednako su zastupljene u svim proizvodima, oko 0,4 do 0,5 na 100 riječi. Financijski rječnik, dakle, otkriva razlike koje opći leksikoni ne mogu otkriti, primjerice koliko se potrošači u pritužbama oslanjaju na pravni jezik.
+
+## Izrada vlastitog rječnika
+
+Gotovi rječnici mjere ono za što su izrađeni. Ako nas zanima pojam za koji gotov rječnik ne postoji, moramo ga izraditi sami. Postupak obično ima nekoliko koraka:
+
+1. Pojam koji želimo mjeriti jasno definiramo.
+
+2. Sastavljamo početni popis riječi i izraza koji ga izražavaju na temelju teorije, prethodnih istraživanja i poznavanja tekstova.
+
+3. Provjeravamo kako se te riječi koriste u našim tekstovima čitajući ih u kontekstu.
+
+4. Uklanjamo riječi koje se u našim tekstovima često koriste u drugom značenju, a dodajemo one koje smo u čitanju otkrili, a nedostaju.
+
+5. Provjeravamo valjanost rječnika na vanjskom kriteriju.
+
+Izradit ćemo rječnik **financijske ugroženosti**, odnosno teškoća u podmirivanju osnovnih životnih troškova i obveza. Takav pojam u opisima pritužbi izražavaju riječi o nemogućnosti plaćanja (*afford*, *unable to pay*), gubitku posla i prihoda (*unemployed*, *laid off*, *lost my job*), gubitku doma (*evict*, *foreclosure*, *homeless*), bankrotu i siromaštvu te osnovnim potrebama, poput stanarine, hrane i liječenja. Rječnik ima i drugu kategoriju, spominjanje pandemije koja će nam pomoći pratiti njezin utjecaj. Zamjenskim znakovima obuhvaćamo različite oblike riječi.
+
+```{r}
+# Početni rječnik financijske ugroženosti i pandemije
+hardship_dictionary <- dictionary(list(
+  hardship = c("afford*", "hardship*", "struggl*", "evict*", "foreclos*", "bankrupt*", "unemploy*", "laid off", "lost my job", "income", "behind on", "unable to pay", "can't pay", "cannot pay", "medical bill*", "rent", "food", "disabled", "disability", "homeless*", "poverty"),
+  covid = c("covid*", "coronavirus", "pandemic", "cares act", "stimulus", "quarantin*", "lockdown*")
+))
+```
+
+Prije upotrebe provjeravamo koje se riječi i izrazi iz rječnika u pritužbama doista pojavljuju i koliko često. Funkcija `kwic()` (engl. *keywords in context*) pronalazi svako pojavljivanje riječi ili izraza iz rječnika. Funkcijom `phrase()` označavamo da riječi razdvojene razmakom treba tražiti kao jedan izraz. Argumentom `window = 0` zadajemo da nas kontekst zasad ne zanima pa samo brojimo pronađene riječi.
+
+```{r}
+# Najčešće riječi i izrazi iz kategorije financijske ugroženosti
+kwic(complaint_tokens, phrase(hardship_dictionary$hardship), window = 0) |>
+  as_tibble() |>
+  count(keyword, sort = TRUE)
+```
+
+Najčešća riječ iz rječnika je *income* (1705 pojavljivanja), a slijede *bankruptcy* (863), *foreclosure* (678), *afford* (599), *hardship* (554) i *rent* (442). Riječi poput *foreclosure*, *hardship* i *afford* izravno izražavaju financijske teškoće. Riječi *income* i *bankruptcy*, međutim, toliko su česte da bi mogle preuzeti cijeli rezultat pa je dobro provjeriti u kakvom se kontekstu pojavljuju. Kontekst dobivamo tako da funkciji `kwic()` zadamo veći prozor, primjerice šest riječi sa svake strane.
+
+```{r}
+# Osam nasumično odabranih pojavljivanja riječi income i bankruptcy u kontekstu
+set.seed(2025)
+kwic(complaint_tokens, c("income", "bankruptcy"), window = 6) |>
+  as_tibble() |>
+  group_by(keyword) |>
+  slice_sample(n = 8) |>
+  ungroup() |>
+  transmute(context = paste(pre, toupper(keyword), post))
+```
+
+Čitanje konteksta pokazuje da riječ *income* u pritužbama najčešće ne govori o nedostatku prihoda, nego o postupcima u kojima se prihod dokazuje ili provjerava, poput plana otplate studentskog zajma prema prihodu (*income driven repayment*) ili dokaza o prihodu pri zahtjevu za zajam. U nekim se pritužbama čak spominje visok prihod (*six figure income*). Riječ *bankruptcy* češće opisuje pravni postupak i stavke u kreditnom izvješću nego trenutnu financijsku ugroženost, a u nekim pritužbama potrošač čak tvrdi da nikad nije bankrotirao. Obje riječi zato uklanjamo iz rječnika. Funkcijom `setdiff()` iz popisa riječi kategorije `hardship` uklanjamo riječi *income* i *bankrupt\**.
+
+```{r}
+# Prilagođeni rječnik bez riječi income i bankrupt*
+hardship_dictionary_2 <- dictionary(list(
+  hardship = setdiff(hardship_dictionary$hardship, c("income", "bankrupt*")),
+  covid = hardship_dictionary$covid
+))
+```
+
+Rječnik primjenjujemo funkcijom `tokens_lookup()`, a rezultat pretvaramo u podatkovni okvir i dijelimo s brojem riječi u pritužbi. Broj riječi dobivamo funkcijom `ntoken()`.
+
+```{r}
+# Primjena obiju inačica rječnika
+apply_dictionary <- function(dictionary) {
+  complaint_tokens |>
+    tokens_lookup(dictionary = dictionary) |>
+    dfm() |>
+    convert(to = "data.frame") |>
+    as_tibble() |>
+    mutate(id = as.numeric(doc_id), words = ntoken(complaint_tokens)) |>
+    select(-doc_id) |>
+    left_join(complaints |> select(id, date, product, issue), by = "id")
+}
+
+complaint_hardship <- apply_dictionary(hardship_dictionary)
+complaint_hardship_2 <- apply_dictionary(hardship_dictionary_2)
+
+# Udio pritužbi koje spominju pandemiju i prosječna ugroženost po tromjesečjima
+complaint_hardship_2 |>
+  group_by(quarter = floor_date(date, "quarter")) |>
+  summarise(
+    covid = mean(covid > 0) * 100,
+    hardship = mean(hardship / words * 100)
+  )
+```
+
+Riječi iz kategorije pandemije prvi se put pojavljuju u prvom tromjesečju 2020. godine, a u drugom tromjesečju, nakon proglašenja pandemije, spominju se u 16,5 % pritužbi. Do kraja promatranog razdoblja udio postupno pada na 9,3 % u travnju 2021. Prosječna zastupljenost riječi financijske ugroženosti, naprotiv, nakon početka pandemije nije porasla. Kreće se oko 0,1 riječi na 100 riječi kao i prije pandemije. To je zanimljiv rezultat koji traži objašnjenje, a rječnik ga sam ne može dati. Jedno je moguće objašnjenje da su mjere pomoći, poput odgode plaćanja zajmova i zabrane deložacija, potrošače privremeno zaštitile od najtežih posljedica. Drugo je da se ugroženost u pritužbama iz tog razdoblja izražava riječima kojih nema u našem rječniku, primjerice opisima odgode plaćanja (*forbearance*). Da bismo to provjerili, trebali bismo čitati pritužbe i po potrebi proširiti rječnik.
+
+## Validacija
+
+Rječnik financijske ugroženosti izradili smo na temelju vlastite procjene pa ne znamo mjeri li doista ono što bi trebao. Zato ga trebamo **validirati**, odnosno usporediti s nekim neovisnim pokazateljem istog pojma. Najbolji je takav pokazatelj ručno kodiranje. Istraživač ili više njih pročita uzorak tekstova i za svaki odredi izražava li pojam, a zatim se to usporedi s rezultatom rječnika. Ručno kodiranje, međutim, zahtijeva mnogo vremena pa se, kad god je moguće, koriste i drugi podaci o tekstovima.
+
+Naši podaci sadrže takav pokazatelj. Pri podnošenju pritužbe potrošač s popisa odabire problem na koji se žali (stupac `issue`). Za hipoteke, studentske zajmove, zajmove za vozila, kratkoročne zajmove i kreditne kartice na popisu se nalaze problemi poput *Struggling to pay mortgage* ili *Struggling to repay your loan* kojima potrošač sam kaže da ne može plaćati. Taj je podatak neovisan o tekstu pritužbe pa je dobar vanjski kriterij. Ako rječnik mjeri financijsku ugroženost, pritužbe s takvim problemom trebale bi mnogo češće sadržavati riječi iz rječnika. Validaciju provodimo samo na tih pet proizvoda jer za ostale proizvode takav problem nije ni ponuđen.
+
+```{r}
+# Proizvodi za koje postoji problem "Struggling to..."
+struggle_products <- c("Hipoteka", "Studentski zajam", "Zajam za vozilo", "Kratkoročni zajam", "Kreditna kartica")
+
+# Usporedba rječnika s problemom koji je odabrao potrošač
+validate <- function(data) {
+  data |>
+    filter(product %in% struggle_products) |>
+    mutate(
+      struggling = str_detect(issue, "^Struggling"),
+      predicted = hardship > 0
+    ) |>
+    summarise(
+      complaints = n(),
+      n_struggling = sum(struggling),
+      n_predicted = sum(predicted),
+      precision = mean(struggling[predicted]),
+      recall = mean(predicted[struggling])
+    )
+}
+
+bind_rows(
+  initial = validate(complaint_hardship),
+  adjusted = validate(complaint_hardship_2),
+  .id = "dictionary"
+)
+```
+
+Od 10.000 pritužbi na tih pet proizvoda, njih 1587 odnosi se na problem s plaćanjem. Stupac `precision` sadrži **preciznost** (engl. *precision*), udio pritužbi koje se doista odnose na problem s plaćanjem među pritužbama koje je rječnik prepoznao kao financijsku ugroženost. Stupac `recall` sadrži **odziv** (engl. *recall*), udio pritužbi koje je rječnik prepoznao među svim pritužbama koje se odnose na problem s plaćanjem. Početni rječnik prepoznao je 54 % pritužbi s problemom plaćanja, ali je samo 37 % pritužbi koje je prepoznao doista bilo takvo. Nakon uklanjanja riječi *income* i *bankruptcy* preciznost je porasla na 42 %, a odziv se smanjio na 45 %. To je uobičajen odnos. Kad iz rječnika uklonimo višeznačne riječi, rjeđe griješi kad nešto prepozna, ali prepoznaje manje slučajeva.
+
+Obje mjere mogu se činiti niskima, ali ih treba tumačiti s obzirom na kriterij. Udio pritužbi s problemom plaćanja među svim pritužbama iznosi 16 % pa je preciznost od 42 % gotovo tri puta veća od onoga što bismo dobili nasumičnim odabirom. Uz to, problem koji potrošač odabere s popisa nije savršen kriterij. Potrošač koji se žali, primjerice, na pogrešno obračunate kamate može u opisu jasno izraziti financijsku ugroženost, a pritom odabrati drugi problem s popisa. Dio „pogrešaka” rječnika zato možda i nisu pogreške.
+
+```{r}
+# Udio pritužbi s barem jednom riječi iz rječnika, prema problemu
+complaint_hardship_2 |>
+  filter(product %in% struggle_products) |>
+  mutate(struggling = if_else(str_detect(issue, "^Struggling"), "Ne može plaćati", "Ostali problemi")) |>
+  group_by(product, struggling) |>
+  summarise(share = mean(hardship > 0), .groups = "drop") |>
+  ggplot(aes(x = share, y = product, fill = struggling)) +
+  geom_col(position = "dodge") +
+  scale_x_continuous(labels = scales::label_percent()) +
+  labs(x = "Udio pritužbi s riječima iz rječnika", y = NULL, fill = "Problem")
+```
+
+Za svih pet proizvoda pritužbe u kojima je potrošač odabrao problem s plaćanjem mnogo češće sadrže riječi iz rječnika nego ostale pritužbe. Kod hipoteka to je 60 % pritužbi s problemom plaćanja prema 17 % ostalih, kod kreditnih kartica 53 % prema 8 %, a kod zajmova za vozila 35 % prema 10 %. Rječnik, dakle, razlikuje pritužbe kako bismo očekivali pa možemo zaključiti da barem djelomično mjeri ono što bi trebao. Istodobno, više od polovine pritužbi s problemom plaćanja kod kratkoročnih zajmova i zajmova za vozila ne sadrži nijednu riječ iz rječnika. Rječnik bi se, dakle, mogao dalje proširivati, primjerice čitanjem takvih pritužbi i traženjem izraza kojima potrošači opisuju svoje teškoće.
+
+## Ograničenja analize pomoću rječnika
+
+Analiza pomoću rječnika mjeri samo riječi, a ne značenje. Riječ izvučena iz rečenice gubi kontekst pa rječnik ne prepoznaje negaciju, ironiju ni višeznačnost, osim ako ih ne uzmemo u obzir posebnim postupcima, kao što smo pokazali s negacijom. Riječi koje su u jednoj domeni pozitivne ili negativne, u drugoj mogu biti neutralne, pa gotov rječnik izrađen za jednu vrstu tekstova na drugoj može davati pogrešne rezultate. U pritužbama potrošača to su bile riječi poput *debt*, *fair* ili *credit*. Rječnik ne obuhvaća ni sve načine na koje se neki pojam može izraziti. Potrošač može opisati financijske teškoće a da ne upotrijebi nijednu riječ iz našeg rječnika.
+
+Zbog svega toga rezultate analize pomoću rječnika treba uvijek provjeravati, pregledom riječi koje su im najviše pridonijele, čitanjem tekstova s najvišim i najnižim vrijednostima i, kad god je moguće, usporedbom s vanjskim kriterijem ili ručnim kodiranjem. Rječnik je mjerni instrument, a mjerni instrument vrijedi samo onoliko koliko je provjeren na podacima na kojima se koristi.

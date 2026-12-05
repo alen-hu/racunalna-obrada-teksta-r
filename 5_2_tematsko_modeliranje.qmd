@@ -1,0 +1,478 @@
+---
+title: "Tematsko modeliranje"
+description: "Kad čitamo zbirku tekstova, gotovo nesvjesno prepoznajemo o kojim temama govore i koji tekstovi pripadaju zajedno. Tematsko modeliranje pokušava to isto učiniti računalno, bez unaprijed zadanih kategorija na način da iz samih riječi i njihova zajedničkog pojavljivanja otkriva skupine riječi koje tvore teme te pokazuje u kojoj se mjeri svaka tema pojavljuje u pojedinom tekstu. Rezultat nije gotov odgovor, nego prijedlog koji istraživač mora protumačiti i provjeriti jer model ne zna što teme znače, nego samo koje se riječi pojavljuju zajedno."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+# Učitavanje paketa
+library(tidyverse)
+library(tidytext)
+library(jsonlite)
+library(textstem)
+library(topicmodels)
+library(httr2)
+```
+
+U analizi teksta često radimo sa zbirkama dokumenata koje želimo razvrstati u prirodne skupine kako bismo ih lakše razumjeli. U prethodnom smo poglavlju takve skupine tražili grupiranjem, a pri čemu je svaki tekst smješten u točno jednu skupinu. Mnogi tekstovi, međutim, govore o više tema odjednom. Novinski članak o zatvaranju škola zbog pandemije govori i o obrazovanju i o zdravlju, a članak o gospodarskim posljedicama pandemije i o gospodarstvu i o zdravlju. **Tematsko modeliranje** (engl. *topic modeling*) metoda je nenadziranog učenja koja pronalazi skupine riječi koje se pojavljuju zajedno, odnosno teme, iako unaprijed ne znamo koje su to teme i pritom dopušta da se svaki tekst sastoji od više tema.
+
+Najpoznatija metoda tematskog modeliranja je **latentna Dirichletova alokacija** (engl. *latent Dirichlet allocation*, **LDA**). Ona se temelji na dva načela. Prvo, svaki je dokument mješavina tema, odnosno može sadržavati riječi iz više tema u različitim omjerima. U modelu s dvije teme mogli bismo, primjerice, reći da se dokument 1 sastoji 90 % od teme A i 10 % od teme B, a dokument 2 30 % od teme A i 70 % od teme B. Drugo, svaka je tema mješavina riječi. U modelu vijesti s dvije teme, jednom o politici i jednom o zabavi, najčešće riječi u temi o politici mogle bi biti *predsjednik*, *sabor* i *vlada*, a u temi o zabavi *film*, *televizija* i *glumac*. Ista riječ može pripadati i jednoj i drugoj temi. LDA istodobno procjenjuje oboje, koje riječi čine svaku temu i koje teme čine svaki dokument.
+
+Naziv metode objašnjava kako ona radi. Teme su **latentne**, odnosno skrivene, jer ih ne opažamo izravno, nego samo riječi koje iz njih potječu. LDA zamišlja da je svaki dokument nastao na jednostavan način. Autor najprije odluči u kojem će omjeru pisati o kojoj temi, a zatim za svaku riječ izabere jednu temu prema tim omjerima i iz te teme izabere riječ. Takav način pisanja, naravno, ne odgovara stvarnosti, ali omogućuje da se iz riječi koje vidimo procijeni koje su teme i omjeri tema najvjerojatnije doveli do njih. Omjeri tema u dokumentu opisuju se **Dirichletovom raspodjelom**, odnosno raspodjelom omjera koji se zbrajaju na 1. Njezin parametar **alfa** (α) određuje kakve su mješavine tema vjerojatne. Mala alfa znači da se svaki dokument sastoji uglavnom od jedne ili dviju tema, a velika alfa da su u svakom dokumentu podjednako zastupljene mnoge teme.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: vijesti iz New York Timesa"}
+Kao primjer koristimo vijesti iz dnevnih novina *The New York Times* objavljene 2020. godine. To je godina u kojoj su se teme u medijima mijenjale kao rijetko kad. Početkom godine pojavila se pandemija bolesti COVID-19, u svibnju i lipnju nakon ubojstva Georgea Floyda uslijedili su prosvjedi protiv rasizma i policijskog nasilja, a na kraju godine predsjednički izbori. Zanima nas hoće li model samo iz teksta vijesti prepoznati te teme i hoće li pokazati kako se njihova zastupljenost mijenjala kroz godinu.
+
+Članke preuzimamo sučeljem [Archive API](https://developer.nytimes.com/docs/archive-product/1/overview) novina *The New York Times* koje za zadani mjesec vraća podatke o svim objavljenim prilozima. Za upotrebu sučelja potreban je ključ koji se dobiva besplatno nakon otvaranja računa na portalu za razvojne programere i uključivanja sučelja Archive API. Ključ spremamo u datoteku `.Renviron`, u redak `NYT_API_KEY=ključ`, a u kodu ga čitamo funkcijom `Sys.getenv()`.
+
+Sučelje dopušta pet upita u minuti pa između upita čekamo 15 sekundi. Ako sučelje ipak odbije upit zbog prevelikog broja upita, funkcija `req_retry()` čeka minutu i pokušava ponovno. Odgovor za svaki mjesec spremamo u zasebnu datoteku JSON.
+
+```{r}
+#| eval: false
+# Preuzimanje svih priloga za svaki mjesec 2020. godine
+walk(1:12, \(month) {
+  Sys.sleep(15)
+  request(paste0("https://api.nytimes.com/svc/archive/v1/2020/", month, ".json")) |>
+    req_url_query(`api-key` = Sys.getenv("NYT_API_KEY")) |>
+    req_user_agent("Analiza teksta u R-u (udzbenik)") |>
+    req_retry(max_tries = 4, backoff = \(attempt) 60) |>
+    req_perform() |>
+    resp_body_string() |>
+    write_file(sprintf("data/nyt_2020_%02d.json", month))
+})
+```
+
+Tekstovi članaka zaštićeni su autorskim pravom, pa preuzete datoteke držimo samo na vlastitom računalu i ne objavljujemo ih zajedno s kodom.
+
+Za svaki prilog sučelje vraća, među ostalim, vrstu priloga, rubriku u kojoj je objavljen, datum objave, sažetak (`abstract`), odnosno kratki tekst koji se na portalu prikazuje ispod naslova, i prvi odlomak članka (`lead_paragraph`). Cijeli tekst članka sučelje ne daje.
+
+```{r}
+# Učitavanje članaka iz spremljenih datoteka
+nyt_raw <- list.files("data", pattern = "^nyt_2020_\\d{2}\\.json$", full.names = TRUE) |>
+  map(\(file) {
+    fromJSON(file, flatten = TRUE)$response$docs |>
+      as_tibble() |>
+      select(id = `_id`, pub_date, section_name, type_of_material, abstract, lead_paragraph)
+  }) |>
+  list_rbind()
+
+# Priprema članaka
+nyt <- nyt_raw |>
+  # Samo vijesti i analize vijesti, bez rubrika koje nisu novinski članci
+  filter(
+    type_of_material %in% c("News", "News Analysis"),
+    !section_name %in% c("The Learning Network", "Crosswords & Games", "Podcasts")
+  ) |>
+  # Ujednačavanje apostrofa i navodnika, prazni tekstovi kao NA
+  mutate(across(
+    c(abstract, lead_paragraph),
+    \(x) x |>
+      str_replace_all("[‘’]", "'") |>
+      str_replace_all("[“”]", '"') |>
+      str_squish() |>
+      na_if("")
+  )) |>
+  # Spajanje sažetka i prvog odlomka bez ponavljanja
+  mutate(
+    text = case_when(
+      is.na(lead_paragraph) ~ abstract,
+      is.na(abstract) ~ lead_paragraph,
+      str_detect(lead_paragraph, fixed(abstract)) ~ lead_paragraph,
+      str_detect(abstract, fixed(lead_paragraph)) ~ abstract,
+      .default = paste(abstract, lead_paragraph)
+    ),
+    date = as.Date(str_sub(pub_date, 1, 10)),
+    month = month(date)
+  ) |>
+  filter(!is.na(text)) |>
+  # Uklanjanje članaka s istim tekstom
+  distinct(text, .keep_all = TRUE) |>
+  select(id, date, month, section = section_name, text)
+```
+
+Od ukupno 55.493 priloga objavljena 2020. godine zadržali smo samo vijesti i analize vijesti. Izostavili smo kolumne, recenzije, osmrtnice, pisma čitatelja, ispravke i videozapise, ali i priloge iz rubrika s obrazovnim materijalima za škole, zagonetkama i podcastima jer to nisu novinski članci. Tekst svakog članka sastavili smo od sažetka i prvog odlomka. Sažetak sam ima tek dvadesetak riječi, a nakon uklanjanja zaustavnih riječi ostaje ih desetak, a što je premalo da bi model pouzdano procijenio od kojih se tema članak sastoji. Prvi odlomak u vijestima po pravilu sažima ono najvažnije pa spajanjem ne dobivamo nove teme, nego više riječi o istoj temi. Kod mnogih je članaka, međutim, sažetak jednak prvom odlomku ili je njegov dio. U tom smo slučaju zadržali samo dulji od njih, kako se riječi ne bi udvostručile. Uklonili smo i članke s potpuno istim tekstom, primjerice dnevne preglede vijesti koji počinju istom rečenicom.
+
+Tako smo dobili podatkovni okvir `nyt`. Stupac `id` sadrži oznaku članka, stupac `date` datum objave, stupac `month` mjesec, stupac `section` rubriku, a stupac `text` tekst koji analiziramo. Rubriku ne koristimo u modelu, nego samo na kraju kako bismo provjerili odgovaraju li teme rubrikama.
+
+```{r}
+# Pregled članaka
+nyt
+
+# Broj riječi u tekstu članka
+summary(str_count(nyt$text, "\\S+"))
+```
+
+Nakon pripreme ostalo je 37.489 članaka. Tekst članka u prosjeku ima 63 riječi, a polovica članaka ima između 47 i 74 riječi.
+:::
+
+## Matrica dokumenata i pojmova
+
+Tekst tokeniziramo, uklanjamo zaustavne riječi i brojeve te lematiziramo riječi funkcijom `lemmatize_words()` iz paketa `textstem`. Kao i kod sažetaka znanstvenih članaka u prethodnom poglavlju, provjeravamo koje se riječi pojavljuju u najviše dokumenata.
+
+```{r}
+# Tokenizacija, uklanjanje zaustavnih riječi i brojeva te lematizacija
+nyt_words <- nyt |>
+  unnest_tokens(word, text) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!str_detect(word, "[0-9]")) |>
+  mutate(lemma = lemmatize_words(word))
+
+# Broj članaka u kojima se pojavljuje svaka lema
+nyt_words |>
+  distinct(id, lemma) |>
+  count(lemma, sort = TRUE)
+```
+
+Najčešća je riječ *coronavirus* koja se pojavljuje u 7029 članaka, gotovo u svakom petom. Slijede *president*, *time*, *pandemic*, *trump*, *day* i *people*. Za razliku od akademskog žargona u znanstvenim sažecima, većina tih riječi nosi sadržaj pa ih zadržavamo. Neke od najčešćih riječi, međutim, u vijestima služe samo za smještanje događaja u vrijeme, poput *time*, *day*, *week*, *month* i dana u tjednu, a glagoli *call* i *include* pojavljuju se u svakoj vrsti vijesti. Takve riječi dodajemo na popis zaustavnih riječi. Kao i u prethodnom poglavlju, zadržavamo samo riječi koje se pojavljuju u dovoljnom broju dokumenata, ovdje u barem 20 članaka jer rijetke riječi modelu ne pomažu otkriti teme.
+
+```{r}
+# Dodatne zaustavne riječi
+nyt_stop_words <- c("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "day", "week", "month", "time", "call", "include")
+
+# Uklanjanje dodatnih zaustavnih riječi
+nyt_words <- nyt_words |>
+  filter(!lemma %in% nyt_stop_words)
+
+# Leme koje se pojavljuju u barem 20 članaka
+nyt_common_lemmas <- nyt_words |>
+  distinct(id, lemma) |>
+  count(lemma) |>
+  filter(n >= 20)
+```
+
+Funkcija `LDA()` iz paketa `topicmodels` kao ulaz ne prima uredan podatkovni okvir, nego matricu dokumenata i pojmova u formatu paketa `tm`. U njoj su dokumenti u recima, pojmovi u stupcima, a vrijednosti su broj pojavljivanja pojma u dokumentu. Za razliku od grupiranja, u kojem smo koristili tf-idf, LDA kao ulaz traži upravo broj pojavljivanja jer model opisuje kako nastaju riječi u tekstu. Zadržavamo samo riječi koje se pojavljuju u barem 20 članaka, brojimo koliko se puta svaka riječ pojavljuje u svakom članku, a zatim funkcijom `cast_dtm()` uredan podatkovni okvir pretvaramo u matricu. Zadajemo joj stupac s dokumentima, stupac s pojmovima i stupac s brojem pojavljivanja.
+
+```{r}
+# Matrica dokumenata (članaka) i pojmova (lema)
+nyt_dtm <- nyt_words |>
+  semi_join(nyt_common_lemmas, by = "lemma") |>
+  count(id, lemma) |>
+  cast_dtm(document = id, term = lemma, value = n)
+
+# Pregled
+nyt_dtm
+```
+
+Matrica ima 37.489 dokumenata (članaka) i 6200 pojmova (riječi). Od više od 232 milijuna ćelija samo njih 855.719 sadrži vrijednost veću od nule (`Non-/sparse entries`) pa ispis rijetkost matrice zaokružuje na 100 %. Prosječan članak sadrži tek dvadesetak različitih riječi od njih 6200. Takva je rijetkost uobičajena za tekstne podatke, a kod nas je izraženija zbog kratkoće tekstova.
+
+## Procjena modela
+
+Model procjenjujemo funkcijom `LDA()`. Njezini su najvažniji argumenti:
+
+- `x` - matrica dokumenata i pojmova,
+
+- `k` - broj tema koje model treba pronaći,
+
+- `method` - metoda procjene i
+
+- `control` - popis dodatnih postavki.
+
+Zadana metoda procjene je `"VEM"` (varijacijska metoda maksimizacije očekivanja), a druga je mogućnost `"Gibbs"` (Gibbsovo uzorkovanje) koja je sporija, ali katkad daje jasnije teme. Broj tema mora se zadati unaprijed. Za početak zadajemo 20 tema, a kasnije ćemo provjeriti je li to razuman izbor.
+
+Procjena modela uključuje slučajnost pa bi model pri svakom pokretanju mogao dati nešto drugačije rezultate. Zato u argumentu `control` postavljamo **sjeme** (engl. *seed*) generatora slučajnih brojeva kako bismo pri svakom pokretanju dobili iste rezultate. Procjena modela na desecima tisuća članaka traje nekoliko minuta. Zato blokovima koda u kojima se procjenjuju modeli dodajemo opciju `#| cache: true` pa se pri sljedećem renderiranju rezultat učitava iz spremljene kopije, osim ako se kod u bloku promijeni.
+
+Metoda VEM uz zadane postavke procjenjuje i parametar alfa. Pogledajmo najprije što se tada dogodi.
+
+```{r}
+#| cache: true
+# LDA model s 20 tema i procijenjenom alfom
+nyt_lda_default <- LDA(
+  x = nyt_dtm,
+  k = 20,
+  control = list(seed = 2020)
+)
+
+# Procijenjena alfa
+nyt_lda_default@alpha
+
+# Osam najvjerojatnijih lema u prve tri teme
+tidy(nyt_lda_default, matrix = "beta") |>
+  filter(topic <= 3) |>
+  group_by(topic) |>
+  slice_max(beta, n = 8, with_ties = FALSE) |>
+  summarise(terms = paste(term, collapse = ", "))
+```
+
+Procijenjena alfa iznosi 29,1. To je vrlo velika vrijednost koja znači da model pretpostavlja da su u svakom članku podjednako zastupljene gotovo sve teme. Posljedica se vidi u najvjerojatnijim riječima. Sve tri teme sastoje se gotovo od istih čestih riječi, poput *president*, *coronavirus*, *pandemic* i *city* pa se ne mogu ni razlikovati ni protumačiti. Kod velikog broja kratkih tekstova procjena alfe metodom VEM često završi ovako. Zato alfu ne procjenjujemo, nego je zadajemo sami. Argumentom `estimate.alpha = FALSE` isključujemo procjenu, a argumentom `alpha = 0.1` zadajemo malu alfu. Ona odgovara pretpostavci da se kratki novinski tekst sastoji uglavnom od jedne ili nekoliko tema.
+
+```{r}
+#| cache: true
+# LDA model s 20 tema i alfom 0,1
+nyt_lda <- LDA(
+  x = nyt_dtm,
+  k = 20,
+  control = list(seed = 2020, estimate.alpha = FALSE, alpha = 0.1)
+)
+
+# Pregled
+nyt_lda
+```
+
+Ispis pokazuje samo da je procijenjen model s 20 tema metodom VEM. Sam model sadrži mnogo informacija, a za njihovo izdvajanje koristimo funkciju `tidy()` iz paketa `tidytext` koja ih pretvara u uredan oblik.
+
+## Vjerojatnosti riječi po temama
+
+Vjerojatnost da se pojedina riječ pojavi u pojedinoj temi označava se slovom beta (β). Izdvajamo je funkcijom `tidy()` s argumentom `matrix = "beta"`.
+
+```{r}
+# Vjerojatnosti riječi po temama
+nyt_topics <- tidy(nyt_lda, matrix = "beta")
+
+# Pregled
+nyt_topics
+```
+
+Rezultat ima oblik **jedna tema po pojmu po retku**, odnosno, za svaku kombinaciju teme i riječi navedena je vjerojatnost da se ta riječ pojavi u toj temi. Tablica zato ima 124.000 redaka, koliko je i kombinacija 20 tema i 6200 riječi. Vrijednosti su zapisane u znanstvenom zapisu u kojem `e-3` znači „pomnoženo s 10 na minus treću”. Tako `1.33e-3` iznosi 0,00133, a `1.47e-12` broj je s jedanaest nula iza decimalnog zareza, odnosno praktički nula. Riječ *action*, primjerice, ima vjerojatnost veću od 0,001 u temama 1, 2 i 3, a u temama 7 i 10 vjerojatnost joj je praktički nula. Ista riječ, dakle, može pripadati više tema s različitom vjerojatnošću. To je ono po čemu se tematsko modeliranje razlikuje od strogog razvrstavanja.
+
+Teme je najlakše razumjeti prema njihovim najvjerojatnijim riječima. Funkcijom `slice_max()` za svaku temu izdvajamo deset riječi s najvećom vrijednošću beta i prikazujemo ih grafički.
+
+```{r}
+#| fig-height: 12
+# Deset najvjerojatnijih lema u svakoj temi
+nyt_top_terms <- nyt_topics |>
+  group_by(topic) |>
+  slice_max(beta, n = 10, with_ties = FALSE) |>
+  ungroup()
+
+# Grafički prikaz
+nyt_top_terms |>
+  ggplot(aes(x = beta, y = reorder_within(term, beta, topic))) +
+  geom_col(fill = "#8B475D") +
+  facet_wrap(~topic, scales = "free", ncol = 4, labeller = label_both) +
+  scale_x_continuous(n.breaks = 3) +
+  scale_y_reordered() +
+  labs(x = "β", y = NULL)
+```
+
+Većina tema lako se prepoznaje. Tema 4 govori o zdravlju i virusu (*coronavirus*, *health*, *test*, *virus*, *hospital*), tema 3 o gospodarstvu (*economic*, *economy*, *business*, *billion*), tema 5 o policiji i kriminalu (*police*, *charge*, *kill*, *officer*, *shoot*), tema 6 o predsjedniku i Bijeloj kući (*president*, *trump*, *biden*, *washington*), a tema 8 o izborima (*election*, *vote*, *republican*, *democratic*, *voter*). Tema 9 govori o sportu, tema 11 o hrani i kuhanju, teme 12, 17 i 20 o kulturi (knjige i glazba, film i kazalište, umjetnost i dizajn), tema 15 o New Yorku i stanovanju, a tema 18 o tehnološkim tvrtkama i društvenim mrežama. Tema 13 opisuje svakodnevni život u pandemiji (*mask*, *wear*, *store*, *restaurant*, *distance*), a tema 14 pandemiju u školama i na sveučilištima (*school*, *student*, *university*, *reopen*). Tema 1 spaja prosvjede protiv rasizma u SAD-u (*black*, *protest*, *racial*) s prosvjedima u Hong Kongu i Kinom, a povezuju ih riječi *protest* i *right*. Tema 2 govori o međunarodnoj politici i ratu, a tema 7 o prirodnim katastrofama i požarima, ali i o Afganistanu. Teme 10 i 19 teže je protumačiti pa ćemo se na njih vratiti u nastavku.
+
+### Riječi koje razlikuju teme
+
+Najvjerojatnije riječi teme nisu uvijek riječi koje je najbolje opisuju. Česte riječi, poput *coronavirus*, *pandemic* ili *people*, imaju veliku vjerojatnost u mnogim temama jednostavno zato što su česte u cijeloj zbirci. Zato se uz vjerojatnost često koristi i mjera koja pokazuje koliko je riječ svojstvena temi. Jedna je od takvih mjera **relevantnost** (engl. *relevance*) koja kombinira vjerojatnost riječi u temi s omjerom te vjerojatnosti i ukupne učestalosti riječi u zbirci.
+
+$\text{relevantnost} = \lambda \cdot \log(\beta) + (1 - \lambda) \cdot \log\left(\frac{\beta}{p}\right)$
+
+U formuli je *p* udio riječi u svim riječima zbirke, a λ (lambda) broj između 0 i 1 koji određuje omjer dvaju dijelova. Kad je λ jednaka 1, relevantnost je jednaka vjerojatnosti riječi u temi, a kad je jednaka 0, ističu se riječi koje su u temi mnogo češće nego u cijeloj zbirci pa i one vrlo rijetke. Obično se uzima vrijednost oko 0,6. Udio svake riječi u zbirci računamo iz matrice dokumenata i pojmova, zbrajanjem stupaca funkcijom `col_sums()` iz paketa `slam`.
+
+```{r}
+# Udio svake leme u svim riječima zbirke
+nyt_term_share <- tibble(
+  term = colnames(nyt_dtm),
+  p = slam::col_sums(nyt_dtm) / sum(nyt_dtm)
+)
+
+# Osam najrelevantnijih lema u svakoj temi
+nyt_relevant_terms <- nyt_topics |>
+  left_join(nyt_term_share, by = "term") |>
+  mutate(relevance = 0.6 * log(beta) + 0.4 * log(beta / p)) |>
+  group_by(topic) |>
+  slice_max(relevance, n = 8, with_ties = FALSE) |>
+  summarise(terms = paste(term, collapse = ", "))
+
+# Pregled
+print(nyt_relevant_terms, n = 20)
+```
+
+Relevantnost ističe riječi koje temu bolje razlikuju od drugih. U temi 1, primjerice, uz *black* i *protest* sada se pojavljuju i *hong*, *kong*, *racial* i *movement*, a u temi 7 *hurricane* i *coast*. U temi 12 riječ *life* zamijenile su riječi *album*, *author*, *documentary* i *debut*, a u temi 19 riječi *child*, *story* i *watch* riječi *tip*, *originally* i *parenting*. Česte riječi poput *people*, *official* i *american* iz najrelevantnijih su riječi gotovo potpuno nestale.
+
+## Vjerojatnosti tema po dokumentima
+
+Osim što svaku temu procjenjuje kao mješavinu riječi, LDA svaki dokument procjenjuje kao mješavinu tema. Udio pojedine teme u pojedinom dokumentu označava se slovom gama (γ), a izdvajamo ga funkcijom `tidy()` s argumentom `matrix = "gamma"`.
+
+```{r}
+# Udjeli tema po člancima
+nyt_documents <- tidy(nyt_lda, matrix = "gamma")
+
+# Pregled
+nyt_documents
+```
+
+Vrijednosti game kreću se od 0 do 1 i za svaki se dokument zbrajaju na 1. Vrijednost blizu 1 znači da se članak gotovo u potpunosti sastoji od riječi iz te teme, a vrijednost blizu 0 da te teme u članku gotovo nema. Koliko su članci mješavine tema, možemo vidjeti iz najvećeg udjela neke teme u svakom članku.
+
+```{r}
+# Najveći udio teme u svakom članku
+nyt_max_gamma <- nyt_documents |>
+  group_by(document) |>
+  summarise(max_gamma = max(gamma))
+
+# Raspodjela najvećeg udjela
+ggplot(nyt_max_gamma, aes(x = max_gamma)) +
+  geom_histogram(binwidth = 0.05, fill = "#8B475D", colour = "white") +
+  labs(x = "Najveći udio teme u članku", y = "Broj članaka")
+
+# Udio članaka u kojima jedna tema čini više od polovine teksta
+mean(nyt_max_gamma$max_gamma > 0.5)
+```
+
+Kod polovine članaka jedna tema čini više od polovine teksta, a samo kod 3 % članaka više od 90 %. Za razliku od grupiranja, većina članaka, dakle, nije pripisana samo jednoj temi, nego je mješavina dvije ili tri teme. To je i očekivano jer, primjerice, članak o zatvaranju škola zbog pandemije sadrži riječi i iz teme o školama i iz teme o zdravlju.
+
+### Najtipičniji članci
+
+Najvjerojatnije riječi govore o čemu je tema, ali ne i kako se o njoj piše. Zato je, prije nego što temu imenujemo, korisno pročitati nekoliko članaka u kojima tema najviše prevladava. To je u istraživanjima jedan od najvažnijih koraka tematskog modeliranja jer pokazuje odgovara li tema onome što o njoj zaključujemo iz riječi. Za nekoliko tema izdvajamo po tri članka s najvećom gamom i prikazujemo početak njihova teksta.
+
+```{r}
+# Tri najtipičnija članka za odabrane teme
+nyt_documents |>
+  filter(topic %in% c(4, 10, 19)) |>
+  group_by(topic) |>
+  slice_max(gamma, n = 3, with_ties = FALSE) |>
+  ungroup() |>
+  left_join(nyt |> select(document = id, text), by = "document") |>
+  mutate(text = str_trunc(text, 120)) |>
+  select(topic, gamma, text)
+```
+
+Najtipičniji članci teme 4 govore o zdravstvenim radnicima na prvoj liniji borbe protiv pandemije, što potvrđuje da je riječ o temi o zdravlju i virusu. Najtipičniji članci teme 10 pokazuju zašto je tu temu bilo teško protumačiti. Ona spaja dvije vrste tekstova koji nemaju ništa zajedničko osim nekoliko riječi. Prvi su pregledi kasnovečernjih televizijskih emisija u kojima voditelji (*host*) svake večeri (*night*) komentiraju vijesti, a drugi su obavijesti o vjenčanjima koje počinju time kako se par (*couple*) upoznao (*meet*). Najtipičniji članci teme 19 preporuke su televizijskog kritičara što gledati kod kuće, a tekstovi te teme često završavaju i pozivom na pretplatu na newsletter (*sign up*, *inbox*). Tema 19, dakle, ne opisuje sadržaj, nego vrstu priloga i standardne rečenice koje se u takvim prilozima ponavljaju. Takve teme nisu greška modela. One pokazuju da model pronalazi sve ponavljajuće obrasce u tekstu, a ne samo one koji nas zanimaju pa se prepoznaju upravo čitanjem tekstova.
+
+### Teme i rubrike
+
+Na kraju provjeravamo koliko teme odgovaraju rubrikama u kojima su članci objavljeni. Rubrika nije bila dio modela pa nam služi kao vanjska provjera. Za svaki članak izdvajamo temu s najvećom gamom, odnosno temu koja u njemu prevladava, a zatim za svaku temu brojimo u kojim su rubrikama objavljeni članci u kojima ona prevladava.
+
+```{r}
+# Tema koja prevladava u svakom članku
+nyt_classifications <- nyt_documents |>
+  group_by(document) |>
+  slice_max(gamma, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  left_join(nyt |> select(document = id, section), by = "document")
+
+# Tri najčešće rubrike za svaku temu
+nyt_classifications |>
+  count(topic, section) |>
+  group_by(topic) |>
+  mutate(share = n / sum(n)) |>
+  slice_max(n, n = 3, with_ties = FALSE) |>
+  ungroup() |>
+  print(n = 60)
+```
+
+Neke teme gotovo savršeno odgovaraju rubrikama. Članci u kojima prevladava tema 9 u 86 % slučajeva objavljeni su u rubrici *Sports*, članci s temama 6 i 8 u više od 80 % slučajeva u rubrici *U.S.*, a članci s temom 2 u 73 % slučajeva u rubrici *World*. Druge teme prelaze granice rubrika. Članci u kojima prevladava tema 4, o zdravlju i virusu, gotovo su podjednako raspoređeni u rubrike *U.S.* (24 %) i *World* (23 %), a tek ih je 19 % u rubrici *Health*. Pandemija je, dakle, 2020. godine bila tema svih rubrika, a ne samo rubrike o zdravlju. Teme, prema tome, ne opisuju isto što i rubrike. Rubrike su odluka urednika o tome gdje članak objaviti, a teme sadržaj samog teksta.
+
+## Izbor broja tema
+
+Broj tema zadali smo sami, no postoje statistički postupci koji pomažu u izboru, a najčešći je **perpleksnost** (engl. *perplexity*). Model se procijeni na jednom dijelu dokumenata, a zatim se izračuna koliko dobro predviđa riječi u ostalim dokumentima koje nije vidio. Što je perpleksnost manja, to model bolje predviđa nove tekstove. Perpleksnost se računa funkcijom `perplexity()` iz paketa `topicmodels` kojoj uz model zadajemo i nove dokumente (`newdata`).
+
+Budući da bi procjena modela s različitim brojem tema na cijeloj zbirci trajala vrlo dugo, perpleksnost računamo na uzorku. Nasumično biramo 8000 članaka za procjenu modela i 2000 drugih članaka za provjeru, a zatim procjenjujemo modele s 5 do 40 tema. To potraje petnaestak minuta.
+
+```{r}
+#| cache: true
+# Nasumični uzorak članaka za procjenu i provjeru
+set.seed(2020)
+nyt_sample <- sample(nrow(nyt_dtm))
+nyt_train <- nyt_dtm[nyt_sample[1:8000], ]
+nyt_test <- nyt_dtm[nyt_sample[8001:10000], ]
+
+# Perpleksnost modela s različitim brojem tema
+nyt_perplexity <- tibble(k = c(5, 10, 15, 20, 30, 40)) |>
+  mutate(perplexity = map_dbl(k, \(k) {
+    model <- LDA(
+      nyt_train,
+      k = k,
+      control = list(seed = 2020, estimate.alpha = FALSE, alpha = 0.1)
+    )
+    perplexity(model, newdata = nyt_test)
+  }))
+
+# Grafički prikaz
+ggplot(nyt_perplexity, aes(x = k, y = perplexity)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Broj tema", y = "Perpleksnost")
+```
+
+Perpleksnost najprije pada, s 2454 za pet tema na 2304 za deset i 2285 za 15 tema, a zatim ponovno raste, na 2321 za 20, 2383 za 30 i 2498 za 40 tema. Model s premalo tema ne može opisati raznolikost vijesti, a model s previše tema prilagođava se pojedinostima članaka na kojima je procijenjen pa nove članke predviđa lošije. Najbolje predviđa model s 15 tema, ali je razlika prema modelu s 20 tema malena. Perpleksnost, međutim, mjeri samo koliko dobro model predviđa riječi, a ne i koliko su teme razumljive i korisne za istraživačko pitanje. Model s najboljom perpleksnošću ne mora imati teme koje se najlakše tumače. Zato zadržavamo model s 20 tema. Njegove su teme protumačive, a perpleksnost mu je tek nešto lošija od najbolje. Pritom treba imati na umu da je perpleksnost izračunata na uzorku od 8000 članaka. Na cijeloj zbirci koja je gotovo pet puta veća najbolji bi broj tema mogao biti i nešto veći. Izbor broja tema uvijek je, dakle, kombinacija statističkih pokazatelja i istraživačeve procjene.
+
+## Stabilnost modela
+
+Teme koje model pronađe ovise o podacima na kojima je procijenjen. Ako su teme stvarni obrasci u tekstovima, a ne slučajnost, trebale bi se pojaviti i kad model procijenimo na drugim člancima iz istog razdoblja. To provjeravamo tako da članke nasumično podijelimo na dvije polovine i na svakoj procijenimo model s istim postavkama. Zatim za svaku temu prvog modela tražimo najsličniju temu drugog modela. Sličnost tema mjerimo korelacijom njihovih vektora beta. Redni brojevi tema u dvama modelima nemaju veze jedan s drugim, pa ih uspoređujemo samo prema sadržaju.
+
+```{r}
+#| cache: true
+# Nasumična podjela članaka na dvije polovine
+set.seed(2021)
+nyt_half <- sample(nrow(nyt_dtm), nrow(nyt_dtm) %/% 2)
+
+# Model na svakoj polovini
+nyt_lda_a <- LDA(
+  nyt_dtm[nyt_half, ],
+  k = 20,
+  control = list(seed = 2020, estimate.alpha = FALSE, alpha = 0.1)
+)
+nyt_lda_b <- LDA(
+  nyt_dtm[-nyt_half, ],
+  k = 20,
+  control = list(seed = 2020, estimate.alpha = FALSE, alpha = 0.1)
+)
+
+# Korelacija vektora beta između tema dvaju modela
+topic_correlations <- cor(t(exp(nyt_lda_a@beta)), t(exp(nyt_lda_b@beta)))
+
+# Najsličnija tema drugog modela za svaku temu prvog modela
+nyt_stability <- tibble(
+  topic = 1:20,
+  match = apply(topic_correlations, 1, which.max),
+  correlation = apply(topic_correlations, 1, max)
+)
+
+# Šest najvjerojatnijih lema u temama prvog modela
+nyt_terms_a <- tidy(nyt_lda_a, matrix = "beta") |>
+  group_by(topic) |>
+  slice_max(beta, n = 6, with_ties = FALSE) |>
+  summarise(terms = paste(term, collapse = ", "))
+
+nyt_stability |>
+  left_join(nyt_terms_a, by = "topic") |>
+  arrange(correlation) |>
+  print(n = 20)
+```
+
+Model sprema logaritme vjerojatnosti beta u element `beta` pa ih funkcijom `exp()` vraćamo u vjerojatnosti. Funkcija `cor()` računa korelacije među stupcima pa matrice funkcijom `t()` najprije okrećemo kako bi teme bile u stupcima.
+
+Za 13 od 20 tema korelacija s najsličnijom temom drugog modela veća je od 0,8, a za sedam od njih veća od 0,9. Najstabilnije su teme o predsjedniku i Bijeloj kući (0,99), policiji (0,96), gospodarstvu (0,95), izborima (0,95), New Yorku i stanovanju (0,95) te zdravlju i virusu (0,91). To su upravo velike teme koje su obilježile godinu pa se pojavljuju bez obzira na to koje članke model vidi. Najmanje su stabilne teme koje ni u modelu na cijeloj zbirci nije bilo lako protumačiti. Tema s riječima *sign*, *newsletter* i *inbox* u drugoj polovini članaka nema pravog parnjaka (korelacija 0,32) jer su se njezine riječi u drugom modelu pripojile drugim temama. Nestabilne su i teme o obitelji, kulturi i kasnovečernjim emisijama. Neke teme prvog modela imaju istu najsličniju temu u drugom modelu (stupac `match`), a što znači da je drugi model dvije teme spojio u jednu ili ih je drugačije podijelio. Stabilne teme možemo tumačiti s više povjerenja, a nestabilne treba tumačiti oprezno jer bi s nešto drugačijim podacima mogle izgledati drugačije ili se ne bi ni pojavile.
+
+## Teme kroz vrijeme
+
+Za sociološka istraživanja često je najzanimljivije pitanje kako se zastupljenost tema mijenja kroz vrijeme ili razlikuje među skupinama tekstova. Budući da za svaki članak znamo mjesec objave možemo izračunati prosječni udio svake teme u člancima svakog mjeseca. Na grafu prikazujemo nekoliko tema koje su obilježile 2020. godinu.
+
+```{r}
+# Prosječni udio tema po mjesecima
+nyt_monthly <- nyt_documents |>
+  left_join(nyt |> select(document = id, month), by = "document") |>
+  group_by(month, topic) |>
+  summarise(share = mean(gamma), .groups = "drop")
+
+# Grafički prikaz odabranih tema
+nyt_monthly |>
+  filter(topic %in% c(3, 4, 5, 8, 9, 16)) |>
+  mutate(label = fct_reorder(recode(
+    topic,
+    `3` = "3 (gospodarstvo)",
+    `4` = "4 (zdravlje i virus)",
+    `5` = "5 (policija i kriminal)",
+    `8` = "8 (izbori)",
+    `9` = "9 (sport)",
+    `16` = "16 (cjepivo i znanost)"
+  ), topic)) |>
+  ggplot(aes(x = month, y = share)) +
+  geom_line(colour = "#8B475D") +
+  geom_point(colour = "#8B475D") +
+  facet_wrap(~label) +
+  scale_x_continuous(breaks = 1:12) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Mjesec", y = "Prosječni udio teme")
+```
+
+Grafovi pokazuju kako je model zabilježio glavne događaje 2020. godine, iako o njima nije znao ništa osim riječi u člancima. Udio teme o zdravlju i virusu (tema 4) u siječnju iznosi 3 %, a u ožujku, kad je pandemija stigla u SAD, naglo raste na 11 %. Nakon toga postupno pada i ponovno raste krajem godine, s novim valom zaraze. Tema o gospodarstvu (tema 3) najzastupljenija je od ožujka do svibnja kad su zatvaranja i nezaposlenost bili glavna gospodarska vijest. Tema o policiji i kriminalu (tema 5) s 2,6 % u travnju raste na 9,3 % u lipnju, nakon ubojstva Georgea Floyda i prosvjeda koji su uslijedili. Tema o izborima (tema 8) ima dva vrha, u veljači, u vrijeme stranačkih predizbora, i u studenom, kad udio doseže 11,2 %, a najmanja je u svibnju, kad su vijesti o pandemiji potisnule sve ostalo. Udio teme o sportu (tema 9) najmanji je u proljeće, kad su natjecanja bila prekinuta, a najveći u rujnu, kad su se nastavila. Tema o cjepivu i znanosti (tema 16) najzastupljenija je u prosincu, kad su odobrena prva cjepiva protiv bolesti COVID-19.
+
+U ovom smo primjeru mjesec objave koristili tek nakon procjene modela, kao podatak kojim opisujemo rezultate. Model pritom nije znao ništa o tome kada je koji članak objavljen, a za prosječne udjele tema nismo dobili ni procjenu nesigurnosti. Strukturni tematski model, kojim se bavimo u sljedećem poglavlju, omogućuje da se podaci o dokumentima, poput vremena objave, autora ili izvora, uključe u samu procjenu tema.
+
+## Ograničenja tematskog modeliranja
+
+Tematsko modeliranje svaki tekst promatra kao vreću riječi bez obzira na redoslijed riječi. Zato model ne razlikuje članak koji podržava neku politiku od članka koji je kritizira, sve dok koriste iste riječi. Model ne zna ni što teme znače. One su samo skupine riječi koje se pojavljuju zajedno, a njihovo značenje određuje istraživač, čitajući riječi i najtipičnije tekstove. U ovom smo poglavlju vidjeli i da rezultat ovisi o mnogim odlukama koje se donose prije procjene modela, od izbora tekstova i zaustavnih riječi do broja tema i parametra alfa pa i o sjemenu generatora slučajnih brojeva. Tema koju je model pronašao, primjerice tema sastavljena od teksta pretplate na newslettere, može biti posljedica načina na koji su tekstovi pripremljeni, a ne stvarna tema u sadržaju. Rezultate tematskog modeliranja zato treba tumačiti kao prijedlog, a ne kao konačan odgovor, i provjeravati ih čitanjem tekstova.
+
+Tematski modeli slabije rade i na vrlo kratkim tekstovima, poput objava na društvenim mrežama jer u njima ima premalo riječi da bi se pouzdano procijenila mješavina tema. Zato smo u ovom primjeru spojili sažetak i prvi odlomak.
+
+Funkcija `LDA()` iz paketa `topicmodels` samo je jedna od implementacija latentne Dirichletove alokacije. Paket `mallet` omogućuje korištenje programa MALLET, napisanog u programskom jeziku Java, a paket `tidytext` i za njegove rezultate nudi funkcije `tidy()`. Paket `mallet` drugačije pristupa ulaznim podacima jer kao ulaz uzima netokenizirane dokumente, sam ih tokenizira i zahtijeva zasebnu datoteku sa zaustavnim riječima. Zato prije procjene modela tekst svakog dokumenta treba spojiti u jedan niz.

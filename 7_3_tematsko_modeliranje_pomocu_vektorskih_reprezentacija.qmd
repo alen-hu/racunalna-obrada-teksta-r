@@ -1,0 +1,616 @@
+---
+title: "Tematsko modeliranje pomoću vektorskih reprezentacija"
+description: "Tematski modeli poput LDA-a tekst promatraju kao vreću riječi. Noviji pristup polazi od vektorskih reprezentacija cijelih tekstova, grupira tekstove sličnog značenja i zatim za svaku skupinu traži riječi koje je najbolje opisuju. U ovom poglavlju tako pronalazimo teme u projektima iz društvenih i humanističkih znanosti koje je Europska unija financirala kroz program Obzor 2020, a nazive tema predlaže lokalni jezični model."
+number-sections: true
+title-block-banner: "#8B475D"
+title-block-banner-color: "white"
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+library(tidytext)
+library(uwot)
+library(dbscan)
+library(topicmodels)
+library(ellmer)
+```
+
+U poglavlju o tematskom modeliranju teme smo tražili latentnom Dirichletovom alokacijom. Taj model svaki dokument promatra kao mješavinu tema, a svaku temu kao raspodjelu riječi. Pritom ne vodi računa o redoslijedu riječi ni o tome da različite riječi mogu imati slično značenje. Zato vreća riječi ne mora dobro prikazati dokument. Riječi *big* i *large* za LDA su jednako različite kao *big* i *banana*, a lematizacija tu ne pomaže jer te riječi nemaju zajednički korijen.
+
+U prethodna dva poglavlja vidjeli smo da vektorske reprezentacije rješavaju upravo taj problem. Tekstovi sličnog značenja dobivaju bliske vektore čak i kad ne dijele riječi. Iz toga proizlazi jednostavna zamisao. Ako su tekstovi o istoj temi blizu jedni drugima, onda teme možemo pronaći tako da grupiramo vektore tekstova. Angelov gusto područje u prostoru vektora tumači kao skup tekstova o istoj temi, a broj takvih područja kao broj tema u zbirci. Na toj se zamisli temelje modeli Top2Vec i BERTopic.
+
+BERTopic radi u tri koraka:
+
+1. Najprije svaki dokument jezičnim modelom pretvara u vektor.
+
+2. Zatim smanjuje broj dimenzija tih vektora i grupira ih tako da svaka skupina bude jedna tema.
+
+3. Na kraju za svaku skupinu računa koje je riječi najbolje razlikuju od ostalih.
+
+Koraci su međusobno neovisni pa se svaki može izvesti drugom metodom. Zato BERTopic nije toliko jedan model koliko postupak sastavljen od nekoliko alata.
+
+U ovom poglavlju taj postupak gradimo korak po korak u R-u s alatima koje uglavnom već poznajemo. Vektore računamo lokalnim modelom `nomic-embed-text`, kao u prethodnom poglavlju, dimenzije smanjujemo metodom UMAP, grupiramo metodom HDBSCAN, a riječi koje opisuju teme tražimo inačicom tf-idf-a. Kao dodatni korak, lokalni jezični model `qwen2.5:7b` predlaže nazive tema. Na kraju provjeravamo koliko su teme stabilne i uspoređujemo ih s temama LDA-a.
+
+::: {.callout-tip icon="false" collapse="true" title="Primjer: Obzor 2020"}
+Obzor 2020 bio je okvirni program Europske unije za istraživanje i inovacije od 2014. do 2020. godine. Podaci o svim projektima objavljeni su u bazi CORDIS, a za svaki projekt postoje naslov, ciljevi projekta, ključne riječi, datumi, iznosi i shema financiranja. Ciljevi projekta su zapravo sažetak u kojem istraživači opisuju što žele istražiti i zašto. Takvi tekstovi dobro odgovaraju tematskom modeliranju. Pisani su jednakim stilom, približno su jednako dugi, a pokrivaju vrlo različita područja.
+
+Projektima su pridružena i područja iz klasifikacije EuroSciVoc, europskog rječnika znanstvenih područja. Uz pomoć tih područja izdvajamo projekte iz društvenih i humanističkih znanosti, a kasnije ćemo ih usporediti s temama koje pronađemo.
+
+Podaci su objavljeni kao otvoreni podaci na portalu data.europa.eu u jednoj zip datoteci s nekoliko datoteka CSV. Datoteka `project.csv` sadrži projekte, a `euroSciVoc.csv` područja projekata. CORDIS podatke osvježava jednom mjesečno pa kasnije preuzimanje može dati malo drukčije podatke. Rezultati u ovom poglavlju dobiveni su na datotekama koje je CORDIS objavio 5. studenoga 2026.
+
+```{r}
+#| eval: false
+dir.create("data/cordis", recursive = TRUE, showWarnings = FALSE)
+zip_file <- "data/cordis/cordis-h2020projects-csv.zip"
+
+if (!file.exists(zip_file)) {
+  download.file(
+    "https://cordis.europa.eu/data/cordis-h2020projects-csv.zip",
+    zip_file, mode = "wb"
+  )
+}
+
+unzip(zip_file, exdir = "data/cordis")
+```
+
+Uz poznate pakete koristimo paket `uwot` za smanjivanje dimenzija, `dbscan` za grupiranje i `topicmodels` za usporedbu s LDA-om. Pakete `ollamar` i `ellmer` koristimo samo u kodu koji se ne izvršava pri renderiranju, jer su njihovi rezultati spremljeni.
+
+Datoteka `project.csv` kao razdjelnik koristi točku sa zarezom, a sva su polja u navodnicima. Pokušajmo je učitati na uobičajeni način.
+
+```{r}
+#| cache: true
+#| warning: false
+projects_readr <- read_delim("data/cordis/project.csv", delim = ";", show_col_types = FALSE)
+
+# Broj redaka s problemima
+nrow(problems(projects_readr))
+
+# Jedan od projekata
+projects_readr |>
+  filter(id == 633085) |>
+  select(id, totalCost, ecMaxContribution)
+```
+
+Funkcija `read_delim()` javlja 286 problema, a u ispisu je i jedna greška koju ne javlja. Ukupni trošak projekta 633085 učitan je kao 600 000 004 eura, a najveći doprinos Europske komisije kao 6 000 000 eura. U datoteci piše `"6000000,04"`, odnosno iznos je zapisan s decimalnim zarezom. Funkcija je zarez protumačila kao oznaku tisućica i iz iznosa od šest milijuna napravila šesto milijuna. Problemi su druge vrste. U nekim ciljevima projekata navodnici nisu ispravno udvostručeni pa se tekst raspada na više stupaca.
+
+Zato pišemo vlastitu funkciju za učitavanje. Svaki zapis u datoteci počinje novim retkom s identifikatorom projekta u navodnicima pa datoteku najprije dijelimo na zapise na mjestima gdje počinje takav redak. Ciljevi projekata mogu sadržavati prijelome redaka pa ne možemo jednostavno dijeliti na svakom retku. Polja zatim izdvajamo regularnim izrazom koji opisuje cijeli zapis s 21 skupinom u zagradama, po jednom za svaki stupac osim stupca `frameworkProgramme` koji je uvijek `"H2020"`. Iznosi su opisani kao znamenke s točkom ili zarezom, datumi kao znamenke i crtice, a tekstualna polja kao bilo koji niz znakova. Ključ je u tome što je nakon ciljeva projekta uvijek datum i vrijeme posljednje izmjene pa regularni izraz zna gdje ciljevi završavaju, čak i kad sadrže neispravne navodnike ili točke sa zarezom.
+
+```{r}
+#| cache: true
+read_cordis <- function(file) {
+  # Zapisi počinju retkom s identifikatorom projekta u navodnicima
+  records <- read_file(file) |>
+    str_split_1("\r?\n(?=\"\\d+\";\")") |>
+    tail(-1) |>
+    str_remove("\r?\n$")
+
+  # Regularni izraz za cijeli zapis
+  pattern <- str_c(
+    '^"(\\d+)";"(.*?)";"(\\w*)";"(.*?)";"([\\d-]*)";"([\\d-]*)";"([\\d.,]*)";"([\\d.,]*)";',
+    '"(.*?)";"([\\d-]*)";"H2020";"(.*?)";"(.*?)";"(.*?)";"(.*?)";',
+    '"(.*)";"(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d)";"(\\d*)";"(.*?)";"(.*)";"(\\w*)";"(.*?)"$'
+  )
+  cols <- c("id", "acronym", "status", "title", "startDate", "endDate", "totalCost", "ecMaxContribution", "topics", "ecSignatureDate", "masterCall", "subCall", "fundingScheme", "nature", "objective", "contentUpdateDate", "rcn", "grantDoi", "keywords", "humanValidated", "legalBasis")
+  m <- str_match(records, regex(pattern, dotall = TRUE))
+
+  # Prekid ako neki zapis ne odgovara regularnom izrazu
+  stopifnot(!anyNA(m[, 1]))
+
+  unquote <- \(x) x |> str_replace_all('""', '"') |> str_remove_all('^"|"$') |> str_squish()
+  m[, -1] |>
+    as_tibble(.name_repair = ~cols) |>
+    mutate(
+      across(c(title, objective, keywords), unquote),
+      across(c(totalCost, ecMaxContribution), \(x) parse_number(x, locale = locale(decimal_mark = ","))),
+      across(c(startDate, endDate, ecSignatureDate), as_date)
+    )
+}
+
+projects <- read_cordis("data/cordis/project.csv")
+
+nrow(projects)
+projects |>
+  filter(id == "633085") |>
+  select(id, totalCost, ecMaxContribution)
+```
+
+Sada su učitana sva 35 389 projekta, a iznos projekta 633085 je točan. Funkcija `stopifnot()` zaustavila bi izvršavanje da neki zapis ne odgovara regularnom izrazu pa znamo da nijedan zapis nije izgubljen. Ovaj primjer pokazuje zašto podatke uvijek treba provjeriti, čak i kad dolaze iz službenog izvora. Problemi s navodnicima bili su vidljivi u upozorenju, ali pogrešni iznosi nisu, a da smo analizirali iznose financiranja, rezultati bi bili pogrešni bez ikakvog upozorenja.
+
+U datoteci `euroSciVoc.csv` svaki je redak jedno područje jednog projekta, a stupac `euroSciVocPath` sadrži putanju od najšireg do najužeg područja, primjerice *social sciences/sociology/governance*. Projekt može imati više područja. Zadržavamo projekte kojima su sva područja iz društvenih (*social sciences*) ili humanističkih znanosti (*humanities*). Za svaki projekt spajamo naslov i ciljeve u jedan tekst.
+
+```{r}
+#| cache: true
+# Projekti kojima su sva područja iz društvenih ili humanističkih znanosti
+euroscivoc <- read_delim(
+    "data/cordis/euroSciVoc.csv",
+    delim = ";",
+    col_types = cols(.default = "c")
+)
+
+ssh_ids <- euroscivoc |>
+  mutate(field = word(euroSciVocPath, 1, sep = "/")) |>
+  group_by(projectID) |>
+  filter(all(field %in% c("social sciences", "humanities"))) |>
+  ungroup() |>
+  distinct(projectID) |>
+  dplyr::pull(projectID)
+
+ssh <- projects |>
+  filter(id %in% ssh_ids) |>
+  mutate(
+    text = str_c(title, ". ", objective),
+    year = year(ecSignatureDate),
+    scheme = case_when(
+      str_starts(fundingScheme, "MSCA") ~ "MSCA",
+      str_starts(fundingScheme, "ERC") ~ "ERC",
+      .default = "ostalo"
+    )
+  )
+
+nrow(ssh)
+count(ssh, year)
+count(ssh, scheme)
+summary(str_count(ssh$objective, "\\S+"))
+```
+
+Takvih je projekata 2951, a ugovori su potpisani od 2014. do 2021. godine. Gotovo polovina su stipendije Marie Skłodowska-Curie (MSCA) kojima se financiraju istraživači na početku karijere, a četvrtina su projekti Europskog istraživačkog vijeća (ERC). Ostalo su uglavnom istraživački i inovacijski projekti konzorcija, koordinacijske i potporne aktivnosti te potpore malim i srednjim poduzećima. Ciljevi projekta imaju medijan od 280 riječi, a najdulji ih imaju nešto više od 400.
+
+Pri izboru projekata oslonili smo se na EuroSciVoc, ali ta klasifikacija nije savršena. Kasnije ćemo vidjeti da tematsko modeliranje pomaže otkriti gdje griješi.
+:::
+
+## Vektorske reprezentacije
+
+Prvi korak je vektor za svaki tekst. Koristimo model `nomic-embed-text` iz prethodnog poglavlja s prefiksom `clustering: ` koji model koristi kad su vektori namijenjeni grupiranju. Za ovaj se korak može koristiti bilo koji model pod uvjetom da je učen tako da tekstovi sličnog značenja dobivaju slične vektore. Kako se jezični modeli poboljšavaju, poboljšava se i grupiranje.
+
+Važno je i što modelu dajemo. Za LDA smo uklanjali zaustavne riječi, brojeve i interpunkciju te lematizirali riječi. Jezični model treba izvorni tekst jer značenje proizlazi iz cijelih rečenica. Egger i Yu zato su za BERTopic i Top2Vec koristili gotovo neobrađene tekstove, a za LDA i NMF tekstove s uobičajenom pripremom. Isto činimo i ovdje. Model dobiva naslov i ciljeve projekta onakve kakvi jesu, a riječi pripremamo tek kasnije za opisivanje tema.
+
+Vektore računamo jednom i spremamo ih jer na računalu bez grafičke kartice ugrađivanje 2951 teksta traje oko pola sata. Tekstove šaljemo u skupinama od 32, a funkcija `embed()` iz paketa `ollamar` vraća matricu s jednim stupcem za svaki tekst. Paket `ollamar` ima vlastitu funkciju `pull()` koja nakon učitavanja paketa prekriva istoimenu funkciju iz paketa `dplyr`. Zato smo u kodu za izdvajanje projekata napisali `dplyr::pull()`, a ovdje pišemo `ollamar::embed()` pa kod radi bez obzira na redoslijed učitavanja paketa.
+
+```{r}
+#| eval: false
+# Ugrađivanje u serijama od 32 teksta
+batches <- split(seq_len(nrow(ssh)), ceiling(seq_len(nrow(ssh)) / 32))
+
+vectors <- map(batches, \(rows) {
+  e <- ollamar::embed("nomic-embed-text", str_c("clustering: ", ssh$text[rows]))
+  t(e)
+}) |>
+  reduce(rbind)
+
+rownames(vectors) <- ssh$id
+saveRDS(vectors, "data/cordis/vectors_nomic.rds")
+```
+
+```{r}
+vectors <- readRDS("data/cordis/vectors_nomic.rds")
+
+dim(vectors)
+
+# Jesu li projekti istim redoslijedom kao u podatkovnom okviru?
+all(rownames(vectors) == ssh$id)
+```
+
+Svaki je projekt sada niz od 768 brojeva. Vektori su normalizirani na duljinu 1 pa je njihov skalarni umnožak jednak kosinusnoj sličnosti.
+
+## Smanjivanje broja dimenzija
+
+Grupiranje u 768 dimenzija bilo bi teško. U prostoru s mnogo dimenzija udaljenosti između točaka postaju sve sličnije pa se najbliža i najdalja točka razlikuju sve manje. Zato vektore najprije sažimamo u nekoliko dimenzija tako da sličnim tekstovima ostanu bliski položaji.
+
+U poglavlju o sličnosti tekstova za to smo koristili višedimenzionalno skaliranje. BERTopic i Top2Vec koriste metodu **UMAP** (engl. *Uniform Manifold Approximation and Projection*) koja se može koristiti i za vizualizaciju i kao opća priprema podataka za strojno učenje. UMAP prije svega nastoji sačuvati lokalnu strukturu podataka, odnosno to da točke koje su bile blizu ostanu blizu. Pojednostavljeno, UMAP za svaku točku pronalazi njezine najbliže susjede u izvornom prostoru i zatim traži raspored u manje dimenzija u kojem su ti susjedi i dalje blizu.
+
+Dva su parametra najvažnija. Broj susjeda (`n_neighbors`) određuje kolika je okolina svake točke. Mali broj čuva sitne detalje, ali gubi širu sliku, a velik broj čuva širu strukturu, ali zaglađuje detalje. Najmanja udaljenost (`min_dist`) određuje koliko gusto točke smiju biti zbijene. Autori je smatraju uglavnom estetskim parametrom, važnim za izgled vizualizacije. Za grupiranje je postavljamo na 0 kako bi gusta područja ostala gusta. Angelov za Top2Vec preporučuje 15 susjeda, kosinusnu udaljenost i pet dimenzija, pa koristimo te vrijednosti.
+
+UMAP uključuje slučajnost i daje nešto drukčiji rezultat pri svakom pokretanju. Sjeme pomaže samo ako se koristi jedna dretva, a i tada se rezultat može razlikovati na različitim računalima i s različitim inačicama paketa. Zato UMAP pokrećemo jednom i spremamo rezultate kao vektore. Pokrećemo ga tri puta s različitim sjemenom kako bismo kasnije provjerili koliko teme ovise o slučajnosti i još jednom u dvije dimenzije, za grafički prikaz.
+
+```{r}
+#| eval: false
+# UMAP s jednom dretvom i zadanim sjemenom
+run_umap <- function(seed, dims = 5) {
+  set.seed(seed)
+  umap(vectors, n_neighbors = 15, n_components = dims, min_dist = 0,
+       metric = "cosine", n_threads = 1, n_sgd_threads = 1)
+}
+
+# Tri pokretanja u pet dimenzija i jedno u dvije
+umap_runs <- map(set_names(c(1234, 2, 3)), run_umap)
+umap_2d <- run_umap(1234, dims = 2)
+
+saveRDS(umap_runs, "data/cordis/umap_5d.rds")
+saveRDS(umap_2d, "data/cordis/umap_2d.rds")
+```
+
+```{r}
+umap_runs <- readRDS("data/cordis/umap_5d.rds")
+umap_2d <- readRDS("data/cordis/umap_2d.rds")
+
+dim(umap_runs[["1234"]])
+```
+
+Dimenzije koje UMAP vraća nemaju značenje. Za razliku od analize glavnih komponenti, ne postoje opterećenja koja bi govorila što pojedina dimenzija mjeri. Važni su samo međusobni položaji točaka.
+
+## Grupiranje
+
+Sada tražimo gusta područja u pet dimenzija. Metoda k-sredina, koju smo koristili u poglavlju o grupiranju, ovdje nije prikladna iz dva razloga. Traži unaprijed zadan broj skupina i svaku točku mora svrstati u neku skupinu. U zbirci projekata, međutim, ima mnogo tekstova koji ne pripadaju nijednoj većoj temi, a takve tekstove smatramo šumom.
+
+Zato koristimo metodu **HDBSCAN** (engl. *Hierarchical Density-Based Spatial Clustering of Applications with Noise*). Ona skupine definira kao područja u kojima su točke gušće nego oko njih pa skupine mogu biti različite gustoće, a točke izvan gustih područja označava kao šum. Broj skupina ne zadajemo, nego ga metoda pronalazi sama. Najvažniji parametar je najmanja veličina skupine, u funkciji `hdbscan()` argument `minPts`. Angelov koristi 15 jer veće vrijednosti češće spajaju nepovezane skupine. Mi uzimamo 20 kako tema ne bi bilo previše za zbirku od tri tisuće projekata, a kasnije ćemo vidjeti kako izbor utječe na rezultat.
+
+```{r}
+#| cache: true
+clusters <- hdbscan(umap_runs[["1234"]], minPts = 20)
+
+# Teme i vjerojatnost pripadnosti za svaki projekt
+topics <- tibble(
+  id = ssh$id,
+  topic = clusters$cluster,
+  prob = clusters$membership_prob
+)
+
+# Broj tema i udio šuma
+max(topics$topic)
+mean(topics$topic == 0)
+```
+
+HDBSCAN je pronašao 32 teme, a 40,6 % projekata označio je kao šum s oznakom 0. To je mnogo, ali za ovaj postupak nije neobično. BERTopic i Top2Vec često daju više šuma nego što bi istraživač očekivao. Na šum ćemo se vratiti kasnije.
+
+## Opisivanje tema
+
+### Inačica tf-idf-a za skupine
+
+Sada znamo koji projekti pripadaju zajedno, ali ne znamo o čemu govore. Top2Vec teme opisuje riječima čiji su vektori najbliži središtu skupine. Grootendorst upozorava da takav pristup pretpostavlja da je skupina okrugla, oko svojeg središta, što za skupine koje pronalazi HDBSCAN ne mora vrijediti. BERTopic zato koristi drukčiji pristup koji se ne oslanja na vektore riječi.
+
+Sve dokumente u jednoj skupini spaja u jedan veliki dokument i zatim računa inačicu tf-idf-a koja se naziva **c-TF-IDF** (engl. *class-based TF-IDF*). Za riječ $t$ i skupinu $c$ težina je:
+
+$$W_{t,c} = tf_{t,c} \cdot \log\left(1 + \frac{A}{tf_t}\right),$$
+
+$tf_{t,c}$ označava broj pojavljivanja riječi u skupini, $tf_t$ broj njezinih pojavljivanja u svim skupinama, a $A$ prosječan broj riječi po skupini. Riječ dobiva veliku težinu ako je u skupini česta, a u cijeloj zbirci razmjerno rijetka. Jedinica se dodaje zato da težina uvijek bude pozitivna. Projekte iz šuma izostavljamo jer ne čine temu.
+
+U ovom koraku riječi pripremamo kao u ranijim poglavljima. Pritom je odvojenost koraka prednost postupka jer se tekst za vektore i tekst za opisivanje tema mogu pripremiti različito. Uklanjamo zaustavne riječi, brojeve i riječi kraće od tri slova.
+
+```{r}
+#| cache: true
+# Riječi iz naslova i ciljeva projekata
+words <- ssh |>
+  select(id, text) |>
+  unnest_tokens(word, text) |>
+  filter(!str_detect(word, "\\d"), str_length(word) > 2) |>
+  anti_join(stop_words, by = "word")
+
+# Broj pojavljivanja riječi u svakoj temi, bez šuma
+topic_words <- words |>
+  inner_join(topics, by = "id") |>
+  filter(topic > 0) |>
+  count(topic, word)
+
+# Prosječan broj riječi po temi
+avg_words <- sum(topic_words$n) / max(topics$topic)
+
+# c-TF-IDF
+ctfidf <- topic_words |>
+  mutate(score = n * log(1 + avg_words / sum(n)), .by = word)
+
+# Deset riječi s najvećom težinom u svakoj temi
+top_words <- ctfidf |>
+  slice_max(score, n = 10, by = topic, with_ties = FALSE) |>
+  summarise(words = str_c(word, collapse = ", "), .by = topic)
+
+top_words |>
+  arrange(topic) |>
+  head(8)
+```
+
+Već iz prvih osam tema vidi se da su prilično jasne. Prva govori o jeziku i usvajanju jezika, peta o ropstvu i kolonijalizmu, a šesta o paleolitičkoj arheologiji, s riječima poput *lithic* i *neanderthal*. Teme 3 i 4 su iznenađujuće. Riječi *atm*, *sesar*, *airport* i *airspace* govore o upravljanju zračnim prometom, a riječi *transport*, *mobility*, *road* i *vehicle* o prometu u gradovima. Na njih ćemo se vratiti.
+
+Za nekoliko tema riječi prikazujemo i grafički. Ipak, problem je da su riječi s najvećom težinom često su međusobno vrlo slične, poput *language*, *languages* i *linguistic* pa svaka sljedeća malo dodaje razumijevanju teme.
+
+```{r}
+#| fig-height: 7
+ctfidf |>
+  filter(topic %in% c(1, 5, 11, 12, 15, 19)) |>
+  slice_max(score, n = 8, by = topic, with_ties = FALSE) |>
+  mutate(word = reorder_within(word, score, topic)) |>
+  ggplot(aes(score, word)) +
+  geom_col(fill = "#8B475D") +
+  scale_y_reordered() +
+  facet_wrap(~topic, scales = "free", ncol = 2, labeller = label_both) +
+  labs(x = "c-TF-IDF", y = NULL)
+```
+
+### Najtipičniji projekti
+
+Riječi su samo dio opisa teme. Kao i kod LDA-a, temu najbolje razumijemo kad pročitamo nekoliko tekstova koji joj pripadaju. Za svaku temu tražimo projekte najbliže njezinu središtu u izvornom prostoru od 768 dimenzija. Središte je prosjek vektora projekata u temi, a Angelov upravo ga koristi kao vektor teme. Sličnost s njim računamo kao skalarni umnožak.
+
+```{r}
+#| cache: true
+# Četiri projekta najbliža središtu svake teme
+rep_titles <- topics |>
+  mutate(row = row_number()) |>
+  filter(topic > 0) |>
+  group_by(topic) |>
+  group_modify(\(d, key) {
+    centre <- colMeans(vectors[d$row, , drop = FALSE])
+    sim <- vectors[d$row, , drop = FALSE] %*% centre
+    tibble(titles = str_c("- ", ssh$title[d$row[order(-sim)[1:4]]], collapse = "\n"))
+  }) |>
+  ungroup()
+
+rep_titles |>
+  filter(topic %in% c(3, 12)) |>
+  pwalk(\(topic, titles) cat("Tema", topic, "\n", titles, "\n\n"))
+```
+
+Naslovi potvrđuju ono što su pokazale riječi. Tema 3 sadrži projekte o upravljanju zračnim prometom, a tema 12 projekte o istospolnim brakovima, pravima osoba LGBT i rodu.
+
+## Nazivi tema jezičnim modelom
+
+Teme obično imenuje istraživač, nakon što pročita riječi i tekstove. Kad je tema mnogo, to je dugotrajno pa jezični model može predložiti nazive. Za svaku temu modelu `qwen2.5:7b` šaljemo deset riječi s najvećom težinom i naslove četiri najtipičnija projekta te tražimo naziv od najviše pet riječi. Kao u prethodnom poglavlju, koristimo temperaturu 0 i sjeme, a za svaku temu stvaramo novi razgovor, kako prethodne teme ne bi utjecale na sljedeću.
+
+```{r}
+#| eval: false
+prompt <- function(words, titles) {
+  str_c(
+    "Below are the most distinctive words and four representative project titles ",
+    "for one topic in a collection of EU research projects in the social sciences ",
+    "and humanities.\n\nWords: ", words, "\n\nTitles:\n", titles,
+    "\n\nGive a short label for this topic, at most five words. ",
+    "Answer with the label only."
+  )
+}
+
+label_topic <- function(words, titles) {
+  chat <- chat_ollama(
+    model = "qwen2.5:7b",
+    system_prompt = "You label topics found in research project abstracts.",
+    params = params(temperature = 0, seed = 1234),
+    echo = "none"
+  )
+  chat$chat(prompt(words, titles)) |>
+    str_squish() |>
+    str_remove_all('^"|"$') |>
+    str_remove("\\.$")
+}
+
+labels <- top_words |>
+  inner_join(rep_titles, by = "topic") |>
+  arrange(topic) |>
+  mutate(label = map2_chr(words, titles, label_topic, .progress = TRUE))
+
+saveRDS(labels, "data/cordis/labels.rds")
+```
+
+Imenovanje 32 teme trajalo je nešto više od tri minute. Nazive učitavamo iz spremljene datoteke i dodajemo ih temama.
+
+```{r}
+labels <- readRDS("data/cordis/labels.rds") |>
+  select(topic, label)
+
+topics <- topics |>
+  left_join(labels, by = "topic")
+
+topics |>
+  filter(topic > 0) |>
+  count(topic, label, sort = TRUE) |>
+  print(n = Inf)
+```
+
+Nazivi su uglavnom dobri i odgovaraju riječima i naslovima. Najveća tema je religijska povijest, s 240 projekata, a slijede migracije i izbjeglice, makroekonomska politika i potpora inovacijama u malim i srednjim poduzećima. Model je uz to dobro prepoznao i manje teme, poput paleolitičke arheologije, sjećanja i traume te ropstva i kolonijalizma.
+
+Nazivi ipak nisu rezultat koji treba prihvatiti bez provjere. Model vidi samo deset riječi i četiri naslova pa naziv opisuje središte teme, a ne sve projekte u njoj. Naziv *Music Education Technology*, primjerice, spaja glazbu i obrazovne tehnologije jer su u temi projekti o oboje. Zato tumačenje tema i dalje ovisi o ljudskoj prosudbi i poznavanju područja. Nazivi jezičnog modela zato su prijedlog koji istraživač treba provjeriti čitanjem tekstova.
+
+Teme prikazujemo i u dvije dimenzije. Svaka točka je jedan projekt, sive točke su šum, a nazivi tema postavljeni su u medijan položaja njihovih projekata.
+
+```{r}
+#| fig-height: 8
+umap_points <- topics |>
+  mutate(x = umap_2d[, 1], y = umap_2d[, 2])
+
+topic_centres <- umap_points |>
+  filter(topic > 0) |>
+  summarise(x = median(x), y = median(y), .by = label)
+
+ggplot(umap_points, aes(x, y)) +
+  geom_point(data = filter(umap_points, topic == 0), colour = "grey85", size = 0.5) +
+  geom_point(data = filter(umap_points, topic > 0), aes(colour = factor(topic)), size = 0.6, show.legend = FALSE) +
+  geom_text(data = topic_centres, aes(label = label), size = 2.5) +
+  scale_x_continuous(expand = expansion(mult = 0.15)) +
+  theme_void()
+```
+
+Slični projekti nalaze se blizu, a slične teme također. Teme o gradovima, prometu i energetskoj učinkovitosti nalaze se jedna uz drugu kao i teme o religijskoj povijesti, islamu i kulturnoj baštini. Ovaj prikaz treba čitati oprezno. UMAP prije svega čuva lokalnu strukturu, odnosno bliskost susjednih točaka. Udaljenosti između udaljenih skupina zato manje govore, a raspored u dvije dimenzije nije isti kao u pet dimenzija u kojima smo grupirali.
+
+## Teme i područja
+
+Projekte smo izabrali tako da sva njihova područja EuroSciVoc budu iz društvenih ili humanističkih znanosti. Ipak, teme poput upravljanja zračnim prometom, energetske učinkovitosti zgrada i zdravstvenih inovacija ne zvuče kao društvene znanosti. Pogledajmo koja su područja tim projektima pridružena i iz kojih shema financiranja dolaze.
+
+```{r}
+# Područja druge razine za svaki projekt
+fields <- euroscivoc |>
+  filter(projectID %in% ssh$id) |>
+  mutate(field = word(euroSciVocPath, 2, sep = "/")) |>
+  distinct(id = projectID, field)
+
+# Najčešće područje u svakoj temi
+fields |>
+  inner_join(topics, by = "id") |>
+  filter(topic > 0) |>
+  count(label, field) |>
+  mutate(share = n / sum(n), .by = label) |>
+  slice_max(share, n = 1, by = label, with_ties = FALSE) |>
+  filter(label %in% c("Air Traffic Management Solutions", "SME Innovation Support", "Energy Efficiency in Buildings", "Healthcare Innovation", "Democratic Politics", "Palaeolithic Archaeology"))
+```
+
+Projektima o upravljanju zračnim prometom najčešće je pridruženo područje društvene geografije, a projektima o energetskoj učinkovitosti zgrada i zdravstvenim inovacijama ekonomija i poslovanje. Ta područja nisu sasvim pogrešna jer se ti projekti bave i organizacijom i tržištem, ali nisu ono što bismo očekivali od projekata iz društvenih znanosti. Teme o demokratskoj politici i paleolitičkoj arheologiji, s druge strane, odgovaraju područjima političkih znanosti te povijesti i arheologije.
+
+Razlika se vidi i u shemama financiranja.
+
+```{r}
+topics |>
+  left_join(select(ssh, id, scheme), by = "id") |>
+  filter(topic > 0) |>
+  summarise(n = n(), share_other = mean(scheme == "ostalo"), .by = label) |>
+  arrange(desc(share_other)) |>
+  head(8)
+```
+
+Među projektima o upravljanju zračnim prometom i potpori malim i srednjim poduzećima gotovo nema stipendija MSCA ni projekata ERC-a. To su uglavnom inovacijski projekti tvrtki i konzorcija koji su u društvene znanosti svrstani vjerojatno zato što govore o upravljanju, poslovanju i korisnicima. Tematski model ovdje je koristan kao provjera klasifikacije. Bez čitanja ijednog projekta otkrio je skupine projekata koje bi istraživač društvenih znanosti vjerojatno htio isključiti iz analize.
+
+## Teme kroz vrijeme
+
+Svaki projekt ima datum potpisivanja ugovora pa možemo pratiti kako se zastupljenost tema mijenja. Godinu 2014. izostavljamo jer je tada potpisano samo 40 projekata. Udio teme računamo u odnosu na sve projekte potpisane te godine, uključujući šum.
+
+```{r}
+# Udio projekata svake teme po godini
+topic_years <- topics |>
+  left_join(select(ssh, id, year), by = "id") |>
+  filter(year >= 2015) |>
+  count(year, topic, label) |>
+  mutate(share = n / sum(n), .by = year)
+
+topic_years |>
+  filter(label %in% c("Climate Change Governance", "Migration and Refugees", "Conflict and Security Studies", "Macroeconomic Policy Analysis")) |>
+  ggplot(aes(year, share)) +
+  geom_line(colour = "#8B475D") +
+  geom_point(colour = "#8B475D") +
+  facet_wrap(~label) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = NULL, y = "Udio projekata")
+```
+
+Tema o upravljanju klimatskim promjenama gotovo ne postoji u prvim godinama programa, a pred kraj programa čini više od 2 % projekata. Udio projekata o migracijama i izbjeglicama gotovo se udvostručio od 2017., nakon velikog dolaska izbjeglica u Europu 2015., a 2021. ponovno je pao. Teme o sukobima i sigurnosti te o makroekonomskoj politici, s druge strane, s vremenom gube udio.
+
+Takve promjene treba tumačiti oprezno. Projekti ne odražavaju samo interese istraživača, nego i natječaje koje je Europska komisija raspisivala. Dio tema, primjerice o malim i srednjim poduzećima, ovisi o tome kad su otvarane pojedine sheme financiranja. Grootendorst opisuje i dinamičko tematsko modeliranje u kojem se riječi koje opisuju temu računaju zasebno za svako razdoblje uz zadržavanje istih tema. Mi smo pratili samo zastupljenost tema, ali i riječi se mogu računati po godinama na isti način kao gore, samo s godinom kao dodatnom skupinom.
+
+## Šum
+
+Gotovo 41 % projekata nije svrstano ni u jednu temu. Pogledajmo iz kojih shema financiranja dolaze.
+
+```{r}
+topics |>
+  left_join(select(ssh, id, scheme), by = "id") |>
+  count(noise = topic == 0, scheme) |>
+  mutate(share = n / sum(n), .by = noise)
+```
+
+U šumu je razmjerno više stipendija MSCA i projekata ERC-a, a manje ostalih projekata. To ima smisla. Pojedinačni istraživači predlažu vlastite, često vrlo specifične teme, dok se konzorciji javljaju na natječaje sa zadanim temama pa su njihovi projekti međusobno sličniji. Šum dakle ne znači da su projekti loši ili nejasni, nego da nema dovoljno sličnih projekata s kojima bi činili gusto područje.
+
+HDBSCAN za projekte u temama daje i vjerojatnost pripadnosti koja govori koliko je projekt čvrsto u temi. Grootendorst predlaže da se te vjerojatnosti koriste kao zamjena za raspodjelu tema u dokumentu. To je ipak samo približno jer svaki projekt i dalje pripada jednoj temi. Za razliku od LDA-a, ovaj postupak pretpostavlja da svaki dokument ima samo jednu temu što za sažetke projekata koji spajaju nekoliko područja ne vrijedi uvijek.
+
+Projekte iz šuma moguće je naknadno pridružiti najbližoj temi, primjerice prema sličnosti s njezinim središtem. Tako bi svaki projekt dobio temu, ali bi teme postale manje jasne. Hoćemo li to učiniti ovisi o pitanju koje postavljamo. Ako nas zanimaju glavne teme u zbirci, šum možemo ostaviti po strani. Ako nas zanima koliko je projekata o nekoj temi, trebamo pažljivije razmisliti o tome što s njime.
+
+## Stabilnost tema
+
+### Najmanja veličina skupine
+
+Broj tema nismo zadali, ali to ne znači da ga nismo odabrali. Ovisi o parametrima metoda UMAP i HDBSCAN, a najviše o najmanjoj veličini skupine. Pogledajmo što se događa s drukčijim vrijednostima.
+
+```{r}
+#| cache: true
+tibble(min_pts = c(10, 15, 20, 25, 30)) |>
+  mutate(
+    result = map(min_pts, \(m) hdbscan(umap_runs[["1234"]], minPts = m)$cluster),
+    topics = map_int(result, max),
+    noise = map_dbl(result, \(r) mean(r == 0))
+  ) |>
+  select(-result)
+```
+
+S najmanjom veličinom 10 dobivamo 67 tema, s 15 njih 45, a s 25 njih 24. Uz manje vrijednosti uglavnom je i manje šuma. Između 25 i 30 rezultat se naglo mijenja. Uz 30 HDBSCAN pronalazi samo dvije velike skupine i gotovo nema šuma. Takvi skokovi nastaju zato što HDBSCAN gradi hijerarhiju skupina i iz nje bira najstabilnije skupine. Kad uvjet postane prestrog za manje skupine, cijela hijerarhija može se svesti na nekoliko velikih grana. Broj tema zato ne treba prihvatiti kao otkriće o podacima. Kao i kod LDA-a, to je istraživačeva odluka koju treba provjeriti s nekoliko vrijednosti i čitanjem tema.
+
+### Slučajnost
+
+UMAP smo pokrenuli tri puta s različitim sjemenom. Ako su teme stvarne, grupiranje bi u sva tri slučaja trebalo dati slične skupine. Sličnost dvaju grupiranja mjerimo **prilagođenim Randovim indeksom** (engl. *adjusted Rand index*, ARI). On za sve parove dokumenata provjerava jesu li u oba grupiranja zajedno ili odvojeno, a zatim rezultat ispravlja za slaganje koje bi se dobilo slučajno. Vrijednost 1 znači potpuno isto grupiranje, a 0 slaganje kakvo bi se dobilo slučajno. Funkcija `adjustedRandIndex()` nalazi se u paketu `mclust`. Paket ne učitavamo, nego funkciju pozivamo kao `mclust::adjustedRandIndex()` jer bi učitani paket svojom funkcijom `map()` prekrio istoimenu funkciju iz paketa `purrr`.
+
+```{r}
+#| cache: true
+# Grupiranje za svako pokretanje UMAP-a
+runs <- map(umap_runs, \(coords) hdbscan(coords, minPts = 20)$cluster)
+
+# Broj tema i udio šuma
+map(runs, \(r) c(topics = max(r), noise = round(mean(r == 0), 3)))
+
+# Prilagođeni Randov indeks za sve parove pokretanja
+combn(names(runs), 2, simplify = FALSE) |>
+  map(\(pair) tibble(
+    runs_compared = str_c(pair, collapse = " i "),
+    ari = mclust::adjustedRandIndex(runs[[pair[1]]], runs[[pair[2]]]),
+    ari_no_noise = {
+      both <- runs[[pair[1]]] > 0 & runs[[pair[2]]] > 0
+      mclust::adjustedRandIndex(runs[[pair[1]]][both], runs[[pair[2]]][both])
+    }
+  )) |>
+  list_rbind()
+```
+
+Tri pokretanja daju 32, 33 i 34 teme s oko 40 % šuma. Prilagođeni Randov indeks između parova pokretanja je oko 0,7. U tom izračunu šum je jedna od skupina pa se dio razlika odnosi na projekte koji su jednom u šumu, a drugi put u nekoj temi. Kad gledamo samo projekte koji su u oba pokretanja u nekoj temi, indeks je oko 0,9. Glavne teme su dakle stabilne, a nestabilni su uglavnom rubovi tema, odnosno pitanje koji su projekti na granici teme i šuma. Egger i Yu upozoravaju da BERTopic zbog slučajnosti pri svakom pokretanju daje nešto drukčije rezultate. Zato je dobro, kao ovdje, provjeriti nekoliko pokretanja i u radu izvijestiti o stabilnosti.
+
+## Usporedba s LDA-om
+
+Na kraju na istim projektima procjenjujemo LDA s istim brojem tema, 32. Kao u poglavlju o tematskom modeliranju, matricu dokumenata i pojmova gradimo od riječi koje se pojavljuju u barem deset dokumenata, a alfu postavljamo na 0,1 jer procijenjena alfa i ovdje daje gotovo jednake teme. Procjena traje nekoliko minuta.
+
+```{r}
+#| cache: true
+# Riječi koje se pojavljuju u barem deset projekata
+common_words <- words |>
+  distinct(id, word) |>
+  count(word) |>
+  filter(n >= 10)
+
+# Matrica dokumenata i pojmova
+cordis_dtm <- words |>
+  semi_join(common_words, by = "word") |>
+  count(id, word) |>
+  cast_dtm(document = id, term = word, value = n)
+
+cordis_lda <- LDA(
+  cordis_dtm,
+  k = 32,
+  control = list(seed = 1234, estimate.alpha = FALSE, alpha = 0.1)
+)
+```
+
+```{r}
+# Osam najvjerojatnijih riječi u odabranim temama
+tidy(cordis_lda, matrix = "beta") |>
+  slice_max(beta, n = 8, by = topic, with_ties = FALSE) |>
+  summarise(terms = str_c(term, collapse = ", "), .by = topic) |>
+  filter(topic %in% c(3, 4, 7, 10, 20, 25))
+```
+
+Mnoge teme LDA-a slične su temama koje smo pronašli. LDA također ima temu o jeziku, o migracijama i o potpori malim i srednjim poduzećima. Pronalazi i temu o antičkoj Grčkoj i Rimu koju HDBSCAN nije izdvojio. Neke teme LDA-a, međutim, sadrže uglavnom općenite riječi poput *research*, *project* i *european* koje se pojavljuju u gotovo svakom projektu. Angelov objašnjava da se to kod LDA-a događa jer model nastoji opisati sve riječi u dokumentima pa i one općenite. Kod c-TF-IDF-a takve riječi dobivaju malu težinu jer su česte u svim temama.
+
+Ta dva pristupa razlikuju se i u tome što LDA svakom dokumentu daje udio svake teme. Pogledajmo koliko je projekata kojima jedna tema čini više od polovine sadržaja i koliko se tema koja prevladava slaže s temama HDBSCAN-a.
+
+```{r}
+# Tema koja prevladava u svakom projektu
+lda_main <- tidy(cordis_lda, matrix = "gamma") |>
+  slice_max(gamma, n = 1, by = document, with_ties = FALSE)
+
+# Udio projekata u kojima jedna tema čini više od polovine sadržaja
+mean(lda_main$gamma > 0.5)
+
+# Slaganje s HDBSCAN-om za projekte koji nisu šum
+topics |>
+  inner_join(lda_main, by = c("id" = "document"), suffix = c("_hdbscan", "_lda")) |>
+  filter(topic_hdbscan > 0) |>
+  summarise(ari = mclust::adjustedRandIndex(topic_hdbscan, topic_lda))
+```
+
+Jedna tema prevladava u otprilike polovini projekata, a u drugoj polovini sadržaj je podijeljen na više tema. Slaganje s HDBSCAN-om je slabo s prilagođenim Randovim indeksom ispod 0,3. Dva modela dakle pronalaze djelomično slične teme, ali projekte svrstavaju različito. To nije neobično, jer jedan model polazi od značenja cijelih tekstova, a drugi od pojavljivanja riječi.
+
+Koji je model bolji ovisi o pitanju. Egger i Yu u usporedbi na objavama s Twittera zaključuju da su BERTopic i NMF dali najjasnije odvojene teme, a da je BERTopic uz očekivane teme otkrio i nove uvide. Autori sažimaju i prednosti i nedostatke svih modela. Pristup s vektorskim reprezentacijama ne traži unaprijed zadan broj tema ni pripremu teksta za vektore, a teme su često jasnije. LDA, s druge strane, dopušta više tema u jednom dokumentu i nema šuma, a postupak je jednostavniji i lakše ga je objasniti. Grootendorst upozorava da su brojčane mjere kvalitete tema samo približna zamjena za ono što je zapravo subjektivna procjena. Zato je dobro, kao ovdje, usporediti više modela i teme provjeriti čitanjem tekstova.
+
+## Ograničenja
+
+Tematsko modeliranje pomoću vektorskih reprezentacija pomaže u snalaženju u velikim zbirkama tekstova, ali ima i ograničenja.
+
+Prvo, rezultat ovisi o mnogo odluka. Jezični model, parametri metoda UMAP i HDBSCAN, priprema riječi za c-TF-IDF i upute za nazive tema mijenjaju rezultat. Vidjeli smo da mala promjena najmanje veličine skupine može promijeniti broj tema od nekoliko desetaka na dvije. Zato u radu treba navesti sve postavke i provjeriti kako rezultat ovisi o njima.
+
+Drugo, rezultati se ne mogu uvijek ponoviti. UMAP uključuje slučajnost, a rezultati se mogu razlikovati i s različitim inačicama paketa i na različitim računalima. Zato smo vektore, rezultate UMAP-a i nazive tema spremili. Rezultati se razlikuju čak i ovisno o inačici paketa `dbscan` pa je tu inačicu dobro navesti u radu.
+
+Treće, svaki dokument pripada samo jednoj temi, a velik dio dokumenata završava u šumu. Za tekstove koji spajaju više tema, poput mnogih sažetaka projekata, to može biti preveliko pojednostavljenje.
+
+Četvrto, UMAP može pronaći strukturu i tamo gdje je nema. McInnes, Healy i Melville upozoravaju da metoda može u slučajnom šumu vidjeti oblike, kao što ljudi u zvijezdama vide zviježđa, osobito kad je podataka malo. Egger i Yu navode da Top2Vec nije prikladan za zbirke s manje od tisuću dokumenata. Za male zbirke zato je dobro provjeriti jesu li teme stabilne i imaju li smisla.
+
+Peto, ugrađivanje traži računalnu snagu. Grootendorst napominje da bez grafičke kartice izračun vektora traje znatno dulje, a mi smo za tri tisuće sažetaka čekali oko pola sata. Za zbirke od stotina tisuća tekstova bila bi potrebna snažnija oprema ili manji model.
+
+Na kraju, tematski model ne zamjenjuje čitanje. Egger i Yu naglašavaju da rezultati svih modela traže pažljivo kvalitativno tumačenje. Riječi, nazivi jezičnog modela i grafički prikazi pomažu nam da shvatimo što je u zbirci, ali o tome što teme znače odlučuje istraživač koji čita tekstove i poznaje područje.
