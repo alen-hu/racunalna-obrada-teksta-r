@@ -1,6 +1,5 @@
 ---
 title: "Predgovor"
-numbered: false
 number-sections: false
 title-block-banner: "#8B475D"
 title-block-banner-color: "white"
@@ -31,7 +30,13 @@ Treće, jezične modele pokrećemo lokalno, na vlastitom računalu. Tekstovi tak
 
 ## Kako je knjiga organizirana
 
-Knjiga prati put od sirovog teksta do složenih modela. Počinje pripremom teksta, tokenizacijom i opisnim mjerama poput učestalosti riječi i tf-idf-a. Slijede rječnici i analiza sentimenta, tematsko modeliranje i nadzirano strojno učenje. Zatim prelazi na vektorske reprezentacije riječi i rečenica, velike jezične modele i generiranje potpomognuto pretraživanjem. Dio o hrvatskom jeziku ponovno prolazi kroz te metode na hrvatskim tekstovima. Knjigu zaključuje poglavlje o etici, pravnom okviru i istraživačkoj praksi.
+Knjiga ima osam dijelova koji prate put od sirovog teksta do složenih modela.
+
+Prvi dio, *Uvod u obradu prirodnog jezika*, objašnjava što znači tekst promatrati kao podatak i kako se računalna analiza teksta koristi u znanstvenim istraživanjima. Drugi dio, *Rad s tekstom u R-u*, uvodi osnovne alate, znakovne nizove i regularne izraze. Treći dio, *Od izvora do podataka*, pokazuje kako se tekst učitava, priprema i lingvistički obrađuje i što učiniti s neurednim podacima.
+
+Četvrti dio, *Opisivanje teksta*, bavi se učestalostima riječi, odnosima među riječima, stilom i složenošću teksta te vizualizacijama. Peti dio, *Otkrivanje struktura u tekstu*, uvodi sličnosti među tekstovima, grupiranje i tematsko modeliranje. Šesti dio, *Mjerenje pomoću teksta*, prikazuje rječnike, ručno kodiranje i pouzdanost, nadzirano strojno učenje i skaliranje tekstova.
+
+Sedmi dio, *Moderna obrada prirodnoga jezika*, prelazi na vektorske reprezentacije, transformere i velike jezične modele, tematsko modeliranje pomoću vektora te semantičko pretraživanje i generiranje potpomognuto pretraživanjem. Osmi dio, *Jezik, etika i umjetna inteligencija*, ponovno prolazi kroz metode na hrvatskim tekstovima, a zatim govori o etici, pravnom okviru i istraživačkoj praksi te o mjestu umjetne inteligencije u obradi jezika.
 
 Poglavlja se nadovezuju jedno na drugo pa ih je najbolje čitati redom. Tko već poznaje osnove, može početi od poglavlja koje ga zanima jer svako na početku upućuje na ranija poglavlja na koja se oslanja.
 
@@ -42,6 +47,20 @@ Kod u knjizi namijenjen je pokretanju. Najviše se nauči ako ga čitatelj pokre
 Neki izračuni traju dugo, primjerice vektori za tisuće dokumenata ili odgovori jezičnog modela na stotine pitanja. Kod za njih prikazan je u knjizi, ali označen je tako da se pri renderiranju ne pokreće, nego se učitavaju unaprijed spremljeni rezultati. Čitatelj koji želi ponoviti cijelu analizu može taj kod pokrenuti sam, a u poglavlju piše koliko to otprilike traje.
 
 Svaki zaključak u knjizi temelji se na literaturi navedenoj na kraju poglavlja ili na rezultatima izračunatima u samom poglavlju. Tamo gdje se literatura i naši rezultati ne slažu, to izričito navodim.
+
+## Kako je knjiga nastala
+
+Priručnik je nastao iz bilježaka koje sam vodio dok sam i sam učio računalnu obradu teksta. Bilježio sam objašnjenja iz literature, primjere koda i rješenja problema na koje sam nailazio, a s vremenom su te bilješke prerasle u cjelovit tekst. Kad sam odlučio od njih napraviti knjigu, pri dovršavanju sam koristio jezični model Claude tvrtke Anthropic. Model je na temelju mojih bilježaka i literature koju sam odabrao dopunjavao i proširivao tekst, pisao i testirao kod, provodio analize i pripremao primjere. Temu, strukturu i sadržaj knjige odredio sam sam, kao i literaturu i podatke na kojima se temelji, a tekst, kod i rezultate pregledao sam i provjerio. Za sav sadržaj knjige, uključujući i eventualne pogreške, odgovaram ja.
+
+## Licenca i citiranje
+
+Tekst knjige objavljen je pod licencom [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr), a kod pod licencijom [MIT](https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE).
+
+Knjigu možete citirati ovako:
+
+> Husnjak, A. (2026). *Računalna obrada teksta u R-u za društvene znanosti*. https://alen-hu.github.io/racunalna-obrada-teksta-r/
+
+Pogreške i prijedloge možete prijaviti u [repozitoriju knjige](https://github.com/alen-hu/racunalna-obrada-teksta-r/issues).
 
 Zagreb, prosinac 2026.
 

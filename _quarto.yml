@@ -1,0 +1,100 @@
+project:
+  type: book
+  output-dir: docs
+
+book:
+  title: "Računalna obrada teksta u R-u za društvene znanosti"
+  author: "Alen Husnjak"
+  date: "Zagreb, prosinac 2026."
+  cover-image: images/rotR.svg
+  favicon: images/rotR.png
+  site-url: https://alen-hu.github.io/racunalna-obrada-teksta-r/
+  repo-url: https://github.com/alen-hu/racunalna-obrada-teksta-r
+  repo-actions: [issue]
+  page-footer:
+    background: "#8B475D"
+    foreground: "#ffffff"
+    border: "#dddddd"
+    left: "© 2026 Alen Husnjak · Tekst [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr) · Kod [MIT](https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE)"
+    right: "Izrađeno u [R-u](https://www.r-project.org/) i [Quartu](https://quarto.org/)"
+  chapters:
+    - index.qmd
+    - part: "UVOD U OBRADU PRIRODNOG JEZIKA"
+      chapters:
+        - 1_1_tekst_kao_podatak.qmd
+        - 1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.qmd
+    - part: "RAD S TEKSTOM U R-U"
+      chapters:
+        - 2_1_znakovni_nizovi.qmd
+        - 2_2_regularni_izrazi.qmd
+    - part: "OD IZVORA DO PODATAKA"
+      chapters:
+        - 3_1_ucitavanje_teksta.qmd
+        - 3_2_pretpostavke_za_analizu_tekstualnih_podataka.qmd
+        - 3_3_lingvisticka_obrada_teksta.qmd
+        - 3_4_rad_s_neurednim_podacima.qmd
+    - part: "OPISIVANJE TEKSTA"
+      chapters:
+        - 4_1_deskriptivna_analiza_teksta.qmd
+        - 4_2_odnosi_medu_rijecima.qmd
+        - 4_3_stil_i_slozenost_teksta.qmd
+        - 4_4_vizualizacije_teksta.qmd
+    - part: "OTKRIVANJE STRUKTURA U TEKSTU"
+      chapters:
+        - 5_1_slicnosti_tekstova_i_grupiranje.qmd
+        - 5_2_tematsko_modeliranje.qmd
+        - 5_3_strukturno_tematsko_modeliranje.qmd
+    - part: "MJERENJE POMOĆU TEKSTA"
+      chapters: 
+        - 6_1_analiza_pomocu_rjecnika.qmd
+        - 6_2_rucno_kodiranje_i_pouzdanost.qmd
+        - 6_3_nadzirano_strojno_ucenje.qmd
+        - 6_4_skaliranje_tekstova.qmd
+    - part: "MODERNA OBRADA PRIRODNOGA JEZIKA"
+      chapters:
+        - 7_1_vektorske_reprezentacije_rijeci_i_dokumenata.qmd
+        - 7_2_transformeri_i_veliki_jezicni_modeli.qmd
+        - 7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.qmd
+        - 7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.qmd
+    - part: "JEZIK, ETIKA I UMJETNA INTELIGENCIJA"
+      chapters:
+        - 8_1_analiza_teksta_na_hrvatskom_jeziku.qmd
+        - 8_2_etika_pravni_okvir_i_istrazivacka_praksa.qmd
+        - 8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.qmd
+    - references.qmd
+
+bibliography: references.bib
+reference-location: section
+lang: hr
+license: "CC BY-NC-SA"
+
+language:
+  title-block-author-single: "Autor"
+  title-block-published: "Objavljeno"
+  appendix-title: "Dodaci"
+
+format:
+  html:
+    css: custom.css
+    toc: true
+    toc-depth: 3
+    toc-expand: 3
+    toc-location: right
+    toc-title: "Sadržaj poglavlja"
+    number-sections: true
+    number-depth: 5
+    smooth-scroll: true
+    theme: cosmo
+    other-links:
+      - text: GitHub
+        icon: github
+        href: https://github.com/alen-hu
+      - text: Gmail
+        icon: envelope
+        href: mailto:ahusnjak0810@gmail.com
+      - text: ResearchGate
+        icon: mortarboard
+        href: https://www.researchgate.net/profile/Alen-Husnjak
+      - text: LinkedIn
+        icon: linkedin
+        href: https://www.linkedin.com/in/alen-husnjak-5a0bb9206
