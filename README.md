@@ -1,8 +1,8 @@
-# Računalna obrada teksta u R-u za društvene znanosti <img src="rotR.png" align="right" height="139" alt="logo rotR"/>
+# Računalna obrada teksta u R-u za društvene znanosti <img src="rotR.svg" align="right" height="139" alt="logo rotR"/>
 
 Ovo je otvorena mrežna knjiga o računalnoj obradi teksta za istraživače i studente društvenih znanosti. Pokazuje kako se tekstovi, od saborskih rasprava i političkih govora do opisa projekata i književnih djela, pretvaraju u podatke i analiziraju u programskom jeziku R. Knjiga počinje pripremom teksta i brojanjem riječi, a završava vektorskim reprezentacijama, velikim jezičnim modelima i generiranjem potpomognutim pretraživanjem.
 
-Knjiga je dostupna na adresi [ADRESA KNJIGE].
+Knjiga je dostupna na adresi [Računalna obrada teksta u R-u za društvene znanosti](https://alen-hu.github.io/racunalna-obrada-teksta-r/).
 
 ## Kome je namijenjena
 
@@ -63,13 +63,23 @@ Neki izračuni, poput vektora za tisuće dokumenata ili odgovora jezičnih model
 └── docs/              renderirana knjiga
 ```
 
+## Kako je knjiga nastala
+
+Priručnik je nastao iz bilježaka koje sam vodio dok sam i sam učio računalnu obradu teksta. Bilježio sam objašnjenja iz literature, primjere koda i rješenja problema na koje sam nailazio, a s vremenom su te bilješke prerasle u cjelovit tekst. Kad sam odlučio od njih napraviti knjigu, pri dovršavanju sam koristio jezični model Claude tvrtke Anthropic. Model je na temelju mojih bilježaka i literature koju sam odabrao dopunjavao i proširivao tekst, pisao i testirao kod, provodio analize i pripremao primjere. Dobar dio teksta tako je nastao u toj suradnji.
+
+Temu, strukturu i sadržaj knjige odredio sam sam, kao i literaturu i podatke na kojima se temelji. Tekst, kod i rezultate pregledao sam i provjerio, pa za sav sadržaj knjige, uključujući i eventualne pogreške, odgovaram ja. Svi rezultati dobiveni su stvarnim izvršavanjem koda na navedenim podacima. Ovaj način nastanka navodim zato što je transparentnost o tome kako je neki tekst nastao dio dobre istraživačke prakse, kao što preporučujem i u poglavlju o etici.
+
 ## Kako citirati
 
 Husnjak, A. (2026). *Računalna obrada teksta u R-u za društvene znanosti*. [ADRESA KNJIGE]
 
 ## Licenca
 
-[LICENCIJA]
+Kod u ovom repozitoriju objavljen je pod licencom [MIT](LICENSE). Slobodno ga koristite, mijenjajte i dijelite i u vlastitim istraživanjima uz navođenje izvora.
+
+Tekst knjige, slike i logo objavljeni su pod licencom [Creative Commons Imenovanje-Nekomercijalno-Dijeli pod istim uvjetima 4.0 međunarodna (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr). Smijete ih dijeliti i prilagođavati uz navođenje autora, ali ne u komercijalne svrhe, a izmijenjene inačice morate dijeliti pod istom licencom.
+
+Podaci koji se koriste u knjizi nisu dio repozitorija i podliježu licencijama svojih izvora, navedenima u poglavljima.
 
 ## Pogreške i prijedlozi
 
