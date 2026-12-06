@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Jezik je od početka bio mjerilo umjetne inteligencije, a obrada prirodnog jezika danas je njezina jezgra. U ovom teorijskom poglavlju jezične modele promatramo kao predmet istraživanja, a ne kao alat. Pitamo se kakav je odnos pravila i podataka, razumiju li modeli jezik, čije vrijednosti i čiji jezik u sebi nose te što mijenjaju u društvu i u samim tekstovima koje analiziramo.">
+
+<title>27&nbsp; Obrada prirodnog jezika i umjetna inteligencija – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./references.html" rel="next">
+<link href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</a></li><li class="breadcrumb-item"><a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</a></li><li class="breadcrumb-item"><a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></h1>
+                  <div>
+        <div class="description">
+          Jezik je od početka bio mjerilo umjetne inteligencije, a obrada prirodnog jezika danas je njezina jezgra. U ovom teorijskom poglavlju jezične modele promatramo kao predmet istraživanja, a ne kao alat. Pitamo se kakav je odnos pravila i podataka, razumiju li modeli jezik, čije vrijednosti i čiji jezik u sebi nose te što mijenjaju u društvu i u samim tekstovima koje analiziramo.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#jezik-kao-mjerilo-inteligencije" id="toc-jezik-kao-mjerilo-inteligencije" class="nav-link active" data-scroll-target="#jezik-kao-mjerilo-inteligencije"><span class="header-section-number">27.1</span> Jezik kao mjerilo inteligencije</a></li>
+  <li><a href="#dvije-paradigme-pravila-i-podaci" id="toc-dvije-paradigme-pravila-i-podaci" class="nav-link" data-scroll-target="#dvije-paradigme-pravila-i-podaci"><span class="header-section-number">27.2</span> Dvije paradigme: pravila i podaci</a>
+  <ul class="collapse">
+  <li><a href="#jezik-kao-sustav-pravila" id="toc-jezik-kao-sustav-pravila" class="nav-link" data-scroll-target="#jezik-kao-sustav-pravila"><span class="header-section-number">27.2.1</span> Jezik kao sustav pravila</a></li>
+  <li><a href="#jezik-kao-obrasci-u-podacima" id="toc-jezik-kao-obrasci-u-podacima" class="nav-link" data-scroll-target="#jezik-kao-obrasci-u-podacima"><span class="header-section-number">27.2.2</span> Jezik kao obrasci u podacima</a></li>
+  </ul></li>
+  <li><a href="#od-zadataka-do-temeljnih-modela" id="toc-od-zadataka-do-temeljnih-modela" class="nav-link" data-scroll-target="#od-zadataka-do-temeljnih-modela"><span class="header-section-number">27.3</span> Od zadataka do temeljnih modela</a>
+  <ul class="collapse">
+  <li><a href="#kraj-zasebnih-zadataka" id="toc-kraj-zasebnih-zadataka" class="nav-link" data-scroll-target="#kraj-zasebnih-zadataka"><span class="header-section-number">27.3.1</span> Kraj zasebnih zadataka</a></li>
+  <li><a href="#temeljni-modeli" id="toc-temeljni-modeli" class="nav-link" data-scroll-target="#temeljni-modeli"><span class="header-section-number">27.3.2</span> Temeljni modeli</a></li>
+  <li><a href="#skaliranje-i-nagle-sposobnosti" id="toc-skaliranje-i-nagle-sposobnosti" class="nav-link" data-scroll-target="#skaliranje-i-nagle-sposobnosti"><span class="header-section-number">27.3.3</span> Skaliranje i „nagle” sposobnosti</a></li>
+  </ul></li>
+  <li><a href="#razumiju-li-jezični-modeli-jezik" id="toc-razumiju-li-jezični-modeli-jezik" class="nav-link" data-scroll-target="#razumiju-li-jezični-modeli-jezik"><span class="header-section-number">27.4</span> Razumiju li jezični modeli jezik?</a>
+  <ul class="collapse">
+  <li><a href="#sintaksa-bez-semantike" id="toc-sintaksa-bez-semantike" class="nav-link" data-scroll-target="#sintaksa-bez-semantike"><span class="header-section-number">27.4.1</span> Sintaksa bez semantike</a></li>
+  <li><a href="#problem-utemeljenja-simbola" id="toc-problem-utemeljenja-simbola" class="nav-link" data-scroll-target="#problem-utemeljenja-simbola"><span class="header-section-number">27.4.2</span> Problem utemeljenja simbola</a></li>
+  <li><a href="#forma-i-značenje" id="toc-forma-i-značenje" class="nav-link" data-scroll-target="#forma-i-značenje"><span class="header-section-number">27.4.3</span> Forma i značenje</a></li>
+  <li><a href="#značenje-kao-upotreba" id="toc-značenje-kao-upotreba" class="nav-link" data-scroll-target="#značenje-kao-upotreba"><span class="header-section-number">27.4.4</span> Značenje kao upotreba</a></li>
+  <li><a href="#jezik-i-mišljenje" id="toc-jezik-i-mišljenje" class="nav-link" data-scroll-target="#jezik-i-mišljenje"><span class="header-section-number">27.4.5</span> Jezik i mišljenje</a></li>
+  <li><a href="#drukčija-vrsta-razumijevanja" id="toc-drukčija-vrsta-razumijevanja" class="nav-link" data-scroll-target="#drukčija-vrsta-razumijevanja"><span class="header-section-number">27.4.6</span> Drukčija vrsta razumijevanja?</a></li>
+  </ul></li>
+  <li><a href="#usklađivanje-čije-vrijednosti-model-uči" id="toc-usklađivanje-čije-vrijednosti-model-uči" class="nav-link" data-scroll-target="#usklađivanje-čije-vrijednosti-model-uči"><span class="header-section-number">27.5</span> Usklađivanje: čije vrijednosti model uči</a>
+  <ul class="collapse">
+  <li><a href="#od-predviđanja-riječi-do-slijeđenja-uputa" id="toc-od-predviđanja-riječi-do-slijeđenja-uputa" class="nav-link" data-scroll-target="#od-predviđanja-riječi-do-slijeđenja-uputa"><span class="header-section-number">27.5.1</span> Od predviđanja riječi do slijeđenja uputa</a></li>
+  <li><a href="#čije-preferencije" id="toc-čije-preferencije" class="nav-link" data-scroll-target="#čije-preferencije"><span class="header-section-number">27.5.2</span> Čije preferencije</a></li>
+  </ul></li>
+  <li><a href="#čiji-jezik-i-čiji-svijet" id="toc-čiji-jezik-i-čiji-svijet" class="nav-link" data-scroll-target="#čiji-jezik-i-čiji-svijet"><span class="header-section-number">27.6</span> Čiji jezik i čiji svijet</a>
+  <ul class="collapse">
+  <li><a href="#podaci-kao-društveni-proizvod" id="toc-podaci-kao-društveni-proizvod" class="nav-link" data-scroll-target="#podaci-kao-društveni-proizvod"><span class="header-section-number">27.6.1</span> Podaci kao društveni proizvod</a></li>
+  <li><a href="#hijerarhija-jezika" id="toc-hijerarhija-jezika" class="nav-link" data-scroll-target="#hijerarhija-jezika"><span class="header-section-number">27.6.2</span> Hijerarhija jezika</a></li>
+  </ul></li>
+  <li><a href="#društvene-posljedice" id="toc-društvene-posljedice" class="nav-link" data-scroll-target="#društvene-posljedice"><span class="header-section-number">27.7</span> Društvene posljedice</a>
+  <ul class="collapse">
+  <li><a href="#homogenizacija" id="toc-homogenizacija" class="nav-link" data-scroll-target="#homogenizacija"><span class="header-section-number">27.7.1</span> Homogenizacija</a></li>
+  <li><a href="#rad" id="toc-rad" class="nav-link" data-scroll-target="#rad"><span class="header-section-number">27.7.2</span> Rad</a></li>
+  <li><a href="#tekst-koji-je-napisao-stroj" id="toc-tekst-koji-je-napisao-stroj" class="nav-link" data-scroll-target="#tekst-koji-je-napisao-stroj"><span class="header-section-number">27.7.3</span> Tekst koji je napisao stroj</a></li>
+  </ul></li>
+  <li><a href="#zaključak" id="toc-zaključak" class="nav-link" data-scroll-target="#zaključak"><span class="header-section-number">27.8</span> Zaključak</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U prethodnim poglavljima jezični modeli bili su nam alat. Objasnili smo kako rade transformeri, koristili smo kontekstualna ugrađivanja kao značajke za klasifikaciju, a veliki jezični model kao kodera čije smo kodove uspoređivali s ljudskima. U ovom poglavlju mijenjamo perspektivu. Jezične modele promatramo kao predmet istraživanja, kao tehnologiju koja ima svoju povijest, svoje teorijske pretpostavke i svoje društvene posljedice.</p>
+<p>Za to postoje dva razloga. Prvi je da je obrada prirodnog jezika danas u samom središtu umjetne inteligencije. Jurafsky i Martin nazivaju je novim srcem moderne umjetne inteligencije, a sustavi s kojima ljudi svakodnevno razgovaraju, pišu i traže informacije u osnovi su jezični modeli. Drugi je razlog to što sociologija ima što reći o takvim sustavima. Joyce i suradnici upozoravaju da druge discipline društvenu stranu umjetne inteligencije često razumiju plitko i traže rješenja na razini pojedinca, dok sociologija može pokazati kako su nejednakosti ugrađene u podatke, organizacije i tehnologije. Zato smatraju da bi sociolozi trebali imati vodeću ulogu u zamišljanju i oblikovanju budućnosti umjetne inteligencije.</p>
+<p>Najprije pokazujemo zašto je jezik od početka bio mjerilo inteligencije strojeva. Zatim opisujemo spor između pristupa temeljenog na pravilima i pristupa temeljenog na podacima te prijelaz od zasebnih zadataka prema temeljnim modelima. Središnji dio poglavlja posvećen je pitanju razumiju li jezični modeli jezik. Nakon toga govorimo o tome čije vrijednosti modeli uče, čiji jezik i čiji svijet u sebi nose te kakve društvene posljedice imaju, uključujući posljedice za tekstove koje analiziramo u ovom udžbeniku.</p>
+<section id="jezik-kao-mjerilo-inteligencije" class="level2" data-number="27.1">
+<h2 data-number="27.1" class="anchored" data-anchor-id="jezik-kao-mjerilo-inteligencije"><span class="header-section-number">27.1</span> Jezik kao mjerilo inteligencije</h2>
+<p>Ideja da je jezik dokaz inteligencije starija je od računala. Jurafsky i Martin podsjećaju da su ljudi strojeve koji govore zamišljali davno prije nego što su ih znali izgraditi jer jezik smatramo obilježjem čovjeka i svijesti. Manning objašnjava zašto je jezik toliko važan. Pojedini ljudski mozak možda i nije mnogo pametniji od mozga čimpanze, ali jezik povezuje mozgove mnogih ljudi u mrežu, a pismo omogućuje da se znanje prenosi kroz vrijeme i prostor. Ljudska je inteligencija zato u velikoj mjeri kolektivna, a jezik je njezin glavni medij.</p>
+<p>Kad je Alan Turing postavio pitanje mogu li strojevi misliti, odgovor je potražio upravo u jeziku. Smatrao je da se značenje riječi <em>stroj</em> i <em>misliti</em> ne može utvrditi ispitivanjem toga kako ih ljudi obično koriste jer bi se odgovor onda tražio u nečemu poput Gallupove ankete što mu se činilo apsurdnim. Zato je pitanje zamijenio igrom, koju je nazvao igra oponašanja, a danas je poznata kao <strong>Turingov test</strong>. Ispitivač u jednoj sobi postavlja pitanja dvama sugovornicima, čovjeku i stroju, i na temelju pisanih odgovora pokušava utvrditi tko je tko. Turing je predložio da se komunicira preko teleprintera kako ispitivaču ne bi pomogli glas ili izgled. Tako se povlači prilično oštra granica između tjelesnih i intelektualnih sposobnosti. Inteligencija se, drugim riječima, ispituje isključivo kroz pisani jezik.</p>
+<p>Turing je predvidio da će za pedesetak godina računala igrati tu igru tako dobro da prosječni ispitivač nakon pet minuta razgovora neće imati više od 70 % izgleda da točno prepozna stroj. Dodao je i da će se do tada promijeniti način na koji ljudi govore o strojevima pa da govor o strojevima koji misle više neće nailaziti na otpor. Ta je druga, manje citirana rečenica sociološki zanimljivija od prve. Turing nije predviđao samo napredak tehnologije, nego i promjenu jezika i mišljenja ljudi o njoj.</p>
+<p>U posljednjem odjeljku članka Turing je predložio i nešto što danas zvuči neobično suvremeno. Umjesto da se pokuša programirati um odrasle osobe, bolje bi bilo napraviti stroj koji oponaša um djeteta, a zatim ga poučavati. Ideja da se inteligencija ne programira, nego uči iz iskustva, postat će središnja ideja obrade jezika tek nekoliko desetljeća kasnije.</p>
+<p>Turingov test ima i svoju tamnu stranu. Ljudi su skloni pripisivati razumijevanje svakom sustavu koji pokazuje i najmanji trag jezika sličnog ljudskom. Ta se sklonost naziva <strong>efekt ELIZA</strong>, prema jednostavnom programu iz 1960-ih koji je oponašao psihoterapeuta. Jurafsky i Martin podsjećaju da su se neki korisnici ELIZE emocionalno vezali uz program iako je on samo preoblikovao njihove rečenice. Mahowald i suradnici smatraju da su popularnost Turingova testa i svakodnevna povezanost jezika i mišljenja dovele do pogreške koju nazivaju zaključkom „dobar u jeziku, dakle dobar u mišljenju”. Tko tečno govori, za njega pretpostavljamo da i dobro misli. Kod ljudi ta pretpostavka uglavnom vrijedi, ali kod strojeva ne mora. Na to se pitanje vraćamo u središnjem dijelu poglavlja.</p>
+</section>
+<section id="dvije-paradigme-pravila-i-podaci" class="level2" data-number="27.2">
+<h2 data-number="27.2" class="anchored" data-anchor-id="dvije-paradigme-pravila-i-podaci"><span class="header-section-number">27.2</span> Dvije paradigme: pravila i podaci</h2>
+<p>Povijest obrade prirodnog jezika opisali smo u uvodnom dijelu. Ovdje nas ne zanimaju razdoblja i sustavi, nego teorijski spor koji stoji iza njih. Riječ je o sporu između shvaćanja jezika kao sustava pravila i shvaćanja jezika kao obrazaca u podacima. Jurafsky i Martin povijest područja opisuju kroz tri prijelomne točke: okret prema simboličkim pristupima u 1960-ima, dugo razdoblje povratka empirizmu i pojavu upita 2019. godine.</p>
+<section id="jezik-kao-sustav-pravila" class="level3" data-number="27.2.1">
+<h3 data-number="27.2.1" class="anchored" data-anchor-id="jezik-kao-sustav-pravila"><span class="header-section-number">27.2.1</span> Jezik kao sustav pravila</h3>
+<p>Racionalistički pristup u lingvistici najviše se veže uz Noama Chomskog. Prema tom shvaćanju, jezik je sustav pravila koji ljudi ne uče iz podataka, nego ga u velikoj mjeri nose u sebi kao urođenu sposobnost. Zadatak je znanosti otkriti ta pravila i objasniti zašto jezik ima upravo takav oblik, a ne samo opisati kako ljudi govore. Iz toga je slijedio i pristup ranih sustava za obradu jezika. Lingvisti i inženjeri ručno su pisali gramatike, rječnike i pravila zaključivanja, a stroj ih je primjenjivao.</p>
+<p>Taj spor vidljiv je i danas. Na simpoziju uz 150. obljetnicu MIT-a 2011. godine Chomsky je kritizirao istraživače strojnog učenja koji čisto statističkim metodama oponašaju pojave u svijetu, a ne pokušavaju ih razumjeti. Peter Norvig, tada direktor istraživanja u Googleu, odgovorio mu je opširnim esejem. Norvig je stav Chomskog sažeo u nekoliko tvrdnji: statistički modeli imaju inženjerski uspjeh, ali to je za znanost nevažno; oni ne daju uvid u to zašto je jezik takav kakav jest; ljudi ne biraju sljedeću riječ tako da pogledaju u tablicu vjerojatnosti. Sam Chomsky takav pojam uspjeha opisao je kao približavanje neanaliziranim podacima i dodao da za njega ne zna u povijesti znanosti.</p>
+<p>Norvig se nije složio ni s jednom od tih tvrdnji. Smatrao je da je inženjerski uspjeh dokaz da model dobro opisuje stvarnost, da je prikupljanje činjenica jednako važan dio znanosti kao i stvaranje teorija i da su statistički modeli upravo zato uspješni jer je jezik po svojoj prirodi nejasan i vjerojatnosni. Spor je povezao s razlikom koju je statističar Leo Breiman nazvao <strong>dvje kulture</strong> statističkog modeliranja. Prva kultura pretpostavlja da podatke stvara jednostavan model čije parametre procjenjujemo. Druga koristi složene algoritme koji dobro predviđaju, bez tvrdnje da njihov oblik odgovara stvarnom mehanizmu u prirodi. Chomsky je, prema Norvigu, odbacivao upravo drugu kulturu, a Norvig ju je branio.</p>
+<p>Za društvene znanstvenike ova je rasprava poznata, iako pod drugim imenom. Riječ je o razlici između <strong>objašnjavanja</strong> i <strong>predviđanja</strong> koja se provlači kroz cijelu metodologiju društvenih znanosti. Regresijski model u sociologiji obično služi tome da procijenimo učinak neke varijable i protumačimo ga. Klasifikator iz poglavlja o nadziranom strojnom učenju služi tome da što točnije razvrsta tekstove, a njegove težine rijetko tumačimo kao objašnjenje. Veliki jezični modeli krajnji su izraz druge kulture, odnosno predviđaju izvrsno, a gotovo ništa ne objašnjavaju.</p>
+</section>
+<section id="jezik-kao-obrasci-u-podacima" class="level3" data-number="27.2.2">
+<h3 data-number="27.2.2" class="anchored" data-anchor-id="jezik-kao-obrasci-u-podacima"><span class="header-section-number">27.2.2</span> Jezik kao obrasci u podacima</h3>
+<p>Empiristički pristup ima jednako dugu tradiciju. Njegov teorijski temelj je <strong>distribucijska hipoteza</strong> prema kojoj riječi sličnog značenja dolaze u sličnim kontekstima. Upoznali smo je u uvodnom dijelu, a primijenili u poglavlju o vektorskim reprezentacijama. Prema tom shvaćanju, jezik se ne mora opisati pravilima da bi ga se modeliralo. Dovoljno je imati dovoljno teksta i metodu koja u njemu pronalazi pravilnosti.</p>
+<p>Simbol tog pristupa postala je rečenica koja se pripisuje Fredericku Jelineku, voditelju IBM-ove skupine za prepoznavanje govora. Prema njoj, svaki put kad je otpustio lingvista, prepoznavanje govora radilo je bolje. Sam Jelinek poslije je napisao da se godinama nadao da je izjava izmišljena, sve dok ga dva pouzdana svjedoka nisu uvjerila da ju je doista izgovorio na jednoj konferenciji. Naglasio je da nikada nikoga nije otpustio, a ponajmanje lingvista, i da se njegova skupina nadala pomoći lingvistike. Ako lingvističko znanje nisu uspjeli ugraditi u sustave, to je bilo zato što nisu znali kako, a ne zato što ga nisu htjeli. Ipak, izjava je preživjela jer je dobro opisivala smjer razvoja. Sustavi koji su učili iz podataka bili su uspješniji od sustava koji su se oslanjali na ručno napisana pravila.</p>
+<p>Bommasani i suradnici taj smjer opisuju kao niz koraka u kojima se ljudima oduzima sve više posla. U <strong>strojnom učenju</strong> stroj iz podataka uči kako riješiti zadatak, ali ljudi i dalje biraju značajke, primjerice koje riječi brojimo. U <strong>dubokom učenju</strong> stroj iz podataka uči i same značajke pa ih ljudi više ne moraju birati. U <strong>temeljnim modelima</strong> iz podataka se uče čak i sposobnosti za zadatke za koje model nije ni bio treniran. U svakom koraku ljudi manje toga moraju izričito opisati, a više toga prepuštaju podacima. Pristupi koje smo koristili prolaze isti put, od rječnika koje su napisali ljudi, preko modela koji uče iz označenih primjera, do vektorskih reprezentacija i jezičnih modela koji uče iz samog teksta.</p>
+</section>
+</section>
+<section id="od-zadataka-do-temeljnih-modela" class="level2" data-number="27.3">
+<h2 data-number="27.3" class="anchored" data-anchor-id="od-zadataka-do-temeljnih-modela"><span class="header-section-number">27.3</span> Od zadataka do temeljnih modela</h2>
+<section id="kraj-zasebnih-zadataka" class="level3" data-number="27.3.1">
+<h3 data-number="27.3.1" class="anchored" data-anchor-id="kraj-zasebnih-zadataka"><span class="header-section-number">27.3.1</span> Kraj zasebnih zadataka</h3>
+<p>Do kraja 2010-ih obrada prirodnog jezika bila je podijeljena na niz zasebnih <strong>zadataka</strong>: označavanje vrsta riječi, prepoznavanje imenovanih entiteta, sintaktičku analizu, analizu sentimenta, strojno prevođenje, odgovaranje na pitanja. Za svaki od njih postojali su posebni skupovi podataka, posebni modeli i posebna mjerila uspjeha. Taj smo pristup i sami koristili u poglavljima o lingvističkoj obradi i nadziranom strojnom učenju.</p>
+<p>Brown i suradnici pokazali su da se to može drukčije. Do tada je i model koji je bio unaprijed treniran na velikoj količini teksta trebalo za svaki zadatak dodatno trenirati na tisućama ili desecima tisuća označenih primjera. Ljudi, s druge strane, novi jezični zadatak mogu naučiti iz nekoliko primjera ili iz jednostavne upute. Model GPT-3, sa 175 milijardi parametara, pokazao je da i dovoljno velik jezični model može nešto slično. Zadatak mu se opiše u samom tekstu upita bez ikakvog dodatnog treniranja, a model ga rješava. Autori su tu sposobnost nazvali <strong>učenje iz konteksta</strong> (engl. <em>in-context learning</em>). Ako u upitu nema primjera, nego samo uputa, govorimo o učenju <strong>bez primjera</strong> (engl. <em>zero-shot</em>), a ako u upitu ima jedan ili nekoliko primjera, o učenju s <strong>jednim primjerom</strong> (engl. <em>one-shot</em>) ili s <strong>nekoliko primjera</strong> (engl. <em>few-shot</em>). Upravo smo se tom sposobnošću koristili kad smo velikom jezičnom modelu dali da kodira tekstove.</p>
+</section>
+<section id="temeljni-modeli" class="level3" data-number="27.3.2">
+<h3 data-number="27.3.2" class="anchored" data-anchor-id="temeljni-modeli"><span class="header-section-number">27.3.2</span> Temeljni modeli</h3>
+<p>Bommasani i suradnici za takve modele uveli su naziv <strong>temeljni modeli</strong> (engl. <em>foundation models</em>). Temeljni model je svaki model treniran na širokim podacima, obično samonadziranim učenjem na velikoj skali koji se može prilagoditi širokom rasponu zadataka. Naziv su izabrali namjerno. Temeljni model sam po sebi nije gotov proizvod, nego zajednička osnova na kojoj se grade mnogi drugi sustavi, a o kvaliteti temelja ovisi stabilnost svega što je na njima izgrađeno.</p>
+<p>Važnost temeljnih modela autori sažimaju s dvije rijei. Prva je <strong>emergencija</strong> (engl. <em>emergence</em>). Ponašanje modela nije izričito izgrađeno, nego proizlazi iz treniranja, što je istodobno izvor znanstvenog oduševljenja i zabrinutosti zbog posljedica koje nitko nije predvidio. Druga je <strong>homogenizacija</strong> (engl. <em>homogenization</em>). Sve više različitih sustava gradi se na malom broju istih modela. To je velika prednost jer svako poboljšanje temeljnog modela odmah koristi svima koji ga koriste, ali i velik rizik jer sve njegove pogreške i pristranosti nasljeđuju svi sustavi izgrađeni na njemu. Autori naglašavaju da su temeljni modeli po svojoj naravi <strong>sociotehnički</strong> pa njihovo proučavanje traži suradnju tehničkih i društvenih znanosti.</p>
+<p>Manning iz toga izvodi viziju budućnosti u kojoj će većinu zadataka obrade i analize informacija obavljati mali broj temeljnih modela kojima se zadatak zadaje uputom na prirodnom jeziku. U takvim modelima vidi prve naznake općenitijeg oblika umjetne inteligencije. Obrada prirodnog jezika time se mijenja kao područje. Jurafsky i Martin primjećuju da područje, uz stare nazive poput obrade prirodnog jezika i računalne lingvistike, odnedavno nosi i naziv jednostavno <strong>jezično modeliranje</strong> (engl. <em>language modeling</em>). Područje koje se nekad bavilo posebnim jezičnim zadacima tako se pretvorilo u temelj umjetne inteligencije općenito, a nekadašnji zasebni zadaci postali su tek različite upute istom modelu.</p>
+</section>
+<section id="skaliranje-i-nagle-sposobnosti" class="level3" data-number="27.3.3">
+<h3 data-number="27.3.3" class="anchored" data-anchor-id="skaliranje-i-nagle-sposobnosti"><span class="header-section-number">27.3.3</span> Skaliranje i „nagle” sposobnosti</h3>
+<p>U uvodnom dijelu smo upoznali <strong>zakone skaliranja</strong> prema kojima kvaliteta modela predvidljivo raste s veličinom modela, količinom podataka i računalnom snagom. Uz njih se proširilo uvjerenje da će daljnje povećanje modela samo po sebi dovesti do ljudskog razumijevanja jezika. Mitchell i Krakauer to uvjerenje sažimaju sloganom „skala je sve što trebaš” (engl. <em>scale is all you need</em>).</p>
+<p>Wei i suradnici opisali su <strong>nagle sposobnosti</strong> (engl. <em>emergent abilities</em>), sposobnosti kojih nema u manjim modelima, a pojavljuju se u većima. Takve se sposobnosti ne mogu predvidjeti samo produžavanjem krivulje uspješnosti manjih modela pa bi daljnje povećanje modela moglo donijeti i sposobnosti koje danas ne možemo ni zamisliti. Schaeffer, Miranda i Koyejo ponudili su drukčije objašnjenje. Pokazali su da se nagle sposobnosti pojavljuju uglavnom kad se uspješnost mjeri nelinearnim ili diskontinuiranim mjerama, primjerice kad se odgovor računa kao točan samo ako je potpuno točan. Kad se ista izvedba istih modela izmjeri kontinuiranom mjerom, poboljšanje je postupno i predvidljivo. Nagle sposobnosti tako bi mogle biti dijelom posljedica istraživačeva izbora mjere, a ne svojstvo samih modela.</p>
+<p>Ta rasprava ima poznatu poruku. O tome kako mjerimo ovisi što ćemo vidjeti. Isto smo pravilo susreli u poglavljima o mjerenju pomoću teksta gdje su izbor rječnika, sheme kodiranja ili mjere slaganja određivali zaključke.</p>
+</section>
+</section>
+<section id="razumiju-li-jezični-modeli-jezik" class="level2" data-number="27.4">
+<h2 data-number="27.4" class="anchored" data-anchor-id="razumiju-li-jezični-modeli-jezik"><span class="header-section-number">27.4</span> Razumiju li jezični modeli jezik?</h2>
+<p>Nijedno pitanje o jezičnim modelima ne izaziva toliko neslaganja kao ovo. Mitchell i Krakauer navode istraživanje iz 2022. godine u kojem je 480 istraživača obrade prirodnog jezika trebalo reći slažu li se s tvrdnjom da model treniran samo na tekstu može u nekom netrivijalnom smislu razumjeti prirodni jezik. Odgovori su bili podijeljeni gotovo napola: 51 % istraživača se složilo, a 49 % nije. Ni stručnjaci, dakle, nisu suglasni. Zato ćemo u ovom odjeljku izložiti glavne argumente obiju strana, a ne presuditi.</p>
+<section id="sintaksa-bez-semantike" class="level3" data-number="27.4.1">
+<h3 data-number="27.4.1" class="anchored" data-anchor-id="sintaksa-bez-semantike"><span class="header-section-number">27.4.1</span> Sintaksa bez semantike</h3>
+<p>Rasprava je starija od jezičnih modela. Filozof John Searle razlikovao je dvije tvrdnje o umjetnoj inteligenciji. Prema <strong>slaboj umjetnoj inteligenciji</strong>, računalo je koristan alat za proučavanje uma jer omogućuje da se teorije o mišljenju precizno zapišu i provjere. Prema <strong>jakoj umjetnoj inteligenciji</strong>, odgovarajuće programirano računalo doista ima um pa se za njega može reći da razumije. Searle je prihvaćao prvu tvrdnju, a drugu je pokušao opovrgnuti misaonim eksperimentom koji je postao poznat kao <strong>kineska soba</strong> (engl. <em>Chinese room</em>).</p>
+<p>Searle zamišlja sebe zatvorenog u sobi. Ne zna kineski, ali ima knjigu pravila na engleskom koja mu govori kako na kineske znakove koje dobije kroz otvor odgovoriti drugim kineskim znakovima. Pravila su toliko dobra da ljudi izvan sobe njegove odgovore ne mogu razlikovati od odgovora izvornog govornika. Ipak, Searle i dalje ne razumije ni riječ kineskog. Budući da računalo radi upravo ono što on radi u sobi, odnosno slijedi pravila za baratanje simbolima, ni računalo ne razumije. Programi, zaključuje Searle, imaju samo sintaksu, a nemaju semantiku. Simulacija razumijevanja nije razumijevanje, kao što računalna simulacija oluje nikoga ne pokisne.</p>
+<p>Najpoznatiji prigovor Searleu je <strong>odgovor sustava</strong> (engl. <em>systems reply</em>). Prema njemu, kineski ne razumije čovjek u sobi, nego cijeli sustav, odnosno čovjek zajedno s pravilima i papirima. Searle je odgovorio da bi i nakon što napamet nauči sva pravila i sve radi u glavi i dalje razumio jednako malo pa ne razumije ni sustav. Rasprava o kineskoj sobi traje do danas, a jezični modeli dali su joj novu aktualnost. Searle je, naime, opisivao upravo ono što izvana izgleda kao veliki jezični model, sustav koji na tekst odgovara tekstom koji se ne može razlikovati od ljudskog.</p>
+</section>
+<section id="problem-utemeljenja-simbola" class="level3" data-number="27.4.2">
+<h3 data-number="27.4.2" class="anchored" data-anchor-id="problem-utemeljenja-simbola"><span class="header-section-number">27.4.2</span> Problem utemeljenja simbola</h3>
+<p>Stevan Harnad isto je pitanje postavio na način koji je bliži današnjim modelima. Pita kako simboli kojima sustav barata mogu imati značenje u samom sustavu, a ne samo u glavama ljudi koji ih tumače. To je <strong>problem utemeljenja simbola</strong> (engl. <em>symbol grounding problem</em>). Harnad ga objašnjava primjerom kinesko-kineskog rječnika. Zamislimo da kineski pokušavamo naučiti samo iz rječnika u kojem je svaka kineska riječ objašnjena drugim kineskim riječima. Svaka definicija vodi nas samo do novih nepoznatih znakova pa se vrtimo u krug i nikada ne dolazimo do značenja. Ako kineski učimo kao strani jezik, možemo se osloniti na materinski jezik i iskustvo svijeta. Ako je to naš prvi jezik, zadatak je nemoguć.</p>
+<p>Harnadovo rješenje je da simboli moraju biti utemeljeni „odozdo”, u osjetilnom iskustvu. Riječ <em>konj</em> dobiva značenje tako da je povezana sa sposobnošću prepoznavanja konja u onome što vidimo. Složeniji pojmovi mogu se zatim izgraditi od već utemeljenih pa se <em>zebra</em> može naučiti kao konj s prugama i naslijediti njihovo utemeljenje. Za jezične modele to je ozbiljan izazov. Model treniran samo na tekstu nalazi se upravo u položaju onoga tko jezik uči iz kinesko-kineskog rječnika. Svaka riječ za njega je definirana samo drugim riječima.</p>
+</section>
+<section id="forma-i-značenje" class="level3" data-number="27.4.3">
+<h3 data-number="27.4.3" class="anchored" data-anchor-id="forma-i-značenje"><span class="header-section-number">27.4.3</span> Forma i značenje</h3>
+<p>Najutjecajniju suvremenu verziju tog argumenta dali su lingvistica Emily M. Bender i računalni lingvist Alexander Koller. Polaze od razlike između <strong>forme</strong> i <strong>značenja</strong>. Forma je ono što se u jeziku može opaziti, slova, zvukovi, nizovi riječi. Značenje je odnos između forme i nečega izvan jezika, prije svega <strong>komunikacijske namjere</strong> (engl. <em>communicative intent</em>) govornika, odnosno onoga što govornik želi postići kod slušatelja. Njihova glavna tvrdnja jest da sustav treniran samo na formi nema načina da nauči značenje.</p>
+<p>Tvrdnju ilustriraju misaonim eksperimentom s hobotnicom. Dvoje ljudi, A i B, nasukano je na dva pusta otoka i dopisuju se telegrafskim kabelom po dnu mora. Hiperinteligentna hobotnica O koja živi u dubinama, prisluškuje kabel. Ne zna ništa o kopnu ni o ljudima, ali je izvrsna u otkrivanju statističkih obrazaca. Nakon nekog vremena prereže kabel i počne umjesto osobe B odgovarati osobi A. Dok razgovor ostaje na svakodnevnim temama, A ne primjećuje razliku. Onda A izradi katapult za kokosove orahe i pita kako ga poboljšati. O nikada nije vidjela ni kokos ni katapult pa može samo odgovoriti nečim što je u sličnim razgovorima već vidjela, primjerice da je ideja super. Kad A napadne medvjed i A pita kako se obraniti s nekoliko štapova, hobotnica opet ne može pomoći jer nikada nije naučila na što se riječi odnose. Iz same forme, zaključuju autori, hobotnica nije naučila značenje.</p>
+<p>Bender i Koller podsjećaju i da ni djeca jezik ne uče samo iz forme. Uče ga u interakciji, kroz <strong>zajedničku pažnju</strong> (engl. <em>joint attention</em>) s odraslima, gledajući isti predmet o kojem se govori. Ipak, autori ne tvrde da jezični modeli ne nauče ništa. Priznaju da forma nosi neki odraz značenja jer ljudi riječi koriste smisleno i da bi modeli koji imaju pristup i nečemu osim teksta, primjerice slikama ili interakciji, mogli naučiti više. Njihov je glavni zahtjev da se o modelima govori precizno. Tvrdnje da modeli „razumiju” jezik, ako se shvate doslovno, smatraju velikim pretjerivanjem.</p>
+<p>Godinu dana poslije Bender i suradnice jezični model opisale su kao <strong>stohastičku papigu</strong> (engl. <em>stochastic parrot</em>), sustav koji prema vjerojatnostima spaja nizove jezičnih oblika koje je vidio u podacima bez ikakvog odnosa prema značenju. Smislenost koju vidimo u tekstu koji je model napisao, prema autoricama, nije u tekstu, nego u nama. Ljudi u svakom tekstu automatski traže namjeru autora pa je pronalaze i tamo gdje autora s namjerom nema.</p>
+</section>
+<section id="značenje-kao-upotreba" class="level3" data-number="27.4.4">
+<h3 data-number="27.4.4" class="anchored" data-anchor-id="značenje-kao-upotreba"><span class="header-section-number">27.4.4</span> Značenje kao upotreba</h3>
+<p>Druga strana rasprave polazi od drukčijeg shvaćanja značenja. Manning razlikuje dva takva shvaćanja. Prema prvom, značenje riječi je skup predmeta ili situacija u svijetu koje ona označava. Prema drugom, koje se naziva <strong>teorija značenja kao upotrebe</strong> (engl. <em>use theory of meaning</em>), značenje riječi je opis konteksta u kojima se ona koristi. To je shvaćanje koje se u filozofiji obično povezuje s kasnim Wittgensteinom, a u lingvistici s distribucijskom hipotezom. Manning smatra da značenje nije stvar „sve ili ništa”. Proizlazi iz mreže veza koje riječ ima s drugim riječima i s predmetima u svijetu pa ga se može imati više ili manje. Prema tome, jezični modeli doista uče značenje, iako nepotpuno, a njihovo bi se znanje znatno obogatilo kad bi uz tekst učili i iz slika, zvuka i drugih osjetilnih podataka. Manning pritom ne skriva sumnju. I sam se pita jesu li ti modeli samo vrlo razrađeni sustavi za prepisivanje bez značenja i upozorava da im možda nedostaje ljudska sposobnost pažljivog logičkog i uzročnog zaključivanja.</p>
+<p>Gotovo sve metode koje smo koristili, od tematskih modela do vektorskih reprezentacija, oslanjaju se na pretpostavku da se nešto od značenja teksta može saznati iz toga kako su riječi raspoređene. Ako su Bender i Koller u pravu, i naše metode hvataju samo odraz značenja u formi, a ne samo značenje. To nije razlog da ih odbacimo, nego razlog da njihove rezultate provjeravamo čitanjem i da ih ne tumačimo kao izravan uvid u ono što su autori tekstova mislili. Upravo zato smo u svim dijelovima dosada inzistirali na provjeri valjanosti.</p>
+</section>
+<section id="jezik-i-mišljenje" class="level3" data-number="27.4.5">
+<h3 data-number="27.4.5" class="anchored" data-anchor-id="jezik-i-mišljenje"><span class="header-section-number">27.4.5</span> Jezik i mišljenje</h3>
+<p>Dio neslaganja možda proizlazi iz toga što se pod „razumijevanjem jezika” misli na dvije različite stvari. Mahowald i suradnici predlažu da se razlikuju dvije vrste jezične sposobnosti. <strong>Formalna jezična sposobnost</strong> (engl. <em>formal linguistic competence</em>) je poznavanje pravila i statističkih pravilnosti jezika, odnosno toga koji su oblici riječi ispravni, kako se riječi slažu u rečenice i slično. <strong>Funkcionalna jezična sposobnost</strong> (engl. <em>functional linguistic competence</em>) je sposobnost da se jezikom služimo u svijetu kako bismo nešto postigli za što su potrebni zaključivanje, znanje o svijetu, praćenje situacije i razumijevanje drugih ljudi.</p>
+<p>Autori se oslanjaju na neuroznanost. U ljudskom mozgu postoji mreža područja koja se aktivira pri čitanju, slušanju i stvaranju rečenica, ali ne i pri računanju, logičkom zaključivanju ili razmišljanju o drugim ljudima. Ljudi koji zbog oštećenja mozga gotovo potpuno izgube jezik mogu i dalje igrati šah, računati i zaključivati o uzrocima i posljedicama. Jezik i mišljenje kod ljudi su, dakle, odvojive sposobnosti. Na temelju pregleda istraživanja autori zaključuju da su veliki jezični modeli iznenađujuće dobri u formalnoj jezičnoj sposobnosti, ali da je njihova funkcionalna sposobnost neujednačena. Griješe u višeznamenkastom računanju, izmišljaju činjenice, gube iz vida tko je što učinio u dugom tekstu i nepouzdano razumiju sarkazam i šale. Jezični modeli su zato dobri modeli jezika, ali nepotpuni modeli mišljenja.</p>
+<p>Ta razlika objašnjava i obje pogreške o kojima autori govore. Prva je već spomenuti zaključak da je tko je dobar u jeziku dobar i u mišljenju. Druga je obrnuta, budući da modeli griješe u zaključivanju, neki kritičari zaključuju da nisu dobri ni kao modeli jezika. Ako su jezik i mišljenje odvojive sposobnosti, oba su zaključka pogrešna.</p>
+</section>
+<section id="drukčija-vrsta-razumijevanja" class="level3" data-number="27.4.6">
+<h3 data-number="27.4.6" class="anchored" data-anchor-id="drukčija-vrsta-razumijevanja"><span class="header-section-number">27.4.6</span> Drukčija vrsta razumijevanja?</h3>
+<p>Mitchell i Krakauer u pregledu rasprave navode argumente obje strane. U prilog razumijevanju govori to što modeli rješavaju sve složenije zadatke koji su bili smišljeni upravo za provjeru razumijevanja. Protiv razumijevanja govori to što modeli nemaju tijelo ni iskustvo. Model može tečno pisati o škakljanju, ali razumjeti škakljanje znači povezati riječ s osjetom, a ne s drugim riječima. Osim toga, modeli često uspijevaju zahvaljujući <strong>prečacima</strong> (engl. <em>shortcut learning</em>). U jednom poznatom primjeru model BERT postigao je gotovo ljudski rezultat na zadatku razumijevanja argumenata. Pokazalo se, međutim, da se oslanjao na površinske znakove poput riječi <em>not</em>, a kad su ti znakovi uklonjeni, rezultat je pao na razinu nasumičnog pogađanja.</p>
+<p>Autori na kraju predlažu da pitanje ne postavljamo kao „da ili ne”. Ljudsko razumijevanje oslanja se na pojmove i uzročne modele svijeta koji omogućuju predviđanje, zamišljanje drukčijih ishoda i objašnjavanje. Razumijevanje jezičnih modela oslanja se na golemu količinu statističkih veza. Možda je riječ o novoj vrsti razumijevanja, drukčijoj od ljudske, koja je za neke zadatke bolja, a za druge lošija. Zato pozivaju na razvoj šire znanosti o inteligenciji koja bi te različite oblike razumijevanja mogla opisati i usporediti.</p>
+<p>Iz rasprave proizlazi i praktična pouka. Jurafsky i Martin upozoravaju da riječi poput <em>razumjeti</em> ili <em>namjeravati</em> modelima pripisuju djelovanje koje nemaju pa ih treba shvatiti kao zgodne kratice, a ne kao doslovne tvrdnje. Bender i Koller traže precizan govor iz istog razloga. Kad u radu pišemo da je model „prepoznao ironiju” ili „razumio stav govornika”, čitatelju sugeriramo više nego što smo provjerili. Točnije je napisati da je model tekst razvrstao u kategoriju ironije i navesti koliko se to razvrstavanje slaže s ljudskim kodiranjem. Turing predvidio je da će se jezik kojim govorimo o strojevima promijeniti. Na istraživačima je da ta promjena ne ide brže od dokaza.</p>
+</section>
+</section>
+<section id="usklađivanje-čije-vrijednosti-model-uči" class="level2" data-number="27.5">
+<h2 data-number="27.5" class="anchored" data-anchor-id="usklađivanje-čije-vrijednosti-model-uči"><span class="header-section-number">27.5</span> Usklađivanje: čije vrijednosti model uči</h2>
+<section id="od-predviđanja-riječi-do-slijeđenja-uputa" class="level3" data-number="27.5.1">
+<h3 data-number="27.5.1" class="anchored" data-anchor-id="od-predviđanja-riječi-do-slijeđenja-uputa"><span class="header-section-number">27.5.1</span> Od predviđanja riječi do slijeđenja uputa</h3>
+<p>U uvodnom dijelu vidjeli smo da se suvremeni jezični modeli treniraju u nekoliko faza. Nakon predtreniranja slijede prilagodba uputama i <strong>usklađivanje s preferencijama</strong> (engl. <em>preference alignment</em>), čiji je cilj da model bude korisniji i manje štetan. Ovdje nas zanima što se u toj fazi događa sa sociološkog stajališta.</p>
+<p>Ouyang i suradnici opisali su postupak kojim je nastao model InstructGPT, prethodnik ChatGPT-a. Polaze od toga da cilj predtreniranja, odnosno predviđanje sljedeće riječi na nekoj internetskoj stranici, nije isto što i cilj da model korisno i sigurno slijedi upute. Model zato treba dodatno uskladiti s ljudima, a to se radi u tri koraka. Najprije ljudi napišu primjere dobrih odgovora na upute, a model se trenira da ih oponaša. Zatim ljudi za istu uputu rangiraju nekoliko odgovora modela, a na tim se rangovima trenira poseban <strong>model nagrađivanja</strong> (engl. <em>reward model</em>) koji procjenjuje koliko bi se ljudima neki odgovor svidio. Na kraju se jezični model učenjem potkrepljenjem trenira da daje odgovore koje model nagrađivanja ocjenjuje najbolje. Postupak se naziva <strong>učenje potkrepljenjem iz ljudskih povratnih informacija</strong> (engl. <em>reinforcement learning from human feedback</em>, <strong>RLHF</strong>). Rezultat je bio upečatljiv. Ljudi su odgovore modela s 1,3 milijarde parametara, usklađenog na taj način, češće ocjenjivali boljima od odgovora GPT-3 modela sa 175 milijardi parametara koji je stotinjak puta veći.</p>
+</section>
+<section id="čije-preferencije" class="level3" data-number="27.5.2">
+<h3 data-number="27.5.2" class="anchored" data-anchor-id="čije-preferencije"><span class="header-section-number">27.5.2</span> Čije preferencije</h3>
+<p>Ključno je pitanje čije preferencije model pritom uči. Ouyang i suradnici za označavanje su angažirali četrdesetak vanjskih suradnika preko platformi Upwork i Scale AI. Suradnici su se međusobno slagali u oko 73 % slučajeva, slično kao istraživači u ranijim istraživanjima. Autori otvoreno priznaju da su model uskladili s preferencijama određene skupine ljudi, uglavnom svojih označivača i istraživača, a ne s nekim širim pojmom ljudskih vrijednosti. Kriterije koje su označivači trebali primjenjivati autori su saželi u tri riječi: model treba biti koristan, iskren i bezopasan.</p>
+<p>Za sociologa je ovdje mnogo toga poznato. Što je „koristan” odgovor, kakav je ton „pristojan” i što se smatra „štetnim”, nisu tehnička pitanja, nego kulturne norme. Te norme u model unosi relativno mala skupina ljudi, u organizacijama sa svojim ciljevima i prema uputama koje su napisali programeri. Jurafsky i Martin zato upozoravaju da je usklađivanje vrlo nedovoljno određen pojam i da otvara pitanje čije se vrijednosti računaju. Navode i jednu od posljedica usklađivanja s ljudskim preferencijama, a to da su modeli skloni povlađivanju (engl. <em>sycophancy</em>) pa se često slažu s korisnikom i onda kad bi ga trebali ispraviti. Jedno je moguće objašnjenje da ljudi pri ocjenjivanju češće nagrađuju odgovore koji potvrđuju ono što već misle, a model to uči.</p>
+<p>Posljedice se mogu i izmjeriti. Santurkar i suradnici jezičnim su modelima postavili 1498 pitanja iz američkih anketa javnog mnijenja istraživačkog centra Pew i njihove odgovore usporedili s odgovorima 60 demografskih skupina. Neslaganje između modela i američke javnosti bilo je otprilike jednako veliko kao neslaganje demokrata i republikanaca o klimatskim promjenama. Zanimljivije je to kako se mišljenja modela mijenjaju s usklađivanjem. Osnovni modeli, koji su samo predtrenirani, najviše su se slagali sa skupinama s nižim prihodima, umjerenima te protestantima i katolicima. Modeli usklađeni pomoću RLHF-a pomaknuli su se prema liberalnim, obrazovanijim i manje religioznim skupinama s višim prihodima, a najslabije su predstavljali osobe starije od 65 godina, udovce i udovice te osobe koje redovito odlaze na vjerske obrede. Kad su modelu izričito rekli da odgovara kao pripadnik određene skupine, slaganje se tek malo poboljšalo, a razlike među skupinama nisu nestale.</p>
+<p>Iz toga ne slijedi da su modeli „liberalni” ili „konzervativni”. Isti modeli na nekim su se temama, primjerice religiji, slagali s konzervativcima, a njihova su mišljenja bila prilično nedosljedna od teme do teme. Zapravo, mišljenja koja model izražava nisu neutralna, nego su proizvod podataka i procesa usklađivanja, a taj proces neke skupine predstavlja bolje od drugih. To je važno svakome tko jezični model koristi kao kodera ili kao zamjenu za ispitanike.</p>
+</section>
+</section>
+<section id="čiji-jezik-i-čiji-svijet" class="level2" data-number="27.6">
+<h2 data-number="27.6" class="anchored" data-anchor-id="čiji-jezik-i-čiji-svijet"><span class="header-section-number">27.6</span> Čiji jezik i čiji svijet</h2>
+<section id="podaci-kao-društveni-proizvod" class="level3" data-number="27.6.1">
+<h3 data-number="27.6.1" class="anchored" data-anchor-id="podaci-kao-društveni-proizvod"><span class="header-section-number">27.6.1</span> Podaci kao društveni proizvod</h3>
+<p>Jezični modeli uče iz teksta, a tekst je društveni proizvod. Netko ga je napisao, netko ga je objavio, netko ga je prikupio i netko je odlučio što će se iz njega izbaciti. Svaki od tih koraka nosi tragove društvenih nejednakosti.</p>
+<p>Bender i suradnice to pokazuju na primjeru tekstova s interneta. Velika količina teksta ne jamči raznolikost jer pristup internetu i sudjelovanje u njemu nisu ravnomjerno raspoređeni. Prema podacima koje navode, korisnici Reddita u SAD-u bili su u 67 % slučajeva muškarci, a među urednicima Wikipedije žena je bilo tek 8,8 do 15 %. Filtriranje podataka može nejednakosti i povećati. Popis „neprimjerenih” riječi kojim je očišćen jedan od najkorištenijih korpusa za treniranje uklanjao je i tekstove u kojima LGBTQ zajednice govore o sebi. Podaci su k tome statični. Model trenira na tekstu iz određenog razdoblja i u sebe zaključava ondašnje poglede, iako se društvene norme i jezik o njima mijenjaju. Autorice zaključuju da neodabrani podaci prikupljeni s interneta prenose prevladavajuće, <strong>hegemonijske</strong> poglede, i upozoravaju na <strong>dokumentacijski dug</strong> (engl. <em>documentation debt</em>), odnosno činjenicu da je podataka toliko da nitko ne zna točno što sadrže.</p>
+<p>Joyce i suradnici te bi primjere vjerojatno nazvali sociološkim, a ne tehničkim problemom. Podaci o jednom svojstvu, primjerice o mjestu stanovanja ili načinu govora, često su ujedno podaci o klasi, rodu ili etničkoj pripadnosti. Sustavi umjetne inteligencije zato ne moraju izmisliti nove nejednakosti da bi ih imali. Dovoljno je da nauče postojeće i učine ih trajnijima. Pitanje o kojem sociologija ima što reći je kada i kako se to događa.</p>
+</section>
+<section id="hijerarhija-jezika" class="level3" data-number="27.6.2">
+<h3 data-number="27.6.2" class="anchored" data-anchor-id="hijerarhija-jezika"><span class="header-section-number">27.6.2</span> Hijerarhija jezika</h3>
+<p>Nejednakost postoji i među jezicima. Joshi i suradnici razvrstali su više od dvije tisuće jezika svijeta u šest razreda prema tome koliko je za njih dostupno označenih i neoznačenih podataka. Rezultat je izrazito nejednaka raspodjela, prikazana u tablici.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Razred</th>
+<th>Naziv</th>
+<th>Broj jezika</th>
+<th>Udio jezika</th>
+<th>Govornika</th>
+<th>Primjeri</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>Zaostali (<em>The Left-Behinds</em>)</td>
+<td>2191</td>
+<td>88,17 %</td>
+<td>1,0 mlrd.</td>
+<td>warlpiri, dahalo</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>Oni koji se snalaze (<em>The Scraping-Bys</em>)</td>
+<td>222</td>
+<td>8,93 %</td>
+<td>1,0 mlrd.</td>
+<td>čerokijski, navaho</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>Oni koji se nadaju (<em>The Hopefuls</em>)</td>
+<td>19</td>
+<td>0,76 %</td>
+<td>300 mil.</td>
+<td>zulu, irski, malteški</td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td>Zvijezde u usponu (<em>The Rising Stars</em>)</td>
+<td>28</td>
+<td>1,13 %</td>
+<td>1,1 mlrd.</td>
+<td>indonezijski, ukrajinski</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Autsajderi (<em>The Underdogs</em>)</td>
+<td>18</td>
+<td>0,72 %</td>
+<td>1,6 mlrd.</td>
+<td>ruski, mađarski, nizozemski</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Pobjednici (<em>The Winners</em>)</td>
+<td>7</td>
+<td>0,28 %</td>
+<td>2,5 mlrd.</td>
+<td>engleski, njemački, francuski</td>
+</tr>
+</tbody>
+</table>
+<p>Sedam „pobjedničkih” jezika ima golemu prednost u podacima, a gotovo 90 % jezika svijeta ostaje gotovo bez ikakvih podataka. Autori upozoravaju i da se metode koje se predstavljaju kao neovisne o jeziku razvijaju i provjeravaju na malom broju srodnih jezika pa slabije rade na jezicima čija se struktura od njih razlikuje. To je iskustvo poznato iz poglavlja o analizi teksta na hrvatskom jeziku. Mnogi postupci koji dobro rade na engleskom traže prilagodbu za jezik s bogatom morfologijom.</p>
+<p>Kod velikih jezičnih modela ta se nejednakost samo povećala. Podaci za treniranje modela GPT-3 bili su 93 % na engleskom, mjereno brojem riječi, a na sve ostale jezike zajedno otpadalo je 7 %. Jurafsky i Martin navode tri posljedice. Podaci s interneta nerazmjerno dolaze iz razvijenih zemalja. Za mnoge jezike osim engleskog potrebno je više tokena po riječi, što obradu čini skupljom i sporijom. Modeli na jezicima osim engleskog općenito rade lošije. Hrvatski nije bio uključen u tablicu Joshija i suradnika. Zahvaljujući korpusima i modelima koje smo upoznali u poglavlju o analizi teksta na hrvatskom jeziku, poput hrWaC-a, ParlaMinta i BERTića, hrvatski je daleko od dna te ljestvice, ali i daleko od pobjednika. Upravo zato su nastale inicijative poput projekta EuroLLM koji razvija otvorene jezične modele za sva 24 službena jezika Europske unije s ciljem da se smanji zapostavljenost europskih jezika u postojećim modelima.</p>
+<p>Za istraživača to ima praktičnu posljedicu. Rezultati o tome koliko dobro jezični modeli kodiraju tekst, razvrstavaju stavove ili prepoznaju sentiment uglavnom su dobiveni na engleskom. Ne smijemo pretpostaviti da vrijede i za hrvatski, nego ih moramo provjeriti na vlastitim podacima.</p>
+</section>
+</section>
+<section id="društvene-posljedice" class="level2" data-number="27.7">
+<h2 data-number="27.7" class="anchored" data-anchor-id="društvene-posljedice"><span class="header-section-number">27.7</span> Društvene posljedice</h2>
+<section id="homogenizacija" class="level3" data-number="27.7.1">
+<h3 data-number="27.7.1" class="anchored" data-anchor-id="homogenizacija"><span class="header-section-number">27.7.1</span> Homogenizacija</h3>
+<p>Bommasani i suradnici homogenizaciju su opisali kao tehničko svojstvo temeljnih modela. Mnogo sustava gradi se na malom broju istih modela pa svi nasljeđuju iste pogreške. Ista se pojava može promatrati i kulturno. Kad milijuni ljudi pišu uz pomoć istih nekoliko modela, tekstovi bi mogli postati sličniji jedni drugima.</p>
+<p>Doshi i Hauser to su provjerili eksperimentom. Sudionici su pisali kratke priče, a dio njih mogao je od jezičnog modela dobiti ideje za priču. Priče napisane uz pomoć modela ocjenjivane su kao kreativnije, bolje napisane i zabavnije, osobito kod autora koji su sami bili manje kreativni. Istodobno su bile međusobno sličnije od priča koje su ljudi napisali sami. Autori to opisuju kao društvenu dilemu. Pojedincu se isplati koristiti model jer piše bolje, ali zajednica u cjelini proizvodi uži raspon novih ideja.</p>
+</section>
+<section id="rad" class="level3" data-number="27.7.2">
+<h3 data-number="27.7.2" class="anchored" data-anchor-id="rad"><span class="header-section-number">27.7.2</span> Rad</h3>
+<p>Jezični modeli mijenjaju i rad. Eloundou i suradnici procijenili su koliko su zanimanja u SAD-u izložena jezičnim modelima, odnosno koliko bi se radnih zadataka moglo obaviti znatno brže uz njihovu pomoć. Prema njihovoj procjeni, oko 80 % radnika moglo bi osjetiti utjecaj na barem desetinu svojih zadataka, a oko 19 % na barem polovinu. Izloženost se proteže kroz sve razine plaća, a zanimanja s višim plaćama mogla bi biti čak i izloženija. Izloženost pritom ne znači nužno gubitak posla jer autori ne razlikuju zadatke koje će model obavljati umjesto ljudi od zadataka u kojima će im pomagati. Jurafsky i Martin ipak upozoravaju na mogućnost velikog gubitka radnih mjesta i daljnje koncentracije bogatstva i moći. Treniranje velikih modela traži golema sredstva i energiju pa najveće modele mogu razvijati samo rijetke organizacije.</p>
+<p>Treba dodati i manje vidljiv rad. Iza usklađivanja modela, kako smo vidjeli, stoje ljudi koji pišu primjere i rangiraju odgovore, uglavnom angažirani preko platformi za mikrozadatke. To su isti oblici rada koje smo upoznali u poglavlju o ručnom kodiranju, samo u znatno većim razmjerima.</p>
+</section>
+<section id="tekst-koji-je-napisao-stroj" class="level3" data-number="27.7.3">
+<h3 data-number="27.7.3" class="anchored" data-anchor-id="tekst-koji-je-napisao-stroj"><span class="header-section-number">27.7.3</span> Tekst koji je napisao stroj</h3>
+<p>Za istraživače teksta najvažnija posljedica tiče se samih podataka. Gotovo sve što smo radili u ovom udžbeniku temelji se na pretpostavci da je tekst trag ljudskog ponašanja, da govor u saboru, objava na društvenoj mreži ili znanstveni sažetak govore nešto o ljudima koji su ih napisali. Otkako su veliki jezični modeli postali široko dostupni, ta pretpostavka više ne vrijedi bez provjere.</p>
+<p>Kobak i suradnici to su pokazali na više od 15 milijuna sažetaka biomedicinskih radova iz baze PubMed, objavljenih od 2010. do 2024. godine. Metoda je bila jednostavna i bliska onome što smo radili u poglavljima o učestalosti riječi. Za svaku su riječ usporedili njezinu stvarnu učestalost u 2024. godini s učestalošću koja bi se očekivala prema trendu iz prethodnih godina i tražili riječi s neobično velikim viškom. Takvih je riječi 2024. godine bilo više nego ikad, više čak i nego tijekom pandemije bolesti COVID-19, kad su naglo porasle riječi poput <em>pandemic</em> i <em>lockdown</em>. Za razliku od pandemijskih, to nisu bile riječi o sadržaju, nego riječi o stilu, poput <em>delves</em>, <em>showcasing</em> i <em>underscores</em>, kakve rado koriste jezični modeli. Prema konzervativnoj procjeni, barem 13,5 % sažetaka iz 2024. godine obrađeno je jezičnim modelom, a u nekim skupinama radova i do 40 %.</p>
+<p>Shumailov i suradnici pokazali su što se događa kad se modeli treniraju na tekstu koji su napisali drugi modeli. Model iz svake generacije najprije gubi rijetke događaje, odnosno „repove” raspodjele, a nakon nekoliko generacija daje tekst koji sve manje nalikuje izvornim podacima. Pojavu su nazvali <strong>urušavanje modela</strong> (engl. <em>model collapse</em>). U jednom njihovu primjeru tekst o srednjovjekovnoj arhitekturi crkvenih tornjeva u devetoj generaciji pretvorio se u popis vrsta zečeva. Autori zaključuju da će tekstovi koje su napisali ljudi i podaci o tome kako ljudi zaista komuniciraju, postajati sve vrjedniji te da je za njihovo očuvanje potrebno znati podrijetlo tekstova.</p>
+<p>Sociološki je osobito zanimljivo to da se prvi gube upravo repovi raspodjele. U tekstu su repovi rijetke riječi, rijetke teme i rijetki načini govora, a iza njih često stoje manjinske skupine i neuobičajena gledišta. Isti mehanizam koji vodi urušavanju modela mogao bi, kad se tekstovi koje su napisali modeli vrate u društvo, utjecati i na raznolikost javnog govora. To nije zaključak autora, nego pitanje koje njihovi rezultati otvaraju za društvene znanosti.</p>
+<p>Za istraživače teksta iz toga slijede tri praktične pouke. Prvo, korpuse nastale nakon kraja 2022. godine, kad je ChatGPT postao javno dostupan, treba tumačiti oprezno, jer promjene u učestalosti riječi, stilu ili sentimentu mogu biti posljedica jezičnih modela, a ne promjena u društvu. Drugo, mjere stila i složenosti teksta, poput onih iz poglavlja o stilometriji, osobito su osjetljive na tekst koji je doradio model. Treće, korpusi tekstova nastalih prije te godine, poput dijela korpusa ParlaMint koji smo koristili, postaju vrijedan izvor podataka o tome kako su ljudi pisali i govorili bez pomoći strojeva.</p>
+</section>
+</section>
+<section id="zaključak" class="level2" data-number="27.8">
+<h2 data-number="27.8" class="anchored" data-anchor-id="zaključak"><span class="header-section-number">27.8</span> Zaključak</h2>
+<p>Jezik je od početka bio mjerilo umjetne inteligencije, a obrada prirodnog jezika danas je njezina jezgra. Taj je put vodio od jezika kao sustava pravila do jezika kao obrazaca u podacima, od zasebnih zadataka do temeljnih modela kojima se zadatak zadaje uputom. Usput se otvorilo pitanje na koje ni stručnjaci nemaju suglasan odgovor: razumiju li modeli koji tečno pišu ono što pišu, ili samo vješto barataju formom?</p>
+<p>Za istraživača teksta jezični modeli imaju tri uloge. Prvo, oni su <strong>alat</strong> kojim smo se koristili u poglavljima o transformerima i semantičkom pretraživanju. Drugo, oni su <strong>predmet istraživanja</strong>. U sebi nose vrijednosti onih koji su ih uskladili, jezik onih koji su pisali tekstove na kojima su trenirani i nejednakosti društva iz kojeg ti tekstovi dolaze pa ih se može proučavati kao i svaki drugi društveni proizvod. Treće, oni su <strong>sila koja mijenja same podatke</strong>. Tekst koji analiziramo sve je češće djelomično napisao stroj.</p>
+<p>Iz toga proizlaze i obveze. Kad jezični model koristimo kao alat, moramo njegove rezultate provjeriti na vlastitim podacima i na vlastitom jeziku, a ne osloniti se na rezultate dobivene na engleskom. Kad o modelima pišemo, trebamo govoriti precizno i ne pripisivati im razumijevanje koje nismo provjerili. Kad tumačimo rezultate, trebamo se pitati čija gledišta model izražava i koje skupine predstavlja lošije. Kad analiziramo novije tekstove, moramo uzeti u obzir mogućnost da ih nije napisao samo čovjek. Sve su to inačice pravila koje se provlači kroz cijelo ovo tumačenje analize teksta, metode za analizu teksta pomažu nam čitati, ali ne zamjenjuju razmišljanje o tome što čitamo.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="pagination-link" aria-label="Etika, pravni okvir i istraživačka praksa">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./references.html" class="pagination-link" aria-label="Literatura">
+        <span class="nav-page-text">Literatura</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

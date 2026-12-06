@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Mnoga obilježja teksta, poput uvredljivosti, ironije ili mržnje, računalo ne može samo prepoznati, nego ih moraju procijeniti ljudi. Takva procjena ima smisla samo ako različiti ljudi isti tekst procjenjuju jednako, odnosno ako je pouzdana. U ovom poglavlju opisujemo postupak ručnog kodiranja, mjerimo slaganje među koderima i pokazujemo kako se iz ljudskih procjena dobiva zlatni standard za provjeru automatskih metoda.">
+
+<title>18&nbsp; Ručno kodiranje i pouzdanost – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./6_3_nadzirano_strojno_ucenje.html" rel="next">
+<link href="./6_1_analiza_pomocu_rjecnika.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html">MJERENJE POMOĆU TEKSTA</a></li><li class="breadcrumb-item"><a href="./6_2_rucno_kodiranje_i_pouzdanost.html"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html">MJERENJE POMOĆU TEKSTA</a></li><li class="breadcrumb-item"><a href="./6_2_rucno_kodiranje_i_pouzdanost.html"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></h1>
+                  <div>
+        <div class="description">
+          Mnoga obilježja teksta, poput uvredljivosti, ironije ili mržnje, računalo ne može samo prepoznati, nego ih moraju procijeniti ljudi. Takva procjena ima smisla samo ako različiti ljudi isti tekst procjenjuju jednako, odnosno ako je pouzdana. U ovom poglavlju opisujemo postupak ručnog kodiranja, mjerimo slaganje među koderima i pokazujemo kako se iz ljudskih procjena dobiva zlatni standard za provjeru automatskih metoda.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#priprema-kodiranja-u-r-u" id="toc-priprema-kodiranja-u-r-u" class="nav-link active" data-scroll-target="#priprema-kodiranja-u-r-u"><span class="header-section-number">18.1</span> Priprema kodiranja u R-u</a></li>
+  <li><a href="#mjere-pouzdanosti" id="toc-mjere-pouzdanosti" class="nav-link" data-scroll-target="#mjere-pouzdanosti"><span class="header-section-number">18.2</span> Mjere pouzdanosti</a>
+  <ul class="collapse">
+  <li><a href="#postotak-slaganja" id="toc-postotak-slaganja" class="nav-link" data-scroll-target="#postotak-slaganja"><span class="header-section-number">18.2.1</span> Postotak slaganja</a></li>
+  <li><a href="#cohenova-kappa" id="toc-cohenova-kappa" class="nav-link" data-scroll-target="#cohenova-kappa"><span class="header-section-number">18.2.2</span> Cohenova kappa</a></li>
+  <li><a href="#fleissova-kappa" id="toc-fleissova-kappa" class="nav-link" data-scroll-target="#fleissova-kappa"><span class="header-section-number">18.2.3</span> Fleissova kappa</a></li>
+  <li><a href="#krippendorffova-alfa" id="toc-krippendorffova-alfa" class="nav-link" data-scroll-target="#krippendorffova-alfa"><span class="header-section-number">18.2.4</span> Krippendorffova alfa</a></li>
+  <li><a href="#koliko-pouzdanosti-je-dovoljno" id="toc-koliko-pouzdanosti-je-dovoljno" class="nav-link" data-scroll-target="#koliko-pouzdanosti-je-dovoljno"><span class="header-section-number">18.2.5</span> Koliko pouzdanosti je dovoljno?</a></li>
+  </ul></li>
+  <li><a href="#analiza-neslaganja" id="toc-analiza-neslaganja" class="nav-link" data-scroll-target="#analiza-neslaganja"><span class="header-section-number">18.3</span> Analiza neslaganja</a></li>
+  <li><a href="#tko-procjenjuje" id="toc-tko-procjenjuje" class="nav-link" data-scroll-target="#tko-procjenjuje"><span class="header-section-number">18.4</span> Tko procjenjuje?</a></li>
+  <li><a href="#od-kodova-do-zlatnog-standarda" id="toc-od-kodova-do-zlatnog-standarda" class="nav-link" data-scroll-target="#od-kodova-do-zlatnog-standarda"><span class="header-section-number">18.5</span> Od kodova do zlatnog standarda</a></li>
+  <li><a href="#subjektivnost-i-ograničenja" id="toc-subjektivnost-i-ograničenja" class="nav-link" data-scroll-target="#subjektivnost-i-ograničenja"><span class="header-section-number">18.6</span> Subjektivnost i ograničenja</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U prethodnom smo poglavlju vidjeli da se valjanost rječnika najbolje provjerava usporedbom s ljudskom procjenom. Ljudska procjena teksta nije, međutim, sama po sebi pouzdana. Dvoje ljudi koji čitaju isti komentar na društvenoj mreži mogu se razići o tome je li on uvredljiv, a pogotovo o tome je li riječ o govoru mržnje. U ovom poglavlju bavimo se time kako se ljudska procjena teksta sustavno provodi i kako se provjerava njezina pouzdanost.</p>
+<p>Postupak u kojem ljudi čitaju tekstove i svakom pridružuju kategorije prema unaprijed napisanim pravilima naziva se <strong>ručno kodiranje</strong> (engl. <em>manual coding</em> ili <em>human coding</em>). Ručno kodiranje temelj je klasične <strong>analize sadržaja</strong>, jedne od najstarijih metoda istraživanja medija i komunikacije. U računalnoj analizi teksta ima tri uloge:</p>
+<ol type="1">
+<li><p>Ručno kodiranje može biti <strong>samostalna metoda</strong> kad je tekstova malo ili je pojam koji mjerimo presuptilan da bi ga računalo pouzdano prepoznalo.</p></li>
+<li><p>Ručno kodirani tekstovi služe kao <strong>zlatni standard</strong> za provjeru valjanosti automatskih metoda kao što smo ih trebali za rječnik u prethodnom poglavlju.</p></li>
+<li><p>Ručno kodirani tekstovi služe kao <strong>podaci za učenje</strong> nadziranih metoda strojnog učenja kojima se bavimo u sljedećim poglavljima. Model uči prepoznavati kategorije upravo iz primjera koje su kodirali ljudi.</p></li>
+</ol>
+<p>U sve tri uloge vrijedi isto načelo. Kodovi su korisni samo ako ne ovise o tome tko je kodirao, nego o samom tekstu. To svojstvo naziva se <strong>pouzdanost</strong> (engl. <em>reliability</em>), a kod ručnog kodiranja posebno <strong>pouzdanost među koderima</strong> (engl. <em>intercoder reliability</em>), odnosno stupanj slaganja dvaju ili više kodera koji neovisno kodiraju iste tekstove. Pouzdanost je nužan, ali ne i dovoljan uvjet valjanosti. Koderi se mogu savršeno slagati, a da pritom svi mjere nešto drugo od onoga što smo htjeli izmjeriti. No bez pouzdanosti valjanost nije moguća jer mjera koja ovisi o koderu ne mjeri samo tekst.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: Measuring Hate Speech">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: Measuring Hate Speech
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Kao primjer koristimo skup podataka <em>Measuring Hate Speech</em> koji su izradili istraživači sa Sveučilišta u Kaliforniji u Berkeleyju. Skup sadrži komentare s društvenih mreža YouTube, Reddit i Twitter, prikupljene 2019. godine koje su kodirali tisuće kodera, a svaki je komentar kodiralo više njih. Za svakog kodera poznata su i njegova obilježja, poput spola, rase i političke orijentacije. To nam omogućuje da mjerimo slaganje među koderima, ali i da istražimo ovisi li procjena o tome tko procjenjuje.</p>
+<p>Skup podataka objavljen je na portalu <a href="https://huggingface.co/datasets/ucberkeley-dlab/measuring-hate-speech">Hugging Face</a> pod licencom CC BY 4.0, u jednoj datoteci u formatu Parquet. To je sažeti tablični format koji se u R-u čita funkcijom <code>read_parquet()</code> iz paketa <code>arrow</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">download.file</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://huggingface.co/datasets/ucberkeley-dlab/measuring-hate-speech/resolve/main/measuring-hate-speech.parquet"</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/measuring_hate_speech.parquet"</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mode =</span> <span class="st">"wb"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Obilježja koja su koderi procjenjivali</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mhs_items <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"sentiment"</span>, <span class="st">"respect"</span>, <span class="st">"insult"</span>, <span class="st">"humiliate"</span>, <span class="st">"status"</span>, <span class="st">"dehumanize"</span>, <span class="st">"violence"</span>, <span class="st">"genocide"</span>, <span class="st">"attack_defend"</span>, <span class="st">"hatespeech"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje kodova i odabir potrebnih stupaca</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>mhs <span class="ot">&lt;-</span> <span class="fu">read_parquet</span>(<span class="st">"data/measuring_hate_speech.parquet"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    comment_id, annotator_id, <span class="fu">all_of</span>(mhs_items),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    target_gender_women, target_race_black,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    annotator_gender, annotator_race_black, annotator_ideology,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    text</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Komentari su prikupljeni preko programskih sučelja triju društvenih mreža, a zatim je iz njih izdvojen uzorak u kojem su komentari s govorom mržnje namjerno zastupljeniji nego na samim mrežama jer je govor mržnje razmjerno rijedak. Kodere su istraživači okupili preko platforme Amazon Mechanical Turk na kojoj ljudi za naknadu obavljaju kratke zadatke. Svaki je koder dobio otprilike dvadesetak komentara i za svaki odgovorio na deset pitanja. Istraživači su iz skupa uklonili kodere čiji su odgovori upućivali na nemaran rad.</p>
+<p>Podatkovni okvir <code>mhs</code> ima jedan redak za svaku procjenu jednog komentara jednog kodera. Stupac <code>comment_id</code> sadrži oznaku komentara, a stupac <code>annotator_id</code> oznaku kodera. Slijedi deset stupaca s odgovorima na pitanja, nekoliko stupaca s obilježjima komentara i kodera te tekst komentara (<code>text</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj procjena, komentara i kodera</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">ratings =</span> <span class="fu">nrow</span>(mhs),</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">comments =</span> <span class="fu">n_distinct</span>(mhs<span class="sc">$</span>comment_id),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">coders =</span> <span class="fu">n_distinct</span>(mhs<span class="sc">$</span>annotator_id)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+  ratings comments coders
+    &lt;int&gt;    &lt;int&gt;  &lt;int&gt;
+1  135556    39565   7912</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj kodera po komentaru</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>mhs <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(comment_id, <span class="at">name =</span> <span class="st">"coders"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(coders, <span class="at">name =</span> <span class="st">"comments"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 70 × 2
+   coders comments
+    &lt;int&gt;    &lt;int&gt;
+ 1      1    10077
+ 2      2    12136
+ 3      3    11362
+ 4      4     5709
+ 5      5      208
+ 6      6        3
+ 7    243        1
+ 8    314        1
+ 9    318        1
+10    320        1
+# ℹ 60 more rows</code></pre>
+</div>
+</div>
+<p>Skup sadrži 135 556 procjena 39 565 komentara koje je dalo 7912 kodera. Većinu komentara kodiralo je od jednog do četiri kodera, a samo 211 komentara pet ili šest kodera. Čak 10 077 komentara kodirao je samo jedan koder pa oni za mjerenje pouzdanosti nisu korisni jer njihov kod nemamo s čime usporediti. Ispis pokazuje i 70 komentara koje je kodiralo od 243 do 815 kodera. To je <strong>referentni skup</strong> (engl. <em>reference set</em>), komentari koje su istraživači unaprijed odabrali kao jasne primjere različitih stupnjeva govora mržnje i nekoliko ih dali svakom koderu. Budući da su svi koderi kodirali neke od istih komentara, procjene različitih kodera mogu se međusobno povezati. Referentni komentari odabrani su namjerno i po broju kodera jako se razlikuju od ostalih pa većinu analiza provodimo bez njih. Izdvajamo ih kao komentare s više od šest kodera.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Komentari iz referentnog skupa</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>mhs_reference <span class="ot">&lt;-</span> mhs <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;</span> <span class="dv">6</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(comment_id)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Kodovi bez referentnog skupa</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>mhs_regular <span class="ot">&lt;-</span> mhs <span class="sc">|&gt;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>comment_id <span class="sc">%in%</span> mhs_reference)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+<p>Ručno kodiranje ima nekoliko koraka, a pouzdanost ovisi o svakom od njih:</p>
+<ol type="1">
+<li><p>Najprije se određuje <strong>jedinica analize</strong>, odnosno ono što se kodira, primjerice cijeli članak, odlomak, rečenica ili komentar. U našem je primjeru jedinica analize jedan komentar.</p></li>
+<li><p>Zatim se izrađuje <strong>kodna knjiga</strong> (engl. <em>codebook</em>), dokument koji za svaku varijablu sadrži definiciju, moguće vrijednosti, pravila kodiranja i primjere, osobito za granične slučajeve. Kategorije moraju biti iscrpne, tako da svaka jedinica može dobiti neku kategoriju, i međusobno isključive, tako da svaka jedinica može dobiti samo jednu. Uz kodnu knjigu obično se izrađuje i obrazac za kodiranje, tablica u koju koderi upisuju kodove.</p></li>
+<li><p>Slijedi <strong>obuka kodera</strong> u kojoj koderi zajedno čitaju kodnu knjigu, kodiraju probne tekstove i raspravljaju o neslaganjima. Obuka obično traje nekoliko susreta.</p></li>
+<li><p>U <strong>probnom kodiranju</strong> koderi neovisno kodiraju manji, nasumično odabrani uzorak tekstova, a istraživač računa pouzdanost. Ako je pouzdanost niska, kodna knjiga se dorađuje, koderi se dodatno obučavaju i probno kodiranje ponavlja.</p></li>
+<li><p>Tek kad je pouzdanost zadovoljavajuća provodi se <strong>konačno kodiranje</strong> cijelog uzorka. Pouzdanost se ponovno provjerava na nasumično odabranom podskupu tekstova koje kodiraju svi koderi.</p></li>
+</ol>
+<p>Pouzdanost ugrožavaju loše napisana kodna knjiga, nedovoljna obuka kodera, umor kodera zbog preduge kodne knjige ili prevelikog broja tekstova te koderi koji se ne mogu ili ne žele pridržavati pravila. Važna je i vrsta sadržaja. <strong>Manifestni sadržaj</strong> koji je u tekstu izravno vidljiv, poput spominjanja neke osobe, kodira se pouzdanije od <strong>latentnog sadržaja</strong> koji treba protumačiti, poput uvredljivosti ili humora. Govor mržnje izrazito je latentan pojam.</p>
+<p>U skupu <em>Measuring Hate Speech</em> kodna knjiga je upitnik od deset pitanja koja zajedno opisuju različite stupnjeve govora mržnje, od negativnog tona preko uvreda i ponižavanja do poziva na nasilje. Osim na posljednje pitanje, koderi su na svako odgovarali na ljestvici od pet stupnjeva.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stupac</th>
+<th>Pitanje</th>
+<th>Odgovori</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sentiment</code></td>
+<td>Kakav je ton komentara?</td>
+<td>od izrazito pozitivnog do izrazito negativnog</td>
+</tr>
+<tr class="even">
+<td><code>respect</code></td>
+<td>Je li komentar pun poštovanja prema skupini?</td>
+<td>od izrazito punog poštovanja do izrazito bez poštovanja</td>
+</tr>
+<tr class="odd">
+<td><code>insult</code></td>
+<td>Komentar vrijeđa skupinu.</td>
+<td>od uopće se ne slažem do potpuno se slažem</td>
+</tr>
+<tr class="even">
+<td><code>humiliate</code></td>
+<td>Komentar ponižava skupinu.</td>
+<td>od uopće se ne slažem do potpuno se slažem</td>
+</tr>
+<tr class="odd">
+<td><code>status</code></td>
+<td>Komentar skupinu prikazuje kao…</td>
+<td>od izrazito nadređene do izrazito podređene</td>
+</tr>
+<tr class="even">
+<td><code>dehumanize</code></td>
+<td>Komentar skupini oduzima ljudska obilježja (npr. uspoređuje je sa životinjom).</td>
+<td>od uopće se ne slažem do potpuno se slažem</td>
+</tr>
+<tr class="odd">
+<td><code>violence</code></td>
+<td>Komentar poziva na nasilje protiv skupine.</td>
+<td>od uopće se ne slažem do potpuno se slažem</td>
+</tr>
+<tr class="even">
+<td><code>genocide</code></td>
+<td>Komentar poziva na namjerno ubijanje velikog broja pripadnika skupine.</td>
+<td>od uopće se ne slažem do potpuno se slažem</td>
+</tr>
+<tr class="odd">
+<td><code>attack_defend</code></td>
+<td>Napada li komentar skupinu ili je brani?</td>
+<td>od izrazito brani do izrazito napada</td>
+</tr>
+<tr class="even">
+<td><code>hatespeech</code></td>
+<td>Sadrži li komentar govor mržnje?</td>
+<td>ne, nejasno, da</td>
+</tr>
+</tbody>
+</table>
+<p>Pod skupinom se podrazumijeva skupina koju je koder prethodno prepoznao kao metu komentara, primjerice žene ili pripadnike neke rase ili religije. U podacima su odgovori zapisani brojevima od 0 do 4, a pri čemu veći broj znači više obilježja govora mržnje, primjerice negativniji ton ili veće slaganje s tvrdnjom da komentar vrijeđa. Odgovor na posljednje pitanje zapisan je brojevima 0 (ne), 1 (nejasno) i 2 (da). Govor mržnje u upitniku je definiran kao pristran, neprijateljski i zlonamjeran jezik usmjeren prema osobi ili skupini zbog njihovih stvarnih ili pretpostavljenih urođenih obilježja.</p>
+<section id="priprema-kodiranja-u-r-u" class="level2" data-number="18.1">
+<h2 data-number="18.1" class="anchored" data-anchor-id="priprema-kodiranja-u-r-u"><span class="header-section-number">18.1</span> Priprema kodiranja u R-u</h2>
+<p>Kad sami provodimo ručno kodiranje, R nam može pomoći da pripremimo obrazac za kodiranje i da kodove kasnije spojimo i analiziramo. Pretpostavimo da želimo da dva kodera neovisno kodiraju nasumično odabranih 100 komentara. Funkcijom <code>slice_sample()</code> izdvajamo uzorak, dodajemo prazne stupce za kodove i spremamo obrazac za svakog kodera u zasebnu datoteku CSV koja se može otvoriti u bilo kojem programu za tablice.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nasumični uzorak od 100 komentara</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2025</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>coding_sample <span class="ot">&lt;-</span> mhs <span class="sc">|&gt;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(comment_id, text) <span class="sc">|&gt;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_sample</span>(<span class="at">n =</span> <span class="dv">100</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">insult =</span> <span class="cn">NA_integer_</span>, <span class="at">hatespeech =</span> <span class="cn">NA_integer_</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Obrazac za kodiranje za svakog kodera</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="fu">walk</span>(<span class="fu">c</span>(<span class="st">"koder_1"</span>, <span class="st">"koder_2"</span>), \(coder) {</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write_csv</span>(coding_sample, <span class="fu">paste0</span>(<span class="st">"data/obrazac_"</span>, coder, <span class="st">".csv"</span>))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Koderi upisuju kodove u svoju datoteku i vraćaju je istraživaču. Datoteke zatim učitavamo i spajamo u jedan podatkovni okvir. Funkcija <code>read_csv()</code> može odjednom učitati više datoteka, a argumentom <code>id</code> dodajemo stupac s nazivom datoteke iz koje je redak učitan. Budući da naši obrasci nisu stvarno kodirani, ovaj blok koda samo prikazujemo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje i spajanje kodova obaju kodera</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>coded <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"data/obrazac_koder_1.csv"</span>, <span class="st">"data/obrazac_koder_2.csv"</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">"coder"</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">coder =</span> <span class="fu">str_extract</span>(coder, <span class="st">"koder_[0-9]+"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Tako dobiveni podaci imaju isti oblik kao naš podatkovni okvir <code>mhs</code>, s jednim retkom za svaku procjenu jednog teksta jednog kodera. To je uredan, dugi oblik podataka. Mnoge funkcije za mjerenje pouzdanosti, međutim, traže široki oblik, s jednim retkom za svaki tekst i jednim stupcem za svakog kodera. U taj oblik podatke pretvaramo funkcijom <code>pivot_wider()</code> kao što ćemo vidjeti u sljedećem odjeljku.</p>
+</section>
+<section id="mjere-pouzdanosti" class="level2" data-number="18.2">
+<h2 data-number="18.2" class="anchored" data-anchor-id="mjere-pouzdanosti"><span class="header-section-number">18.2</span> Mjere pouzdanosti</h2>
+<section id="postotak-slaganja" class="level3" data-number="18.2.1">
+<h3 data-number="18.2.1" class="anchored" data-anchor-id="postotak-slaganja"><span class="header-section-number">18.2.1</span> Postotak slaganja</h3>
+<p>Najjednostavnija mjera pouzdanosti je <strong>postotak slaganja</strong> (engl. <em>percent agreement</em>), udio tekstova kojima su koderi dali isti kod. U skupu <em>Measuring Hate Speech</em> koderi uglavnom nisu kodirali iste komentare, nego je svaki komentar kodirala druga skupina kodera. Kako bismo prikazali mjere za dva kodera, izdvajamo par kodera koji je kodirao najviše zajedničkih komentara. To su koderi s oznakama 7642 i 7975.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kodovi dvaju kodera na zajedničkim komentarima u širokom obliku</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>pair <span class="ot">&lt;-</span> mhs <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(annotator_id <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">7642</span>, <span class="dv">7975</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(comment_id, annotator_id, hatespeech, insult) <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_from =</span> annotator_id,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_from =</span> <span class="fu">c</span>(hatespeech, insult),</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_prefix =</span> <span class="st">"coder_"</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>()</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>pair</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 23 × 5
+   comment_id hatespeech_coder_7975 hatespeech_coder_7642 insult_coder_7975
+        &lt;int&gt;                 &lt;dbl&gt;                 &lt;dbl&gt;             &lt;dbl&gt;
+ 1       5761                     0                     0                 0
+ 2      46778                     0                     0                 3
+ 3      15490                     2                     0                 4
+ 4      49585                     2                     2                 4
+ 5      20693                     0                     2                 1
+ 6       5785                     0                     0                 1
+ 7      19711                     0                     0                 3
+ 8      42153                     0                     0                 3
+ 9      17996                     0                     0                 1
+10       8750                     0                     0                 0
+# ℹ 13 more rows
+# ℹ 1 more variable: insult_coder_7642 &lt;dbl&gt;</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tablica slaganja za pitanje o govoru mržnje</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(pair<span class="sc">$</span>hatespeech_coder_7642, pair<span class="sc">$</span>hatespeech_coder_7975)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   
+     0  2
+  0 14  3
+  2  1  5</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Postotak slaganja</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(pair<span class="sc">$</span>hatespeech_coder_7642 <span class="sc">==</span> pair<span class="sc">$</span>hatespeech_coder_7975)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.826087</code></pre>
+</div>
+</div>
+<p>Koderi 7642 i 7975 zajednički su kodirali 23 komentara. Nijednom nisu odabrali odgovor „nejasno” pa tablica ima samo dva retka i dva stupca. U retcima su kodovi kodera 7642, a u stupcima kodovi kodera 7975. Koderi su se složili kod 19 komentara, 14 puta da komentar nije govor mržnje i 5 puta da jest pa je postotak slaganja 82,6 %. Na prvi pogled to je dobar rezultat.</p>
+</section>
+<section id="cohenova-kappa" class="level3" data-number="18.2.2">
+<h3 data-number="18.2.2" class="anchored" data-anchor-id="cohenova-kappa"><span class="header-section-number">18.2.2</span> Cohenova kappa</h3>
+<p>Postotak slaganja ima ozbiljan nedostatak. Dio slaganja nastaje slučajno, čak i kad koderi uopće ne čitaju tekstove. Ako oba kodera gotovo svim komentarima daju odgovor „ne”, složit će se u većini slučajeva samo zato što je taj odgovor čest, a ne zato što se slažu o tome koji su komentari mrzilački. Zato se koriste mjere koje slaganje uspoređuju sa slaganjem koje bismo očekivali da koderi kodove dodjeljuju nasumično. Najpoznatija takva mjera za dva kodera je <strong>Cohenova kappa</strong> (κ).</p>
+<p><span class="math inline">\(\kappa = \frac{p_o - p_e}{1 - p_e}\)</span></p>
+<p>U formuli je <span class="math inline">\(p_o\)</span> opaženi postotak slaganja, a <span class="math inline">\(p_e\)</span> slaganje koje se očekuje slučajno. Ono se računa iz toga koliko često svaki koder koristi svaku kategoriju. Za svaku kategoriju množimo udio tekstova kojima je prvi koder dao tu kategoriju s udjelom tekstova kojima ju je dao drugi koder i umnoške zbrajamo. Kappa jednaka 1 označava savršeno slaganje, 0 slaganje koje nije bolje od slučajnog, a negativne vrijednosti slaganje lošije od slučajnog. Izračunajmo je najprije sami.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio svake kategorije kod svakog kodera</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>p_7642 <span class="ot">&lt;-</span> <span class="fu">prop.table</span>(<span class="fu">table</span>(<span class="fu">factor</span>(pair<span class="sc">$</span>hatespeech_coder_7642, <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">2</span>)))</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>p_7975 <span class="ot">&lt;-</span> <span class="fu">prop.table</span>(<span class="fu">table</span>(<span class="fu">factor</span>(pair<span class="sc">$</span>hatespeech_coder_7975, <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">2</span>)))</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Opaženo i slučajno očekivano slaganje</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>p_o <span class="ot">&lt;-</span> <span class="fu">mean</span>(pair<span class="sc">$</span>hatespeech_coder_7642 <span class="sc">==</span> pair<span class="sc">$</span>hatespeech_coder_7975)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>p_e <span class="ot">&lt;-</span> <span class="fu">sum</span>(p_7642 <span class="sc">*</span> p_7975)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Cohenova kappa</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">p_o =</span> p_o, <span class="at">p_e =</span> p_e, <span class="at">kappa =</span> (p_o <span class="sc">-</span> p_e) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> p_e))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      p_o       p_e     kappa 
+0.8260870 0.5727788 0.5929204 </code></pre>
+</div>
+</div>
+<p>Isti rezultat daje funkcija <code>kappa2()</code> iz paketa <code>irr</code> kojoj zadajemo podatkovni okvir s dva stupca, po jedan za svakog kodera.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Cohenova kappa paketom irr</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa2</span>(pair <span class="sc">|&gt;</span> <span class="fu">select</span>(hatespeech_coder_7642, hatespeech_coder_7975))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> Cohen's Kappa for 2 Raters (Weights: unweighted)
+
+ Subjects = 23 
+   Raters = 2 
+    Kappa = 0.593 
+
+        z = 2.9 
+  p-value = 0.00368 </code></pre>
+</div>
+</div>
+<p>Oba kodera većinu komentara nisu smatrala govorom mržnje pa bi se i nasumičnim odgovaranjem složili kod 57,3 % komentara. Kad to uzmemo u obzir, slaganje je znatno skromnije s kappom od 0,593. Funkcija <code>kappa2()</code> ispisuje i vrijednost <em>p</em> koja govori samo o tome je li slaganje bolje od slučajnog. Za procjenu pouzdanosti to nije dovoljno jer nas zanima je li slaganje dovoljno visoko, a ne samo je li veće od nule. Treba imati na umu i to da je kappa izračunata na samo 23 komentara pa je vrlo nesigurna.</p>
+<p>Obična kappa svako neslaganje smatra jednako velikim. Kod ordinalnih varijabli, poput pitanja vrijeđa li komentar skupinu, to nije opravdano. Odgovori „slažem se” i „potpuno se slažem” razlikuju se mnogo manje nego „uopće se ne slažem” i „potpuno se slažem”. Zato se za ordinalne varijable koristi <strong>ponderirana kappa</strong> (engl. <em>weighted kappa</em>) koja veća neslaganja kažnjava više od manjih. Argumentom <code>weight = "squared"</code> zadajemo da se neslaganje računa kao kvadrat razlike između dvaju odgovora.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tablica slaganja za pitanje o vrijeđanju</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(pair<span class="sc">$</span>insult_coder_7642, pair<span class="sc">$</span>insult_coder_7975)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   
+    0 1 2 3 4
+  0 4 2 1 0 0
+  2 0 0 0 1 0
+  3 0 2 0 1 1
+  4 0 1 0 4 6</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Obična i ponderirana kappa</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa2</span>(pair <span class="sc">|&gt;</span> <span class="fu">select</span>(insult_coder_7642, insult_coder_7975))<span class="sc">$</span>value</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.3082707</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa2</span>(pair <span class="sc">|&gt;</span> <span class="fu">select</span>(insult_coder_7642, insult_coder_7975), <span class="at">weight =</span> <span class="st">"squared"</span>)<span class="sc">$</span>value</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.7655536</code></pre>
+</div>
+</div>
+<p>Tablica pokazuje da su se koderi kod pitanja o vrijeđanju često razilazili, ali uglavnom za jedan stupanj. Koder 7642 nijednom nije odabrao odgovor 1, a odgovor 4 odabrao je kod 11 komentara, dok je koder 7975 tim komentarima često davao 3. Obična kappa iznosi samo 0,308 jer je slaganje u točnom odgovoru slabo. Ponderirana kappa iznosi 0,766 jer koderi gotovo uvijek komentare postavljaju na sličan dio ljestvice. Razina mjerenja varijable tako bitno mijenja zaključak o pouzdanosti pa se mjera uvijek treba odabrati prema razini mjerenja.</p>
+</section>
+<section id="fleissova-kappa" class="level3" data-number="18.2.3">
+<h3 data-number="18.2.3" class="anchored" data-anchor-id="fleissova-kappa"><span class="header-section-number">18.2.3</span> Fleissova kappa</h3>
+<p>Cohenova kappa pretpostavlja dva ista kodera koja kodiraju sve tekstove. U velikim projektima, međutim, tekstove često kodira više kodera, a svaki tekst ne kodiraju isti koderi. Za takve se podatke koristi <strong>Fleissova kappa</strong> koja dopušta više kodera i različite kodere za različite tekstove, ali traži da svaki tekst ima jednak broj kodova. Izdvajamo komentare koje su kodirala točno tri kodera. Budući da su to za svaki komentar drugi koderi, stupce ne imenujemo prema koderima, nego prema redoslijedu kodova (prvi, drugi i treći kod) koji dobivamo funkcijom <code>row_number()</code>. Funkcija <code>kappam.fleiss()</code> traži matricu s jednim retkom za svaki tekst i jednim stupcem za svaki kod.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kodovi komentara s točno tri kodera, u širokom obliku</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>three_coders <span class="ot">&lt;-</span> mhs <span class="sc">|&gt;</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">==</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">position =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(comment_id, position, hatespeech) <span class="sc">|&gt;</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> position, <span class="at">values_from =</span> hatespeech, <span class="at">names_prefix =</span> <span class="st">"code_"</span>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio komentara kojima su sva tri kodera dala isti kod</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>three_coders <span class="sc">|&gt;</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">all_agree =</span> <span class="fu">mean</span>(code_1 <span class="sc">==</span> code_2 <span class="sc">&amp;</span> code_2 <span class="sc">==</span> code_3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 1
+  all_agree
+      &lt;dbl&gt;
+1     0.567</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fleissova kappa</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>three_coders <span class="sc">|&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.matrix</span>() <span class="sc">|&gt;</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kappam.fleiss</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> Fleiss' Kappa for m Raters
+
+ Subjects = 11362 
+   Raters = 3 
+    Kappa = 0.364 
+
+        z = 81.8 
+  p-value = 0 </code></pre>
+</div>
+</div>
+<p>Točno tri kodera kodirala su 11 362 komentara. Sva tri kodera dala su isti odgovor kod 56,7 % komentara, ali je Fleissova kappa samo 0,364 jer je odgovor „ne” toliko čest da bi i slučajno slaganje bilo veliko. Zbog velikog broja komentara vrijednost <em>p</em> je praktički nula što još jednom pokazuje da statistička značajnost ne govori ništa o tome je li pouzdanost dovoljna.</p>
+</section>
+<section id="krippendorffova-alfa" class="level3" data-number="18.2.4">
+<h3 data-number="18.2.4" class="anchored" data-anchor-id="krippendorffova-alfa"><span class="header-section-number">18.2.4</span> Krippendorffova alfa</h3>
+<p>Najopćenitija mjera pouzdanosti je <strong>Krippendorffova alfa</strong> (α). Dopušta bilo koji broj kodera, različit broj kodova za različite tekstove, nedostajuće kodove te nominalne, ordinalne i intervalne varijable. Zato je danas preporučena mjera pouzdanosti u analizi sadržaja. Alfa se ne temelji na slaganju, nego na neslaganju.</p>
+<p><span class="math inline">\(\alpha = 1 - \frac{D_o}{D_e}\)</span></p>
+<p>U formuli je <span class="math inline">\(D_o\)</span> opaženo neslaganje, a <span class="math inline">\(D_e\)</span> neslaganje koje se očekuje slučajno. Alfa jednaka 1 označava savršeno slaganje, a 0 slaganje koje nije bolje od slučajnog. Neslaganje se računa iz <strong>matrice podudarnosti</strong> (engl. <em>coincidence matrix</em>). U nju se upisuju svi parovi kodova koje su različiti koderi dali istom tekstu. Ako je, primjerice, tekst kodiralo troje kodera i dalo mu kodove „da”, „da” i „ne”, iz njega nastaje šest uređenih parova kodova, (da, da), (da, da), (da, ne), (ne, da), (da, ne) i (ne, da). Svaki par ulazi u matricu s težinom 1/(m - 1) gdje je <em>m</em> broj kodova teksta kako bi svaki kod ukupno pridonio jednako. Tekstovi s jednim kodom ne ulaze u izračun jer s njima nemamo što usporediti. Opaženo neslaganje je udio parova u matrici s različitim kodovima, a očekivano neslaganje udio parova s različitim kodovima koji bismo dobili kad bismo sve kodove nasumično rasporedili po tekstovima.</p>
+<p>Za nominalne varijable alfu možemo izračunati u urednom obliku. Za svaki tekst brojimo koliko je puta dobio koji kod, zatim povezujemo te brojeve sa samima sobom kako bismo dobili sve parove kodova i računamo matricu podudarnosti.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Krippendorffova alfa za nominalne varijable</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>krippendorff_nominal <span class="ot">&lt;-</span> <span class="cf">function</span>(data, variable) {</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Broj pojavljivanja svakog koda u svakom tekstu</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  counts <span class="ot">&lt;-</span> data <span class="sc">|&gt;</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">count</span>(comment_id, <span class="at">value =</span> {{ variable }}) <span class="sc">|&gt;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">m =</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(m <span class="sc">&gt;=</span> <span class="dv">2</span>)</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Matrica podudarnosti u urednom obliku</span></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  coincidences <span class="ot">&lt;-</span> counts <span class="sc">|&gt;</span></span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">inner_join</span>(</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>      counts <span class="sc">|&gt;</span> <span class="fu">select</span>(comment_id, <span class="at">value2 =</span> value, <span class="at">n2 =</span> n),</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>      <span class="at">by =</span> <span class="st">"comment_id"</span>,</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">relationship =</span> <span class="st">"many-to-many"</span></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">o =</span> n <span class="sc">*</span> (n2 <span class="sc">-</span> (value <span class="sc">==</span> value2)) <span class="sc">/</span> (m <span class="sc">-</span> <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(value, value2) <span class="sc">|&gt;</span></span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">o =</span> <span class="fu">sum</span>(o), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Ukupan broj kodova po vrijednosti i ukupan broj kodova</span></span>
+<span id="cb30-23"><a href="#cb30-23" aria-hidden="true" tabindex="-1"></a>  totals <span class="ot">&lt;-</span> coincidences <span class="sc">|&gt;</span></span>
+<span id="cb30-24"><a href="#cb30-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(value) <span class="sc">|&gt;</span></span>
+<span id="cb30-25"><a href="#cb30-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">n_value =</span> <span class="fu">sum</span>(o))</span>
+<span id="cb30-26"><a href="#cb30-26" aria-hidden="true" tabindex="-1"></a>  n_total <span class="ot">&lt;-</span> <span class="fu">sum</span>(totals<span class="sc">$</span>n_value)</span>
+<span id="cb30-27"><a href="#cb30-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-28"><a href="#cb30-28" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Opaženo i očekivano neslaganje</span></span>
+<span id="cb30-29"><a href="#cb30-29" aria-hidden="true" tabindex="-1"></a>  d_o <span class="ot">&lt;-</span> coincidences <span class="sc">|&gt;</span></span>
+<span id="cb30-30"><a href="#cb30-30" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(value <span class="sc">!=</span> value2) <span class="sc">|&gt;</span></span>
+<span id="cb30-31"><a href="#cb30-31" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="fu">sum</span>(o)) <span class="sc">|&gt;</span></span>
+<span id="cb30-32"><a href="#cb30-32" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pull</span>() <span class="sc">/</span> n_total</span>
+<span id="cb30-33"><a href="#cb30-33" aria-hidden="true" tabindex="-1"></a>  d_e <span class="ot">&lt;-</span> (n_total<span class="sc">^</span><span class="dv">2</span> <span class="sc">-</span> <span class="fu">sum</span>(totals<span class="sc">$</span>n_value<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">/</span> (n_total <span class="sc">*</span> (n_total <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb30-34"><a href="#cb30-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-35"><a href="#cb30-35" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span> <span class="sc">-</span> d_o <span class="sc">/</span> d_e</span>
+<span id="cb30-36"><a href="#cb30-36" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-37"><a href="#cb30-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-38"><a href="#cb30-38" aria-hidden="true" tabindex="-1"></a><span class="co"># Alfa za komentare s točno tri kodera</span></span>
+<span id="cb30-39"><a href="#cb30-39" aria-hidden="true" tabindex="-1"></a>mhs <span class="sc">|&gt;</span></span>
+<span id="cb30-40"><a href="#cb30-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb30-41"><a href="#cb30-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">==</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-42"><a href="#cb30-42" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb30-43"><a href="#cb30-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">krippendorff_nominal</span>(hatespeech)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.3643749</code></pre>
+</div>
+</div>
+<p>Na istim komentarima s tri kodera alfa iznosi 0,364, gotovo jednako kao Fleissova kappa. To nije slučajno. Fleissova kappa poopćenje je starijeg Scottova koeficijenta pi, a Krippendorff pokazuje da se pi i nominalna alfa s porastom broja tekstova sve manje razlikuju. Prednost alfe je u tome što ne traži jednak broj kodova pa je možemo izračunati na svim komentarima odjednom.</p>
+<p>Paket <code>irr</code> alfu računa funkcijom <code>kripp.alpha()</code> kojoj argumentom <code>method</code> zadajemo razinu mjerenja varijable, <code>"nominal"</code>, <code>"ordinal"</code> ili <code>"interval"</code>. Funkcija traži matricu s jednim retkom za svakog kodera i jednim stupcem za svaki tekst, a nedostajući kodovi označavaju se s <code>NA</code>. Budući da alfa ne ovisi o tome tko je dao koji kod, nego samo o tome koje je kodove dobio svaki tekst, retke ponovno možemo odrediti prema redoslijedu kodova. Tako matrica umjesto gotovo 8000 redaka, koliko ima kodera, ima samo šest, koliko kodova ima komentar s najviše kodova. Pripremu matrice zapisujemo kao funkciju jer ćemo je koristiti za svih deset pitanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica kodova s retcima prema redoslijedu kodova</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>code_matrix <span class="ot">&lt;-</span> <span class="cf">function</span>(data, variable) {</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  data <span class="sc">|&gt;</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">position =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(comment_id, position, <span class="at">value =</span> {{ variable }}) <span class="sc">|&gt;</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> comment_id, <span class="at">values_from =</span> value) <span class="sc">|&gt;</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="sc">-</span>position) <span class="sc">|&gt;</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.matrix</span>()</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Alfa za pitanje o govoru mržnje na svim komentarima bez referentnog skupa</span></span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">code_matrix</span>(hatespeech) <span class="sc">|&gt;</span></span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kripp.alpha</span>(<span class="at">method =</span> <span class="st">"nominal"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> Krippendorff's alpha
+
+ Subjects = 39495 
+   Raters = 6 
+    alpha = 0.361 </code></pre>
+</div>
+</div>
+<p>Sada možemo izračunati alfu za svih deset pitanja i za sve tri razine mjerenja. Funkcijom <code>expand_grid()</code> stvaramo sve kombinacije pitanja i razina mjerenja, a funkcijom <code>map2_dbl()</code> za svaku kombinaciju računamo alfu. Izračun traje nekoliko minuta pa rezultat spremamo u predmemoriju.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Alfa za sva pitanja i sve razine mjerenja</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>mhs_alpha <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(<span class="at">item =</span> mhs_items, <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"nominal"</span>, <span class="st">"ordinal"</span>, <span class="st">"interval"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">alpha =</span> <span class="fu">map2_dbl</span>(item, method, \(item, method) {</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">kripp.alpha</span>(<span class="fu">code_matrix</span>(mhs_regular, <span class="fu">all_of</span>(item)), <span class="at">method =</span> method)<span class="sc">$</span>value</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Tablica s razinama mjerenja u stupcima</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>mhs_alpha <span class="sc">|&gt;</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">alpha =</span> <span class="fu">round</span>(alpha, <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> method, <span class="at">values_from =</span> alpha)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 10 × 4
+   item          nominal ordinal interval
+   &lt;chr&gt;           &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;
+ 1 sentiment       0.318   0.624    0.679
+ 2 respect         0.302   0.626    0.66 
+ 3 insult          0.232   0.587    0.61 
+ 4 humiliate       0.179   0.516    0.526
+ 5 status          0.223   0.386    0.369
+ 6 dehumanize      0.121   0.365    0.366
+ 7 violence        0.174   0.362    0.501
+ 8 genocide        0.143   0.257    0.455
+ 9 attack_defend   0.256   0.542    0.529
+10 hatespeech      0.361   0.441    0.45 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>mhs_alpha <span class="sc">|&gt;</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">item =</span> <span class="fu">fct_reorder</span>(item, alpha, <span class="at">.fun =</span> max)) <span class="sc">|&gt;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> alpha, <span class="at">y =</span> item, <span class="at">colour =</span> method)) <span class="sc">+</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">c</span>(<span class="fl">0.667</span>, <span class="fl">0.8</span>), <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Krippendorffova alfa"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">colour =</span> <span class="st">"Razina mjerenja"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_2_rucno_kodiranje_i_pouzdanost_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Na svim komentarima bez referentnog skupa alfa za pitanje o govoru mržnje iznosi 0,361. Izračun koristi 39 495 komentara, ali komentari s jednim kodom ne pridonose rezultatu.</p>
+<p>Graf i tablica pokazuju dvije stvari. Prvo, alfa jako ovisi o razini mjerenja. Za pitanja s ljestvicom od pet stupnjeva nominalna je alfa niska jer se koderi rijetko slažu u točnom stupnju, a ordinalna i intervalna znatno su veće jer se koderi uglavnom slažu u tome je li komentar bliže jednom ili drugom kraju ljestvice. Pitanja odgovaraju ordinalnoj razini mjerenja pa je ordinalna alfa za njih najprikladnija. Kod pitanja o govoru mržnje izbor razine mjerenja ovisi o tome smatramo li odgovor „nejasno” sredinom između odgovora „ne” i „da” ili posebnom kategorijom.</p>
+<p>Drugo, pouzdanost se znatno razlikuje između pitanja. Najpouzdanija su opća pitanja o tonu komentara (ordinalna alfa 0,624), poštovanju prema skupini (0,626) i vrijeđanju (0,587). Najmanje su pouzdana pitanja o oduzimanju ljudskih obilježja (0,365), pozivu na nasilje (0,362) i pozivu na ubijanje velikog broja ljudi (0,257). To su pitanja o rijetkim i teškim oblicima govora mržnje kod kojih većina kodera odgovara da se uopće ne slaže pa i nekoliko neslaganja jako smanjuje alfu. Upravo mjere koje uzimaju u obzir slučajno slaganje postavljaju vrlo strog zahtjev varijablama kod kojih je jedna kategorija vrlo česta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Alfa za pitanje o govoru mržnje na referentnom skupu</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>mhs <span class="sc">|&gt;</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(comment_id <span class="sc">%in%</span> mhs_reference) <span class="sc">|&gt;</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">code_matrix</span>(hatespeech) <span class="sc">|&gt;</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kripp.alpha</span>(<span class="at">method =</span> <span class="st">"nominal"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> Krippendorff's alpha
+
+ Subjects = 70 
+   Raters = 815 
+    alpha = 0.588 </code></pre>
+</div>
+</div>
+<p>Na referentnom skupu alfa za isto pitanje iznosi 0,588, znatno više nego na ostalim komentarima. Razlog nije u koderima jer su referentne komentare kodirali isti koderi, nego u samim komentarima. Istraživači su ih odabrali kao jasne primjere pojedinih stupnjeva govora mržnje pa ih je lakše kodirati. Pouzdanost tako ovisi i o tekstovima na kojima se mjeri zbog čega se podskup za provjeru pouzdanosti mora odabrati nasumično, a ne među jasnim primjerima.</p>
+</section>
+<section id="koliko-pouzdanosti-je-dovoljno" class="level3" data-number="18.2.5">
+<h3 data-number="18.2.5" class="anchored" data-anchor-id="koliko-pouzdanosti-je-dovoljno"><span class="header-section-number">18.2.5</span> Koliko pouzdanosti je dovoljno?</h3>
+<p>Opće prihvaćeni prag pouzdanosti ne postoji. Krippendorff preporučuje da se koriste samo varijable čija je alfa veća od 0,800, a varijable s alfom između 0,667 i 0,800 samo za oprezne zaključke. Te su granice označene isprekidanim crtama na grafu. Neuendorf navodi da bi vrijednosti od 0,90 i više svi smatrali prihvatljivima, a vrijednosti od 0,80 i više prihvatljivima u većini slučajeva. Ispod toga mišljenja se razilaze, a za mjere koje uzimaju u obzir slučajno slaganje, poput kappe, obično se koriste nešto blaži kriteriji. Prema jednom od takvih kriterija, kappa veća od 0,75 označava izvrsno, od 0,40 do 0,75 dobro, a ispod 0,40 slabo slaganje. Krippendorff ujedno upozorava da izbor praga treba ovisiti o tome koliko bi koštali pogrešni zaključci. Ako o rezultatima ovisi nečija sudbina, primjerice u sudskom postupku, prag mora biti strog.</p>
+<p>Važno je i kako se pouzdanost izvještava. Pouzdanost treba izvijestiti posebno za svaku varijablu, a ne kao prosjek za cijelo kodiranje jer prosjek može prikriti varijable s neprihvatljivo niskom pouzdanošću. Pouzdanost ovisi i o samim tekstovima i koderima na kojima je izračunata pa vrijedi samo za njih, a ne općenito za kodnu knjigu.</p>
+<p>Prema tim mjerilima, kodovi u skupu <em>Measuring Hate Speech</em> nisu pouzdani. Nijedno pitanje ne dostiže alfu od 0,800, a samo pitanje o tonu komentara prelazi 0,667 i to samo ako se tretira kao intervalna varijabla. To ne znači da je skup podataka loš. Autori su upravo zato svaki komentar dali na kodiranje većem broju kodera i za procjenu govora mržnje koristili statistički model koji uzima u obzir strogost svakog kodera. No pokazuje koliko je govor mržnje latentan i subjektivan pojam.</p>
+</section>
+</section>
+<section id="analiza-neslaganja" class="level2" data-number="18.3">
+<h2 data-number="18.3" class="anchored" data-anchor-id="analiza-neslaganja"><span class="header-section-number">18.3</span> Analiza neslaganja</h2>
+<p>Mjera pouzdanosti pokazuje koliko se koderi ne slažu, ali ne i oko čega. Zato je korisno pogledati i samu matricu podudarnosti. Za pitanje o govoru mržnje izračunavamo je na komentarima bez referentnog skupa i za svaki kod pokazujemo kako se raspodjeljuju kodovi koje su isti komentari dobili od drugih kodera.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica podudarnosti za pitanje o govoru mržnje</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>coincidence_matrix <span class="ot">&lt;-</span> mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(comment_id, <span class="at">value =</span> hatespeech) <span class="sc">|&gt;</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">m =</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(m <span class="sc">&gt;=</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>  (\(counts) <span class="fu">inner_join</span>(</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>    counts,</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>    counts <span class="sc">|&gt;</span> <span class="fu">select</span>(comment_id, <span class="at">value2 =</span> value, <span class="at">n2 =</span> n),</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"comment_id"</span>,</span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">relationship =</span> <span class="st">"many-to-many"</span></span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a>  ))() <span class="sc">|&gt;</span></span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">o =</span> n <span class="sc">*</span> (n2 <span class="sc">-</span> (value <span class="sc">==</span> value2)) <span class="sc">/</span> (m <span class="sc">-</span> <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(value, value2) <span class="sc">|&gt;</span></span>
+<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">o =</span> <span class="fu">sum</span>(o), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb39-17"><a href="#cb39-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-18"><a href="#cb39-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio drugih kodova za svaki kod</span></span>
+<span id="cb39-19"><a href="#cb39-19" aria-hidden="true" tabindex="-1"></a>coincidence_matrix <span class="sc">|&gt;</span></span>
+<span id="cb39-20"><a href="#cb39-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(value) <span class="sc">|&gt;</span></span>
+<span id="cb39-21"><a href="#cb39-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> <span class="fu">round</span>(o <span class="sc">/</span> <span class="fu">sum</span>(o), <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb39-22"><a href="#cb39-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>o) <span class="sc">|&gt;</span></span>
+<span id="cb39-23"><a href="#cb39-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> value2, <span class="at">values_from =</span> share)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 4
+# Groups:   value [3]
+  value   `0`   `1`   `2`
+  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1     0 0.801 0.066 0.133
+2     1 0.586 0.103 0.311
+3     2 0.337 0.088 0.574</code></pre>
+</div>
+</div>
+<p>Svaki redak pokazuje, za komentare koje je neki koder označio određenim kodom, koje su kodove ti komentari dobili od drugih kodera. Kad koder odgovori „ne” (0), drugi koderi u 80,1 % slučajeva odgovaraju isto. Kad odgovori „da” (2), drugi koderi odgovaraju isto samo u 57,4 % slučajeva, a u trećini slučajeva odgovaraju „ne”. Najzanimljiviji je srednji redak. Kad koder odgovori „nejasno” (1), drugi koderi isto odgovaraju samo u 10,3 % slučajeva, a najčešće odgovaraju „ne”. Kategorija „nejasno” tako ne opisuje neku skupinu komentara oko koje bi se koderi slagali, nego nesigurnost pojedinog kodera. U doradi kodne knjige takvu bi kategoriju trebalo bolje definirati ili ukloniti.</p>
+<p>Neslaganje može nastati i zato što su neki koderi sustavno stroži ili blaži od drugih. Za svakog kodera i svaki komentar koji je kodirao uspoređujemo njegov kod s kodovima ostalih kodera tog komentara. Kao jednostavnu mjeru računamo razliku između toga je li koder komentar označio kao govor mržnje (1 ili 0) i udjela ostalih kodera koji su ga tako označili. Prosjek tih razlika pokazuje koliko koder u prosjeku češće ili rjeđe od ostalih prepoznaje govor mržnje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Odstupanje svakog kodera od ostalih kodera istih komentara</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>coder_deviation <span class="ot">&lt;-</span> mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">own =</span> hatespeech <span class="sc">==</span> <span class="dv">2</span>,</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">others =</span> (<span class="fu">sum</span>(hatespeech <span class="sc">==</span> <span class="dv">2</span>) <span class="sc">-</span> own) <span class="sc">/</span> (<span class="fu">n</span>() <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(annotator_id) <span class="sc">|&gt;</span></span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">comments =</span> <span class="fu">n</span>(), <span class="at">deviation =</span> <span class="fu">mean</span>(own <span class="sc">-</span> others))</span>
+<span id="cb41-12"><a href="#cb41-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-13"><a href="#cb41-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Raspodjela odstupanja</span></span>
+<span id="cb41-14"><a href="#cb41-14" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(coder_deviation, <span class="fu">aes</span>(<span class="at">x =</span> deviation)) <span class="sc">+</span></span>
+<span id="cb41-15"><a href="#cb41-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.05</span>, <span class="at">fill =</span> <span class="st">"#8B475D"</span>, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb41-16"><a href="#cb41-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Prosječno odstupanje od ostalih kodera"</span>, <span class="at">y =</span> <span class="st">"Broj kodera"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_2_rucno_kodiranje_i_pouzdanost_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio kodera koji odstupaju više od 0,3 u jednom ili drugom smjeru</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>coder_deviation <span class="sc">|&gt;</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">stricter =</span> <span class="fu">mean</span>(deviation <span class="sc">&gt;</span> <span class="fl">0.3</span>), <span class="at">milder =</span> <span class="fu">mean</span>(deviation <span class="sc">&lt;</span> <span class="sc">-</span><span class="fl">0.3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 2
+  stricter milder
+     &lt;dbl&gt;  &lt;dbl&gt;
+1   0.0486 0.0424</code></pre>
+</div>
+</div>
+<p>Većina kodera nalazi se oko nule, odnosno govor mržnje prepoznaju jednako često kao ostali koderi istih komentara. Raspodjela je ipak široka. Oko 4,9 % kodera u prosjeku za više od 30 postotnih bodova češće od ostalih odgovara da je komentar govor mržnje, a oko 4,2 % kodera isto toliko rjeđe. Budući da je svaki koder kodirao samo dvadesetak komentara, dio tog odstupanja je slučajan. No to je i razlog zašto su autori skupa za procjenu govora mržnje koristili model koji strogost svakog kodera procjenjuje i uzima u obzir. Kad u vlastitom istraživanju imamo malo kodera, ovakva analiza može otkriti kodera koji kodnu knjigu razumije drugačije od ostalih pa ga treba dodatno obučiti.</p>
+</section>
+<section id="tko-procjenjuje" class="level2" data-number="18.4">
+<h2 data-number="18.4" class="anchored" data-anchor-id="tko-procjenjuje"><span class="header-section-number">18.4</span> Tko procjenjuje?</h2>
+<p>Neslaganje među koderima ne mora biti samo pogreška. Kad je pojam subjektivan, ljudi ga mogu različito doživljavati zbog vlastitog iskustva i položaja u društvu. Zato je bitan pristup u kojem se neslaganje ne uklanja, nego bilježi i istražuje. Podaci o koderima to omogućuju. Pitamo, primjerice, procjenjuju li žene komentare usmjerene protiv žena drugačije od muškaraca.</p>
+<p>Komentar smatramo usmjerenim protiv žena ako je više od polovine njegovih kodera kao metu komentara označilo žene. Pritom ne uspoređujemo jednostavno sve kodove žena i muškaraca jer su žene i muškarci kodirali različite komentare. Usporedba je poštena samo ako isti komentar procjenjuju i žene i muškarci. Zato za svaki komentar koji su kodirali i žene i muškarci računamo udio kodera svakog spola koji su komentar označili kao govor mržnje, a zatim prosječnu razliku tih udjela.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Komentari koje je više od polovine kodera označilo kao usmjerene protiv žena</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>women_targeted <span class="ot">&lt;-</span> mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">2</span>, <span class="fu">mean</span>(target_gender_women) <span class="sc">&gt;</span> <span class="fl">0.5</span>) <span class="sc">|&gt;</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(annotator_gender <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"female"</span>, <span class="st">"male"</span>))</span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Usporedba žena i muškaraca na istim komentarima</span></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>women_targeted <span class="sc">|&gt;</span></span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id, annotator_gender) <span class="sc">|&gt;</span></span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">hate =</span> <span class="fu">mean</span>(hatespeech <span class="sc">==</span> <span class="dv">2</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> annotator_gender, <span class="at">values_from =</span> hate) <span class="sc">|&gt;</span></span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>() <span class="sc">|&gt;</span></span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">comments =</span> <span class="fu">n</span>(), <span class="at">female =</span> <span class="fu">mean</span>(female), <span class="at">male =</span> <span class="fu">mean</span>(male), <span class="at">difference =</span> <span class="fu">mean</span>(female <span class="sc">-</span> male))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 4
+  comments female  male difference
+     &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt;      &lt;dbl&gt;
+1     3926  0.303 0.261     0.0419</code></pre>
+</div>
+</div>
+<p>Na 3926 komentara usmjerenih protiv žena koje su kodirali i žene i muškarci, žene su komentar u prosjeku označile kao govor mržnje u 30,3 % slučajeva, a muškarci u 26,1 %. Kad isti komentar procjenjuju, žene ga dakle za oko 4 postotna boda češće prepoznaju kao govor mržnje. Razlika nije velika, ali je sustavna jer potječe s velikog broja komentara.</p>
+<p>Isti postupak možemo primijeniti i na komentare usmjerene protiv osoba crne rase, uspoređujući kodere koji su se izjasnili kao osobe crne rase s ostalim koderima te na političku orijentaciju kodera. Za političku orijentaciju koristimo sve komentare, a orijentaciju svodimo na tri kategorije.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Komentari usmjereni protiv osoba crne rase, koderi crne rase i ostali koder</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">2</span>, <span class="fu">mean</span>(target_race_black) <span class="sc">&gt;</span> <span class="fl">0.5</span>) <span class="sc">|&gt;</span></span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">coder =</span> <span class="fu">if_else</span>(annotator_race_black, <span class="st">"black"</span>, <span class="st">"other"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id, coder) <span class="sc">|&gt;</span></span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">hate =</span> <span class="fu">mean</span>(hatespeech <span class="sc">==</span> <span class="dv">2</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> coder, <span class="at">values_from =</span> hate) <span class="sc">|&gt;</span></span>
+<span id="cb46-10"><a href="#cb46-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>() <span class="sc">|&gt;</span></span>
+<span id="cb46-11"><a href="#cb46-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">comments =</span> <span class="fu">n</span>(), <span class="at">black =</span> <span class="fu">mean</span>(black), <span class="at">other =</span> <span class="fu">mean</span>(other), <span class="at">difference =</span> <span class="fu">mean</span>(black <span class="sc">-</span> other))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 4
+  comments black other difference
+     &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;      &lt;dbl&gt;
+1      814 0.393 0.390    0.00287</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Liberalni i konzervativni koderi na istim komentarima</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">ideology =</span> <span class="fu">case_when</span>(</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_detect</span>(annotator_ideology, <span class="st">"liberal"</span>) <span class="sc">~</span> <span class="st">"liberal"</span>,</span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_detect</span>(annotator_ideology, <span class="st">"conservative"</span>) <span class="sc">~</span> <span class="st">"conservative"</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>  )) <span class="sc">|&gt;</span></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(ideology)) <span class="sc">|&gt;</span></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id, ideology) <span class="sc">|&gt;</span></span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">hate =</span> <span class="fu">mean</span>(hatespeech <span class="sc">==</span> <span class="dv">2</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> ideology, <span class="at">values_from =</span> hate) <span class="sc">|&gt;</span></span>
+<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>() <span class="sc">|&gt;</span></span>
+<span id="cb48-12"><a href="#cb48-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">comments =</span> <span class="fu">n</span>(), <span class="at">liberal =</span> <span class="fu">mean</span>(liberal), <span class="at">conservative =</span> <span class="fu">mean</span>(conservative), <span class="at">difference =</span> <span class="fu">mean</span>(liberal <span class="sc">-</span> conservative))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 4
+  comments liberal conservative difference
+     &lt;int&gt;   &lt;dbl&gt;        &lt;dbl&gt;      &lt;dbl&gt;
+1    13285   0.256        0.278    -0.0215</code></pre>
+</div>
+</div>
+<p>Rezultati se razlikuju od rezultata za žene. Na 814 komentara usmjerenih protiv osoba crne rase koderi koji su se izjasnili kao osobe crne rase i ostali koderi gotovo se ne razlikuju jer su komentar kao govor mržnje označili u 39,3 % i 39,0 % slučajeva. Liberalni koderi na istim komentarima govor mržnje prepoznaju nešto rjeđe od konzervativnih, za oko 2 postotna boda. Sachdeva i suradnici pokazali su da koderi govor usmjeren protiv skupine kojoj sami pripadaju češće procjenjuju kao mrzilački, ali su za to koristili složeniji model koji uzima u obzir i strogost kodera. Naše jednostavne usporedbe pokazuju da takve razlike postoje kod nekih skupina, ali ne kod svih, i da su manje od razlika između pojedinih kodera.</p>
+</section>
+<section id="od-kodova-do-zlatnog-standarda" class="level2" data-number="18.5">
+<h2 data-number="18.5" class="anchored" data-anchor-id="od-kodova-do-zlatnog-standarda"><span class="header-section-number">18.5</span> Od kodova do zlatnog standarda</h2>
+<p>Kad tekstove kodira više kodera, za svaki tekst treba odrediti jedan, konačni kod. Najčešća su dva načina. Neslaganja se mogu <strong>razriješiti raspravom</strong> u kojoj koderi ili istraživač pregledaju svaki sporni tekst i dogovore konačni kod. Kad je tekstova mnogo, a koder po tekstu više, koristi se <strong>većinsko glasanje</strong> u kojem tekst dobiva kod koji mu je dala većina kodera. Tako dobiveni kodovi zatim služe kao zlatni standard.</p>
+<p>Zlatni standard određujemo većinskim glasanjem za komentare koje su kodirala barem tri kodera. Komentar smatramo govorom mržnje ako ga je kao govor mržnje označilo više od polovine kodera, a ne smatramo ga govorom mržnje ako ga je tako označilo manje od polovine. Komentare kod kojih je točno polovina kodera odgovorila potvrdno izostavljamo jer za njih većine nema.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Zlatni standard većinskim glasanjem</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>gold_standard <span class="ot">&lt;-</span> mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">share =</span> <span class="fu">mean</span>(hatespeech <span class="sc">==</span> <span class="dv">2</span>), <span class="at">text =</span> <span class="fu">first</span>(text)) <span class="sc">|&gt;</span></span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">gold =</span> <span class="fu">case_when</span>(share <span class="sc">&gt;</span> <span class="fl">0.5</span> <span class="sc">~</span> <span class="cn">TRUE</span>, share <span class="sc">&lt;</span> <span class="fl">0.5</span> <span class="sc">~</span> <span class="cn">FALSE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(gold))</span>
+<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb50-9"><a href="#cb50-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj komentara prema zlatnom standardu</span></span>
+<span id="cb50-10"><a href="#cb50-10" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(gold_standard, gold)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  gold      n
+  &lt;lgl&gt; &lt;int&gt;
+1 FALSE 12705
+2 TRUE   3908</code></pre>
+</div>
+</div>
+<p>Od komentara s barem tri kodera, 3908 ih je većina kodera označila kao govor mržnje, a 12 705 ne. Govor mržnje tako čini 23,5 % komentara zlatnog standarda. To je mnogo više nego na samim društvenim mrežama jer su istraživači komentare s govorom mržnje namjerno birali češće.</p>
+<p>Zlatni standard sada možemo iskoristiti za provjeru automatske metode, kao u prethodnom poglavlju. Provjerit ćemo jednostavno pravilo prema kojem je komentar govor mržnje ako ima više negativnih nego pozitivnih riječi prema leksikonu <code>bing</code>. Iz leksikona uklanjamo dvostruke unose riječi jer su neke riječi u njemu označene i kao pozitivne i kao negativne. Uz preciznost i odziv računamo i <strong>mjeru F1</strong>, harmonijsku sredinu preciznosti i odziva, koja oba dijela svodi na jedan broj. Za usporedbu računamo i <strong>točnost</strong> (engl. <em>accuracy</em>), udio komentara koje je pravilo ispravno razvrstalo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Mjere slaganja sa zlatnim standardom</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>evaluate <span class="ot">&lt;-</span> <span class="cf">function</span>(truth, predicted) {</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">precision =</span> <span class="fu">mean</span>(truth[predicted]),</span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">recall =</span> <span class="fu">mean</span>(predicted[truth]),</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">f1 =</span> <span class="dv">2</span> <span class="sc">*</span> precision <span class="sc">*</span> recall <span class="sc">/</span> (precision <span class="sc">+</span> recall),</span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">accuracy =</span> <span class="fu">mean</span>(truth <span class="sc">==</span> predicted)</span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj pozitivnih i negativnih riječi u svakom komentaru</span></span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a>comment_sentiment <span class="ot">&lt;-</span> gold_standard <span class="sc">|&gt;</span></span>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(comment_id, text) <span class="sc">|&gt;</span></span>
+<span id="cb52-14"><a href="#cb52-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb52-15"><a href="#cb52-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">distinct</span>(<span class="fu">get_sentiments</span>(<span class="st">"bing"</span>), word, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>), <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb52-16"><a href="#cb52-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(comment_id, sentiment) <span class="sc">|&gt;</span></span>
+<span id="cb52-17"><a href="#cb52-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> sentiment, <span class="at">values_from =</span> n, <span class="at">values_fill =</span> <span class="dv">0</span>)</span>
+<span id="cb52-18"><a href="#cb52-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-19"><a href="#cb52-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Usporedba pravila sa zlatnim standardom</span></span>
+<span id="cb52-20"><a href="#cb52-20" aria-hidden="true" tabindex="-1"></a>gold_standard <span class="sc">|&gt;</span></span>
+<span id="cb52-21"><a href="#cb52-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(comment_sentiment, <span class="at">by =</span> <span class="st">"comment_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb52-22"><a href="#cb52-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb52-23"><a href="#cb52-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">c</span>(positive, negative), \(x) <span class="fu">replace_na</span>(x, <span class="dv">0</span>)),</span>
+<span id="cb52-24"><a href="#cb52-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">predicted =</span> negative <span class="sc">&gt;</span> positive</span>
+<span id="cb52-25"><a href="#cb52-25" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb52-26"><a href="#cb52-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">evaluate</span>(gold, predicted))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 4
+  precision recall    f1 accuracy
+      &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;
+1     0.331  0.680 0.445    0.601</code></pre>
+</div>
+</div>
+<p>Pravilo prepoznaje 68,0 % komentara s govorom mržnje, ali je samo trećina komentara koje označi doista govor mržnje (preciznost 0,331). Mjera F1 iznosi 0,445, a točnost 0,601. Točnost je pritom manja nego što bi je imalo pravilo koje nijedan komentar ne označava kao govor mržnje, a koje bi zbog prevlasti takvih komentara imalo točnost 0,765. Zato se kod neuravnoteženih kategorija točnost ne koristi kao jedina mjera. Negativan ton i govor mržnje očito nisu isto jer su mnogi negativni komentari samo ljuti ili kritični, a ne mrzilački.</p>
+<p>Koliko je to dobro? Korisno je usporediti rezultat s tim koliko se pojedini koder slaže s ostalim koderima. Za komentare koje su kodirala barem četiri kodera svaki kod usporedimo s većinom ostalih kodera tog komentara. Tako dobivamo okvirnu gornju granicu onoga što bi automatska metoda mogla postići. Ako se ni ljudi međusobno ne slažu više od toga, ne možemo očekivati da će se računalo s njima slagati više.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Svaki koder u usporedbi s većinom ostalih kodera istog komentara</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>mhs_regular <span class="sc">|&gt;</span></span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(comment_id) <span class="sc">|&gt;</span></span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">4</span>) <span class="sc">|&gt;</span></span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">others =</span> (<span class="fu">sum</span>(hatespeech <span class="sc">==</span> <span class="dv">2</span>) <span class="sc">-</span> (hatespeech <span class="sc">==</span> <span class="dv">2</span>)) <span class="sc">/</span> (<span class="fu">n</span>() <span class="sc">-</span> <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb54-6"><a href="#cb54-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb54-7"><a href="#cb54-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(others <span class="sc">!=</span> <span class="fl">0.5</span>) <span class="sc">|&gt;</span></span>
+<span id="cb54-8"><a href="#cb54-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">evaluate</span>(<span class="at">truth =</span> others <span class="sc">&gt;</span> <span class="fl">0.5</span>, <span class="at">predicted =</span> hatespeech <span class="sc">==</span> <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 4
+  precision recall    f1 accuracy
+      &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;
+1     0.627  0.675 0.651    0.817</code></pre>
+</div>
+</div>
+<p>Pojedini koder slaže se s većinom ostalih kodera s preciznošću 0,627, odzivom 0,675 i mjerom F1 od 0,651. Ni ljudi se dakle međusobno ne slažu u potpunosti, ali se slažu mnogo više od pravila temeljenog na rječniku. Takva usporedba daje mjeru za procjenu automatske metode. Metoda koja bi se sa zlatnim standardom slagala kao prosječni koder bila bi jednako dobra kao čovjek, a više od toga zbog nepouzdanosti samog zlatnog standarda ne možemo ni očekivati.</p>
+</section>
+<section id="subjektivnost-i-ograničenja" class="level2" data-number="18.6">
+<h2 data-number="18.6" class="anchored" data-anchor-id="subjektivnost-i-ograničenja"><span class="header-section-number">18.6</span> Subjektivnost i ograničenja</h2>
+<p>Ručno kodiranje obično se smatra najboljom mjerom sadržaja teksta jer ljudi razumiju kontekst, ironiju i namjeru. No ovo je poglavlje pokazalo da i ljudska procjena ima ograničenja. Pouzdanost ovisi o kodnoj knjizi, obuci kodera, vrsti sadržaja i samim koderima. Kod latentnih pojmova, poput govora mržnje, koderi se mogu znatno razilaziti čak i kad su odgovori na pitanja jasno zadani.</p>
+<p>Pritom treba razlikovati dvije vrste neslaganja. Jedno je pogreška koja nastaje zbog nepažnje, umora ili nejasnih pravila i nju treba smanjiti boljom kodnom knjigom i obukom. Drugo je stvarna razlika u tome kako različiti ljudi doživljavaju isti tekst, kao što smo vidjeli kod procjene komentara usmjerenih protiv žena. Takvu razliku nije moguće ukloniti obukom, a kad bi zlatni standard nastao samo većinskim glasanjem, glasovi manjine u njemu bi jednostavno nestali. Za sociologiju je ta razlika i sama po sebi zanimljiva jer pokazuje da značenje teksta nije samo u tekstu, nego i u onima koji ga čitaju.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./6_1_analiza_pomocu_rjecnika.html" class="pagination-link" aria-label="Analiza pomoću rječnika">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./6_3_nadzirano_strojno_ucenje.html" class="pagination-link" aria-label="Nadzirano strojno učenje">
+        <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

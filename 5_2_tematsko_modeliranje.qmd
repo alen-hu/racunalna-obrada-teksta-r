@@ -37,7 +37,7 @@ walk(1:12, \(month) {
   Sys.sleep(15)
   request(paste0("https://api.nytimes.com/svc/archive/v1/2020/", month, ".json")) |>
     req_url_query(`api-key` = Sys.getenv("NYT_API_KEY")) |>
-    req_user_agent("Analiza teksta u R-u (udzbenik)") |>
+    req_user_agent("Racunalna obrada teksta u R-u") |>
     req_retry(max_tries = 4, backoff = \(attempt) 60) |>
     req_perform() |>
     resp_body_string() |>

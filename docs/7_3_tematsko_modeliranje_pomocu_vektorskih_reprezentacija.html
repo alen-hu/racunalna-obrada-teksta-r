@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Tematski modeli poput LDA-a tekst promatraju kao vreću riječi. Noviji pristup polazi od vektorskih reprezentacija cijelih tekstova, grupira tekstove sličnog značenja i zatim za svaku skupinu traži riječi koje je najbolje opisuju. U ovom poglavlju tako pronalazimo teme u projektima iz društvenih i humanističkih znanosti koje je Europska unija financirala kroz program Obzor 2020, a nazive tema predlaže lokalni jezični model.">
+
+<title>23&nbsp; Tematsko modeliranje pomoću vektorskih reprezentacija – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" rel="next">
+<link href="./7_2_transformeri_i_veliki_jezicni_modeli.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html">MODERNA OBRADA PRIRODNOGA JEZIKA</a></li><li class="breadcrumb-item"><a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html">MODERNA OBRADA PRIRODNOGA JEZIKA</a></li><li class="breadcrumb-item"><a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></h1>
+                  <div>
+        <div class="description">
+          Tematski modeli poput LDA-a tekst promatraju kao vreću riječi. Noviji pristup polazi od vektorskih reprezentacija cijelih tekstova, grupira tekstove sličnog značenja i zatim za svaku skupinu traži riječi koje je najbolje opisuju. U ovom poglavlju tako pronalazimo teme u projektima iz društvenih i humanističkih znanosti koje je Europska unija financirala kroz program Obzor 2020, a nazive tema predlaže lokalni jezični model.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#vektorske-reprezentacije" id="toc-vektorske-reprezentacije" class="nav-link active" data-scroll-target="#vektorske-reprezentacije"><span class="header-section-number">23.1</span> Vektorske reprezentacije</a></li>
+  <li><a href="#smanjivanje-broja-dimenzija" id="toc-smanjivanje-broja-dimenzija" class="nav-link" data-scroll-target="#smanjivanje-broja-dimenzija"><span class="header-section-number">23.2</span> Smanjivanje broja dimenzija</a></li>
+  <li><a href="#grupiranje" id="toc-grupiranje" class="nav-link" data-scroll-target="#grupiranje"><span class="header-section-number">23.3</span> Grupiranje</a></li>
+  <li><a href="#opisivanje-tema" id="toc-opisivanje-tema" class="nav-link" data-scroll-target="#opisivanje-tema"><span class="header-section-number">23.4</span> Opisivanje tema</a>
+  <ul class="collapse">
+  <li><a href="#inačica-tf-idf-a-za-skupine" id="toc-inačica-tf-idf-a-za-skupine" class="nav-link" data-scroll-target="#inačica-tf-idf-a-za-skupine"><span class="header-section-number">23.4.1</span> Inačica tf-idf-a za skupine</a></li>
+  <li><a href="#najtipičniji-projekti" id="toc-najtipičniji-projekti" class="nav-link" data-scroll-target="#najtipičniji-projekti"><span class="header-section-number">23.4.2</span> Najtipičniji projekti</a></li>
+  </ul></li>
+  <li><a href="#nazivi-tema-jezičnim-modelom" id="toc-nazivi-tema-jezičnim-modelom" class="nav-link" data-scroll-target="#nazivi-tema-jezičnim-modelom"><span class="header-section-number">23.5</span> Nazivi tema jezičnim modelom</a></li>
+  <li><a href="#teme-i-područja" id="toc-teme-i-područja" class="nav-link" data-scroll-target="#teme-i-područja"><span class="header-section-number">23.6</span> Teme i područja</a></li>
+  <li><a href="#teme-kroz-vrijeme" id="toc-teme-kroz-vrijeme" class="nav-link" data-scroll-target="#teme-kroz-vrijeme"><span class="header-section-number">23.7</span> Teme kroz vrijeme</a></li>
+  <li><a href="#šum" id="toc-šum" class="nav-link" data-scroll-target="#šum"><span class="header-section-number">23.8</span> Šum</a></li>
+  <li><a href="#stabilnost-tema" id="toc-stabilnost-tema" class="nav-link" data-scroll-target="#stabilnost-tema"><span class="header-section-number">23.9</span> Stabilnost tema</a>
+  <ul class="collapse">
+  <li><a href="#najmanja-veličina-skupine" id="toc-najmanja-veličina-skupine" class="nav-link" data-scroll-target="#najmanja-veličina-skupine"><span class="header-section-number">23.9.1</span> Najmanja veličina skupine</a></li>
+  <li><a href="#slučajnost" id="toc-slučajnost" class="nav-link" data-scroll-target="#slučajnost"><span class="header-section-number">23.9.2</span> Slučajnost</a></li>
+  </ul></li>
+  <li><a href="#usporedba-s-lda-om" id="toc-usporedba-s-lda-om" class="nav-link" data-scroll-target="#usporedba-s-lda-om"><span class="header-section-number">23.10</span> Usporedba s LDA-om</a></li>
+  <li><a href="#ograničenja" id="toc-ograničenja" class="nav-link" data-scroll-target="#ograničenja"><span class="header-section-number">23.11</span> Ograničenja</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U poglavlju o tematskom modeliranju teme smo tražili latentnom Dirichletovom alokacijom. Taj model svaki dokument promatra kao mješavinu tema, a svaku temu kao raspodjelu riječi. Pritom ne vodi računa o redoslijedu riječi ni o tome da različite riječi mogu imati slično značenje. Zato vreća riječi ne mora dobro prikazati dokument. Riječi <em>big</em> i <em>large</em> za LDA su jednako različite kao <em>big</em> i <em>banana</em>, a lematizacija tu ne pomaže jer te riječi nemaju zajednički korijen.</p>
+<p>U prethodna dva poglavlja vidjeli smo da vektorske reprezentacije rješavaju upravo taj problem. Tekstovi sličnog značenja dobivaju bliske vektore čak i kad ne dijele riječi. Iz toga proizlazi jednostavna zamisao. Ako su tekstovi o istoj temi blizu jedni drugima, onda teme možemo pronaći tako da grupiramo vektore tekstova. Angelov gusto područje u prostoru vektora tumači kao skup tekstova o istoj temi, a broj takvih područja kao broj tema u zbirci. Na toj se zamisli temelje modeli Top2Vec i BERTopic.</p>
+<p>BERTopic radi u tri koraka:</p>
+<ol type="1">
+<li><p>Najprije svaki dokument jezičnim modelom pretvara u vektor.</p></li>
+<li><p>Zatim smanjuje broj dimenzija tih vektora i grupira ih tako da svaka skupina bude jedna tema.</p></li>
+<li><p>Na kraju za svaku skupinu računa koje je riječi najbolje razlikuju od ostalih.</p></li>
+</ol>
+<p>Koraci su međusobno neovisni pa se svaki može izvesti drugom metodom. Zato BERTopic nije toliko jedan model koliko postupak sastavljen od nekoliko alata.</p>
+<p>U ovom poglavlju taj postupak gradimo korak po korak u R-u s alatima koje uglavnom već poznajemo. Vektore računamo lokalnim modelom <code>nomic-embed-text</code>, kao u prethodnom poglavlju, dimenzije smanjujemo metodom UMAP, grupiramo metodom HDBSCAN, a riječi koje opisuju teme tražimo inačicom tf-idf-a. Kao dodatni korak, lokalni jezični model <code>qwen2.5:7b</code> predlaže nazive tema. Na kraju provjeravamo koliko su teme stabilne i uspoređujemo ih s temama LDA-a.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: Obzor 2020">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: Obzor 2020
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Obzor 2020 bio je okvirni program Europske unije za istraživanje i inovacije od 2014. do 2020. godine. Podaci o svim projektima objavljeni su u bazi CORDIS, a za svaki projekt postoje naslov, ciljevi projekta, ključne riječi, datumi, iznosi i shema financiranja. Ciljevi projekta su zapravo sažetak u kojem istraživači opisuju što žele istražiti i zašto. Takvi tekstovi dobro odgovaraju tematskom modeliranju. Pisani su jednakim stilom, približno su jednako dugi, a pokrivaju vrlo različita područja.</p>
+<p>Projektima su pridružena i područja iz klasifikacije EuroSciVoc, europskog rječnika znanstvenih područja. Uz pomoć tih područja izdvajamo projekte iz društvenih i humanističkih znanosti, a kasnije ćemo ih usporediti s temama koje pronađemo.</p>
+<p>Podaci su objavljeni kao otvoreni podaci na portalu data.europa.eu u jednoj zip datoteci s nekoliko datoteka CSV. Datoteka <code>project.csv</code> sadrži projekte, a <code>euroSciVoc.csv</code> područja projekata. CORDIS podatke osvježava jednom mjesečno pa kasnije preuzimanje može dati malo drukčije podatke. Rezultati u ovom poglavlju dobiveni su na datotekama koje je CORDIS objavio 5. studenoga 2026.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"data/cordis"</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>zip_file <span class="ot">&lt;-</span> <span class="st">"data/cordis/cordis-h2020projects-csv.zip"</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(zip_file)) {</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">download.file</span>(</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"https://cordis.europa.eu/data/cordis-h2020projects-csv.zip"</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    zip_file, <span class="at">mode =</span> <span class="st">"wb"</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">unzip</span>(zip_file, <span class="at">exdir =</span> <span class="st">"data/cordis"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Uz poznate pakete koristimo paket <code>uwot</code> za smanjivanje dimenzija, <code>dbscan</code> za grupiranje i <code>topicmodels</code> za usporedbu s LDA-om. Pakete <code>ollamar</code> i <code>ellmer</code> koristimo samo u kodu koji se ne izvršava pri renderiranju, jer su njihovi rezultati spremljeni.</p>
+<p>Datoteka <code>project.csv</code> kao razdjelnik koristi točku sa zarezom, a sva su polja u navodnicima. Pokušajmo je učitati na uobičajeni način.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>projects_readr <span class="ot">&lt;-</span> <span class="fu">read_delim</span>(<span class="st">"data/cordis/project.csv"</span>, <span class="at">delim =</span> <span class="st">";"</span>, <span class="at">show_col_types =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj redaka s problemima</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(<span class="fu">problems</span>(projects_readr))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 286</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Jedan od projekata</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>projects_readr <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(id <span class="sc">==</span> <span class="dv">633085</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, totalCost, ecMaxContribution)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+      id totalCost ecMaxContribution
+   &lt;dbl&gt;     &lt;dbl&gt;             &lt;dbl&gt;
+1 633085 600000004           6000000</code></pre>
+</div>
+</div>
+<p>Funkcija <code>read_delim()</code> javlja 286 problema, a u ispisu je i jedna greška koju ne javlja. Ukupni trošak projekta 633085 učitan je kao 600 000 004 eura, a najveći doprinos Europske komisije kao 6 000 000 eura. U datoteci piše <code>"6000000,04"</code>, odnosno iznos je zapisan s decimalnim zarezom. Funkcija je zarez protumačila kao oznaku tisućica i iz iznosa od šest milijuna napravila šesto milijuna. Problemi su druge vrste. U nekim ciljevima projekata navodnici nisu ispravno udvostručeni pa se tekst raspada na više stupaca.</p>
+<p>Zato pišemo vlastitu funkciju za učitavanje. Svaki zapis u datoteci počinje novim retkom s identifikatorom projekta u navodnicima pa datoteku najprije dijelimo na zapise na mjestima gdje počinje takav redak. Ciljevi projekata mogu sadržavati prijelome redaka pa ne možemo jednostavno dijeliti na svakom retku. Polja zatim izdvajamo regularnim izrazom koji opisuje cijeli zapis s 21 skupinom u zagradama, po jednom za svaki stupac osim stupca <code>frameworkProgramme</code> koji je uvijek <code>"H2020"</code>. Iznosi su opisani kao znamenke s točkom ili zarezom, datumi kao znamenke i crtice, a tekstualna polja kao bilo koji niz znakova. Ključ je u tome što je nakon ciljeva projekta uvijek datum i vrijeme posljednje izmjene pa regularni izraz zna gdje ciljevi završavaju, čak i kad sadrže neispravne navodnike ili točke sa zarezom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>read_cordis <span class="ot">&lt;-</span> <span class="cf">function</span>(file) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Zapisi počinju retkom s identifikatorom projekta u navodnicima</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  records <span class="ot">&lt;-</span> <span class="fu">read_file</span>(file) <span class="sc">|&gt;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_split_1</span>(<span class="st">"</span><span class="sc">\r</span><span class="st">?</span><span class="sc">\n</span><span class="st">(?=</span><span class="sc">\"\\</span><span class="st">d+</span><span class="sc">\"</span><span class="st">;</span><span class="sc">\"</span><span class="st">)"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tail</span>(<span class="sc">-</span><span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove</span>(<span class="st">"</span><span class="sc">\r</span><span class="st">?</span><span class="sc">\n</span><span class="st">$"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Regularni izraz za cijeli zapis</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  pattern <span class="ot">&lt;-</span> <span class="fu">str_c</span>(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">'^"(</span><span class="sc">\\</span><span class="st">d+)";"(.*?)";"(</span><span class="sc">\\</span><span class="st">w*)";"(.*?)";"([</span><span class="sc">\\</span><span class="st">d-]*)";"([</span><span class="sc">\\</span><span class="st">d-]*)";"([</span><span class="sc">\\</span><span class="st">d.,]*)";"([</span><span class="sc">\\</span><span class="st">d.,]*)";'</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">'"(.*?)";"([</span><span class="sc">\\</span><span class="st">d-]*)";"H2020";"(.*?)";"(.*?)";"(.*?)";"(.*?)";'</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">'"(.*)";"(</span><span class="sc">\\</span><span class="st">d{4}-</span><span class="sc">\\</span><span class="st">d</span><span class="sc">\\</span><span class="st">d-</span><span class="sc">\\</span><span class="st">d</span><span class="sc">\\</span><span class="st">d </span><span class="sc">\\</span><span class="st">d</span><span class="sc">\\</span><span class="st">d:</span><span class="sc">\\</span><span class="st">d</span><span class="sc">\\</span><span class="st">d:</span><span class="sc">\\</span><span class="st">d</span><span class="sc">\\</span><span class="st">d)";"(</span><span class="sc">\\</span><span class="st">d*)";"(.*?)";"(.*)";"(</span><span class="sc">\\</span><span class="st">w*)";"(.*?)"$'</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  cols <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"acronym"</span>, <span class="st">"status"</span>, <span class="st">"title"</span>, <span class="st">"startDate"</span>, <span class="st">"endDate"</span>, <span class="st">"totalCost"</span>, <span class="st">"ecMaxContribution"</span>, <span class="st">"topics"</span>, <span class="st">"ecSignatureDate"</span>, <span class="st">"masterCall"</span>, <span class="st">"subCall"</span>, <span class="st">"fundingScheme"</span>, <span class="st">"nature"</span>, <span class="st">"objective"</span>, <span class="st">"contentUpdateDate"</span>, <span class="st">"rcn"</span>, <span class="st">"grantDoi"</span>, <span class="st">"keywords"</span>, <span class="st">"humanValidated"</span>, <span class="st">"legalBasis"</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">str_match</span>(records, <span class="fu">regex</span>(pattern, <span class="at">dotall =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Prekid ako neki zapis ne odgovara regularnom izrazu</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stopifnot</span>(<span class="sc">!</span><span class="fu">anyNA</span>(m[, <span class="dv">1</span>]))</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  unquote <span class="ot">&lt;-</span> \(x) x <span class="sc">|&gt;</span> <span class="fu">str_replace_all</span>(<span class="st">'""'</span>, <span class="st">'"'</span>) <span class="sc">|&gt;</span> <span class="fu">str_remove_all</span>(<span class="st">'^"|"$'</span>) <span class="sc">|&gt;</span> <span class="fu">str_squish</span>()</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  m[, <span class="sc">-</span><span class="dv">1</span>] <span class="sc">|&gt;</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>(<span class="at">.name_repair =</span> <span class="sc">~</span>cols) <span class="sc">|&gt;</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(<span class="fu">c</span>(title, objective, keywords), unquote),</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(<span class="fu">c</span>(totalCost, ecMaxContribution), \(x) <span class="fu">parse_number</span>(x, <span class="at">locale =</span> <span class="fu">locale</span>(<span class="at">decimal_mark =</span> <span class="st">","</span>))),</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>      <span class="fu">across</span>(<span class="fu">c</span>(startDate, endDate, ecSignatureDate), as_date)</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>projects <span class="ot">&lt;-</span> <span class="fu">read_cordis</span>(<span class="st">"data/cordis/project.csv"</span>)</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(projects)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 35389</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>projects <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(id <span class="sc">==</span> <span class="st">"633085"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, totalCost, ecMaxContribution)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+  id     totalCost ecMaxContribution
+  &lt;chr&gt;      &lt;dbl&gt;             &lt;dbl&gt;
+1 633085  6000000.           6000000</code></pre>
+</div>
+</div>
+<p>Sada su učitana sva 35 389 projekta, a iznos projekta 633085 je točan. Funkcija <code>stopifnot()</code> zaustavila bi izvršavanje da neki zapis ne odgovara regularnom izrazu pa znamo da nijedan zapis nije izgubljen. Ovaj primjer pokazuje zašto podatke uvijek treba provjeriti, čak i kad dolaze iz službenog izvora. Problemi s navodnicima bili su vidljivi u upozorenju, ali pogrešni iznosi nisu, a da smo analizirali iznose financiranja, rezultati bi bili pogrešni bez ikakvog upozorenja.</p>
+<p>U datoteci <code>euroSciVoc.csv</code> svaki je redak jedno područje jednog projekta, a stupac <code>euroSciVocPath</code> sadrži putanju od najšireg do najužeg područja, primjerice <em>social sciences/sociology/governance</em>. Projekt može imati više područja. Zadržavamo projekte kojima su sva područja iz društvenih (<em>social sciences</em>) ili humanističkih znanosti (<em>humanities</em>). Za svaki projekt spajamo naslov i ciljeve u jedan tekst.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Projekti kojima su sva područja iz društvenih ili humanističkih znanosti</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>euroscivoc <span class="ot">&lt;-</span> <span class="fu">read_delim</span>(</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"data/cordis/euroSciVoc.csv"</span>,</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">delim =</span> <span class="st">";"</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">col_types =</span> <span class="fu">cols</span>(<span class="at">.default =</span> <span class="st">"c"</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ssh_ids <span class="ot">&lt;-</span> euroscivoc <span class="sc">|&gt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">field =</span> <span class="fu">word</span>(euroSciVocPath, <span class="dv">1</span>, <span class="at">sep =</span> <span class="st">"/"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(projectID) <span class="sc">|&gt;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">all</span>(field <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"social sciences"</span>, <span class="st">"humanities"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(projectID) <span class="sc">|&gt;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">pull</span>(projectID)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>ssh <span class="ot">&lt;-</span> projects <span class="sc">|&gt;</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(id <span class="sc">%in%</span> ssh_ids) <span class="sc">|&gt;</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_c</span>(title, <span class="st">". "</span>, objective),</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">year =</span> <span class="fu">year</span>(ecSignatureDate),</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">scheme =</span> <span class="fu">case_when</span>(</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_starts</span>(fundingScheme, <span class="st">"MSCA"</span>) <span class="sc">~</span> <span class="st">"MSCA"</span>,</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_starts</span>(fundingScheme, <span class="st">"ERC"</span>) <span class="sc">~</span> <span class="st">"ERC"</span>,</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>      <span class="at">.default =</span> <span class="st">"ostalo"</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(ssh)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2951</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(ssh, year)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 2
+   year     n
+  &lt;dbl&gt; &lt;int&gt;
+1  2014    40
+2  2015   320
+3  2016   364
+4  2017   379
+5  2018   466
+6  2019   480
+7  2020   481
+8  2021   421</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(ssh, scheme)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  scheme     n
+  &lt;chr&gt;  &lt;int&gt;
+1 ERC      779
+2 MSCA    1344
+3 ostalo   828</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">str_count</span>(ssh<span class="sc">$</span>objective, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+   16.0   264.0   280.0   270.8   292.0   415.0 </code></pre>
+</div>
+</div>
+<p>Takvih je projekata 2951, a ugovori su potpisani od 2014. do 2021. godine. Gotovo polovina su stipendije Marie Skłodowska-Curie (MSCA) kojima se financiraju istraživači na početku karijere, a četvrtina su projekti Europskog istraživačkog vijeća (ERC). Ostalo su uglavnom istraživački i inovacijski projekti konzorcija, koordinacijske i potporne aktivnosti te potpore malim i srednjim poduzećima. Ciljevi projekta imaju medijan od 280 riječi, a najdulji ih imaju nešto više od 400.</p>
+<p>Pri izboru projekata oslonili smo se na EuroSciVoc, ali ta klasifikacija nije savršena. Kasnije ćemo vidjeti da tematsko modeliranje pomaže otkriti gdje griješi.</p>
+</div>
+</div>
+</div>
+<section id="vektorske-reprezentacije" class="level2" data-number="23.1">
+<h2 data-number="23.1" class="anchored" data-anchor-id="vektorske-reprezentacije"><span class="header-section-number">23.1</span> Vektorske reprezentacije</h2>
+<p>Prvi korak je vektor za svaki tekst. Koristimo model <code>nomic-embed-text</code> iz prethodnog poglavlja s prefiksom <code>clustering:</code> koji model koristi kad su vektori namijenjeni grupiranju. Za ovaj se korak može koristiti bilo koji model pod uvjetom da je učen tako da tekstovi sličnog značenja dobivaju slične vektore. Kako se jezični modeli poboljšavaju, poboljšava se i grupiranje.</p>
+<p>Važno je i što modelu dajemo. Za LDA smo uklanjali zaustavne riječi, brojeve i interpunkciju te lematizirali riječi. Jezični model treba izvorni tekst jer značenje proizlazi iz cijelih rečenica. Egger i Yu zato su za BERTopic i Top2Vec koristili gotovo neobrađene tekstove, a za LDA i NMF tekstove s uobičajenom pripremom. Isto činimo i ovdje. Model dobiva naslov i ciljeve projekta onakve kakvi jesu, a riječi pripremamo tek kasnije za opisivanje tema.</p>
+<p>Vektore računamo jednom i spremamo ih jer na računalu bez grafičke kartice ugrađivanje 2951 teksta traje oko pola sata. Tekstove šaljemo u skupinama od 32, a funkcija <code>embed()</code> iz paketa <code>ollamar</code> vraća matricu s jednim stupcem za svaki tekst. Paket <code>ollamar</code> ima vlastitu funkciju <code>pull()</code> koja nakon učitavanja paketa prekriva istoimenu funkciju iz paketa <code>dplyr</code>. Zato smo u kodu za izdvajanje projekata napisali <code>dplyr::pull()</code>, a ovdje pišemo <code>ollamar::embed()</code> pa kod radi bez obzira na redoslijed učitavanja paketa.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ugrađivanje u serijama od 32 teksta</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>batches <span class="ot">&lt;-</span> <span class="fu">split</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(ssh)), <span class="fu">ceiling</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(ssh)) <span class="sc">/</span> <span class="dv">32</span>))</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>vectors <span class="ot">&lt;-</span> <span class="fu">map</span>(batches, \(rows) {</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  e <span class="ot">&lt;-</span> ollamar<span class="sc">::</span><span class="fu">embed</span>(<span class="st">"nomic-embed-text"</span>, <span class="fu">str_c</span>(<span class="st">"clustering: "</span>, ssh<span class="sc">$</span>text[rows]))</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">t</span>(e)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>}) <span class="sc">|&gt;</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">reduce</span>(rbind)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(vectors) <span class="ot">&lt;-</span> ssh<span class="sc">$</span>id</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(vectors, <span class="st">"data/cordis/vectors_nomic.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>vectors <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/cordis/vectors_nomic.rds"</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(vectors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2951  768</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Jesu li projekti istim redoslijedom kao u podatkovnom okviru?</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">all</span>(<span class="fu">rownames</span>(vectors) <span class="sc">==</span> ssh<span class="sc">$</span>id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>Svaki je projekt sada niz od 768 brojeva. Vektori su normalizirani na duljinu 1 pa je njihov skalarni umnožak jednak kosinusnoj sličnosti.</p>
+</section>
+<section id="smanjivanje-broja-dimenzija" class="level2" data-number="23.2">
+<h2 data-number="23.2" class="anchored" data-anchor-id="smanjivanje-broja-dimenzija"><span class="header-section-number">23.2</span> Smanjivanje broja dimenzija</h2>
+<p>Grupiranje u 768 dimenzija bilo bi teško. U prostoru s mnogo dimenzija udaljenosti između točaka postaju sve sličnije pa se najbliža i najdalja točka razlikuju sve manje. Zato vektore najprije sažimamo u nekoliko dimenzija tako da sličnim tekstovima ostanu bliski položaji.</p>
+<p>U poglavlju o sličnosti tekstova za to smo koristili višedimenzionalno skaliranje. BERTopic i Top2Vec koriste metodu <strong>UMAP</strong> (engl. <em>Uniform Manifold Approximation and Projection</em>) koja se može koristiti i za vizualizaciju i kao opća priprema podataka za strojno učenje. UMAP prije svega nastoji sačuvati lokalnu strukturu podataka, odnosno to da točke koje su bile blizu ostanu blizu. Pojednostavljeno, UMAP za svaku točku pronalazi njezine najbliže susjede u izvornom prostoru i zatim traži raspored u manje dimenzija u kojem su ti susjedi i dalje blizu.</p>
+<p>Dva su parametra najvažnija. Broj susjeda (<code>n_neighbors</code>) određuje kolika je okolina svake točke. Mali broj čuva sitne detalje, ali gubi širu sliku, a velik broj čuva širu strukturu, ali zaglađuje detalje. Najmanja udaljenost (<code>min_dist</code>) određuje koliko gusto točke smiju biti zbijene. Autori je smatraju uglavnom estetskim parametrom, važnim za izgled vizualizacije. Za grupiranje je postavljamo na 0 kako bi gusta područja ostala gusta. Angelov za Top2Vec preporučuje 15 susjeda, kosinusnu udaljenost i pet dimenzija, pa koristimo te vrijednosti.</p>
+<p>UMAP uključuje slučajnost i daje nešto drukčiji rezultat pri svakom pokretanju. Sjeme pomaže samo ako se koristi jedna dretva, a i tada se rezultat može razlikovati na različitim računalima i s različitim inačicama paketa. Zato UMAP pokrećemo jednom i spremamo rezultate kao vektore. Pokrećemo ga tri puta s različitim sjemenom kako bismo kasnije provjerili koliko teme ovise o slučajnosti i još jednom u dvije dimenzije, za grafički prikaz.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># UMAP s jednom dretvom i zadanim sjemenom</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>run_umap <span class="ot">&lt;-</span> <span class="cf">function</span>(seed, <span class="at">dims =</span> <span class="dv">5</span>) {</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">umap</span>(vectors, <span class="at">n_neighbors =</span> <span class="dv">15</span>, <span class="at">n_components =</span> dims, <span class="at">min_dist =</span> <span class="dv">0</span>,</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>       <span class="at">metric =</span> <span class="st">"cosine"</span>, <span class="at">n_threads =</span> <span class="dv">1</span>, <span class="at">n_sgd_threads =</span> <span class="dv">1</span>)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Tri pokretanja u pet dimenzija i jedno u dvije</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>umap_runs <span class="ot">&lt;-</span> <span class="fu">map</span>(<span class="fu">set_names</span>(<span class="fu">c</span>(<span class="dv">1234</span>, <span class="dv">2</span>, <span class="dv">3</span>)), run_umap)</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>umap_2d <span class="ot">&lt;-</span> <span class="fu">run_umap</span>(<span class="dv">1234</span>, <span class="at">dims =</span> <span class="dv">2</span>)</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(umap_runs, <span class="st">"data/cordis/umap_5d.rds"</span>)</span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(umap_2d, <span class="st">"data/cordis/umap_2d.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>umap_runs <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/cordis/umap_5d.rds"</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>umap_2d <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/cordis/umap_2d.rds"</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(umap_runs[[<span class="st">"1234"</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2951    5</code></pre>
+</div>
+</div>
+<p>Dimenzije koje UMAP vraća nemaju značenje. Za razliku od analize glavnih komponenti, ne postoje opterećenja koja bi govorila što pojedina dimenzija mjeri. Važni su samo međusobni položaji točaka.</p>
+</section>
+<section id="grupiranje" class="level2" data-number="23.3">
+<h2 data-number="23.3" class="anchored" data-anchor-id="grupiranje"><span class="header-section-number">23.3</span> Grupiranje</h2>
+<p>Sada tražimo gusta područja u pet dimenzija. Metoda k-sredina, koju smo koristili u poglavlju o grupiranju, ovdje nije prikladna iz dva razloga. Traži unaprijed zadan broj skupina i svaku točku mora svrstati u neku skupinu. U zbirci projekata, međutim, ima mnogo tekstova koji ne pripadaju nijednoj većoj temi, a takve tekstove smatramo šumom.</p>
+<p>Zato koristimo metodu <strong>HDBSCAN</strong> (engl. <em>Hierarchical Density-Based Spatial Clustering of Applications with Noise</em>). Ona skupine definira kao područja u kojima su točke gušće nego oko njih pa skupine mogu biti različite gustoće, a točke izvan gustih područja označava kao šum. Broj skupina ne zadajemo, nego ga metoda pronalazi sama. Najvažniji parametar je najmanja veličina skupine, u funkciji <code>hdbscan()</code> argument <code>minPts</code>. Angelov koristi 15 jer veće vrijednosti češće spajaju nepovezane skupine. Mi uzimamo 20 kako tema ne bi bilo previše za zbirku od tri tisuće projekata, a kasnije ćemo vidjeti kako izbor utječe na rezultat.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>clusters <span class="ot">&lt;-</span> <span class="fu">hdbscan</span>(umap_runs[[<span class="st">"1234"</span>]], <span class="at">minPts =</span> <span class="dv">20</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Teme i vjerojatnost pripadnosti za svaki projekt</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>topics <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> ssh<span class="sc">$</span>id,</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">topic =</span> clusters<span class="sc">$</span>cluster,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">prob =</span> clusters<span class="sc">$</span>membership_prob</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj tema i udio šuma</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(topics<span class="sc">$</span>topic)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 32</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(topics<span class="sc">$</span>topic <span class="sc">==</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.4059641</code></pre>
+</div>
+</div>
+<p>HDBSCAN je pronašao 32 teme, a 40,6 % projekata označio je kao šum s oznakom 0. To je mnogo, ali za ovaj postupak nije neobično. BERTopic i Top2Vec često daju više šuma nego što bi istraživač očekivao. Na šum ćemo se vratiti kasnije.</p>
+</section>
+<section id="opisivanje-tema" class="level2" data-number="23.4">
+<h2 data-number="23.4" class="anchored" data-anchor-id="opisivanje-tema"><span class="header-section-number">23.4</span> Opisivanje tema</h2>
+<section id="inačica-tf-idf-a-za-skupine" class="level3" data-number="23.4.1">
+<h3 data-number="23.4.1" class="anchored" data-anchor-id="inačica-tf-idf-a-za-skupine"><span class="header-section-number">23.4.1</span> Inačica tf-idf-a za skupine</h3>
+<p>Sada znamo koji projekti pripadaju zajedno, ali ne znamo o čemu govore. Top2Vec teme opisuje riječima čiji su vektori najbliži središtu skupine. Grootendorst upozorava da takav pristup pretpostavlja da je skupina okrugla, oko svojeg središta, što za skupine koje pronalazi HDBSCAN ne mora vrijediti. BERTopic zato koristi drukčiji pristup koji se ne oslanja na vektore riječi.</p>
+<p>Sve dokumente u jednoj skupini spaja u jedan veliki dokument i zatim računa inačicu tf-idf-a koja se naziva <strong>c-TF-IDF</strong> (engl. <em>class-based TF-IDF</em>). Za riječ <span class="math inline">\(t\)</span> i skupinu <span class="math inline">\(c\)</span> težina je:</p>
+<p><span class="math display">\[W_{t,c} = tf_{t,c} \cdot \log\left(1 + \frac{A}{tf_t}\right),\]</span></p>
+<p><span class="math inline">\(tf_{t,c}\)</span> označava broj pojavljivanja riječi u skupini, <span class="math inline">\(tf_t\)</span> broj njezinih pojavljivanja u svim skupinama, a <span class="math inline">\(A\)</span> prosječan broj riječi po skupini. Riječ dobiva veliku težinu ako je u skupini česta, a u cijeloj zbirci razmjerno rijetka. Jedinica se dodaje zato da težina uvijek bude pozitivna. Projekte iz šuma izostavljamo jer ne čine temu.</p>
+<p>U ovom koraku riječi pripremamo kao u ranijim poglavljima. Pritom je odvojenost koraka prednost postupka jer se tekst za vektore i tekst za opisivanje tema mogu pripremiti različito. Uklanjamo zaustavne riječi, brojeve i riječi kraće od tri slova.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi iz naslova i ciljeva projekata</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>words <span class="ot">&lt;-</span> ssh <span class="sc">|&gt;</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, text) <span class="sc">|&gt;</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">str_detect</span>(word, <span class="st">"</span><span class="sc">\\</span><span class="st">d"</span>), <span class="fu">str_length</span>(word) <span class="sc">&gt;</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(stop_words, <span class="at">by =</span> <span class="st">"word"</span>)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj pojavljivanja riječi u svakoj temi, bez šuma</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>topic_words <span class="ot">&lt;-</span> words <span class="sc">|&gt;</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(topics, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(topic, word)</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječan broj riječi po temi</span></span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>avg_words <span class="ot">&lt;-</span> <span class="fu">sum</span>(topic_words<span class="sc">$</span>n) <span class="sc">/</span> <span class="fu">max</span>(topics<span class="sc">$</span>topic)</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a><span class="co"># c-TF-IDF</span></span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>ctfidf <span class="ot">&lt;-</span> topic_words <span class="sc">|&gt;</span></span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">score =</span> n <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">1</span> <span class="sc">+</span> avg_words <span class="sc">/</span> <span class="fu">sum</span>(n)), <span class="at">.by =</span> word)</span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Deset riječi s najvećom težinom u svakoj temi</span></span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>top_words <span class="ot">&lt;-</span> ctfidf <span class="sc">|&gt;</span></span>
+<span id="cb30-23"><a href="#cb30-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(score, <span class="at">n =</span> <span class="dv">10</span>, <span class="at">by =</span> topic, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-24"><a href="#cb30-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">words =</span> <span class="fu">str_c</span>(word, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="at">.by =</span> topic)</span>
+<span id="cb30-25"><a href="#cb30-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-26"><a href="#cb30-26" aria-hidden="true" tabindex="-1"></a>top_words <span class="sc">|&gt;</span></span>
+<span id="cb30-27"><a href="#cb30-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb30-28"><a href="#cb30-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 2
+  topic words                                                                   
+  &lt;int&gt; &lt;chr&gt;                                                                   
+1     1 language, languages, linguistic, speech, deaf, sign, learning, processi…
+2     2 urban, housing, cities, spatial, social, planning, city, governance, re…
+3     3 atm, operations, sesar, air, airport, management, airspace, gnss, perfo…
+4     4 transport, mobility, urban, road, traffic, solutions, cities, vehicle, …
+5     5 colonial, slavery, african, history, africa, portuguese, project, histo…
+6     6 human, archaeological, archaeology, record, lithic, neanderthal, sites,…
+7     7 islamic, islam, muslim, qur’an, religious, turkey, muslims, project, po…
+8     8 history, religious, texts, project, modern, cultural, medieval, literar…</code></pre>
+</div>
+</div>
+<p>Već iz prvih osam tema vidi se da su prilično jasne. Prva govori o jeziku i usvajanju jezika, peta o ropstvu i kolonijalizmu, a šesta o paleolitičkoj arheologiji, s riječima poput <em>lithic</em> i <em>neanderthal</em>. Teme 3 i 4 su iznenađujuće. Riječi <em>atm</em>, <em>sesar</em>, <em>airport</em> i <em>airspace</em> govore o upravljanju zračnim prometom, a riječi <em>transport</em>, <em>mobility</em>, <em>road</em> i <em>vehicle</em> o prometu u gradovima. Na njih ćemo se vratiti.</p>
+<p>Za nekoliko tema riječi prikazujemo i grafički. Ipak, problem je da su riječi s najvećom težinom često su međusobno vrlo slične, poput <em>language</em>, <em>languages</em> i <em>linguistic</em> pa svaka sljedeća malo dodaje razumijevanju teme.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>ctfidf <span class="sc">|&gt;</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">5</span>, <span class="dv">11</span>, <span class="dv">12</span>, <span class="dv">15</span>, <span class="dv">19</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(score, <span class="at">n =</span> <span class="dv">8</span>, <span class="at">by =</span> topic, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">word =</span> <span class="fu">reorder_within</span>(word, score, topic)) <span class="sc">|&gt;</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(score, word)) <span class="sc">+</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>topic, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">labeller =</span> label_both) <span class="sc">+</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"c-TF-IDF"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija_files/figure-html/unnamed-chunk-12-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="najtipičniji-projekti" class="level3" data-number="23.4.2">
+<h3 data-number="23.4.2" class="anchored" data-anchor-id="najtipičniji-projekti"><span class="header-section-number">23.4.2</span> Najtipičniji projekti</h3>
+<p>Riječi su samo dio opisa teme. Kao i kod LDA-a, temu najbolje razumijemo kad pročitamo nekoliko tekstova koji joj pripadaju. Za svaku temu tražimo projekte najbliže njezinu središtu u izvornom prostoru od 768 dimenzija. Središte je prosjek vektora projekata u temi, a Angelov upravo ga koristi kao vektor teme. Sličnost s njim računamo kao skalarni umnožak.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Četiri projekta najbliža središtu svake teme</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>rep_titles <span class="ot">&lt;-</span> topics <span class="sc">|&gt;</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">row =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_modify</span>(\(d, key) {</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>    centre <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(vectors[d<span class="sc">$</span>row, , <span class="at">drop =</span> <span class="cn">FALSE</span>])</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>    sim <span class="ot">&lt;-</span> vectors[d<span class="sc">$</span>row, , drop <span class="ot">=</span> <span class="cn">FALSE</span>] <span class="sc">%*%</span> centre</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tibble</span>(<span class="at">titles =</span> <span class="fu">str_c</span>(<span class="st">"- "</span>, ssh<span class="sc">$</span>title[d<span class="sc">$</span>row[<span class="fu">order</span>(<span class="sc">-</span>sim)[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>]]], <span class="at">collapse =</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>))</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>  }) <span class="sc">|&gt;</span></span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>rep_titles <span class="sc">|&gt;</span></span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pwalk</span>(\(topic, titles) <span class="fu">cat</span>(<span class="st">"Tema"</span>, topic, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>, titles, <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Tema 3 
+ - SESAR2020 PJ07-W2 OAUO Optimised Airspace Users Operations
+- INTEGRATED TMA, AIRPORT AND RUNWAY OPERATIONS
+- Common Services
+- Controller Working Position / Human Machine Interface - CWP/HMI 
+
+Tema 12 
+ - Consensual Non-Monogamies and Social Movements: A Comparative Study of Activism in Portugal and the UK
+- Emergent Biopolitics of Kinship, Gender and Reproduction: Trialogues from the South
+- Anti-LGBT organising and its transnational dynamics: The case of the Balkans
+- How Ordinary People Make Sense of Anti-Gender Messages </code></pre>
+</div>
+</div>
+<p>Naslovi potvrđuju ono što su pokazale riječi. Tema 3 sadrži projekte o upravljanju zračnim prometom, a tema 12 projekte o istospolnim brakovima, pravima osoba LGBT i rodu.</p>
+</section>
+</section>
+<section id="nazivi-tema-jezičnim-modelom" class="level2" data-number="23.5">
+<h2 data-number="23.5" class="anchored" data-anchor-id="nazivi-tema-jezičnim-modelom"><span class="header-section-number">23.5</span> Nazivi tema jezičnim modelom</h2>
+<p>Teme obično imenuje istraživač, nakon što pročita riječi i tekstove. Kad je tema mnogo, to je dugotrajno pa jezični model može predložiti nazive. Za svaku temu modelu <code>qwen2.5:7b</code> šaljemo deset riječi s najvećom težinom i naslove četiri najtipičnija projekta te tražimo naziv od najviše pet riječi. Kao u prethodnom poglavlju, koristimo temperaturu 0 i sjeme, a za svaku temu stvaramo novi razgovor, kako prethodne teme ne bi utjecale na sljedeću.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>prompt <span class="ot">&lt;-</span> <span class="cf">function</span>(words, titles) {</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_c</span>(</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Below are the most distinctive words and four representative project titles "</span>,</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"for one topic in a collection of EU research projects in the social sciences "</span>,</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"and humanities.</span><span class="sc">\n\n</span><span class="st">Words: "</span>, words, <span class="st">"</span><span class="sc">\n\n</span><span class="st">Titles:</span><span class="sc">\n</span><span class="st">"</span>, titles,</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n\n</span><span class="st">Give a short label for this topic, at most five words. "</span>,</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Answer with the label only."</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>label_topic <span class="ot">&lt;-</span> <span class="cf">function</span>(words, titles) {</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>  chat <span class="ot">&lt;-</span> <span class="fu">chat_ollama</span>(</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">model =</span> <span class="st">"qwen2.5:7b"</span>,</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">system_prompt =</span> <span class="st">"You label topics found in research project abstracts."</span>,</span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">params =</span> <span class="fu">params</span>(<span class="at">temperature =</span> <span class="dv">0</span>, <span class="at">seed =</span> <span class="dv">1234</span>),</span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">echo =</span> <span class="st">"none"</span></span>
+<span id="cb35-17"><a href="#cb35-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb35-18"><a href="#cb35-18" aria-hidden="true" tabindex="-1"></a>  chat<span class="sc">$</span><span class="fu">chat</span>(<span class="fu">prompt</span>(words, titles)) <span class="sc">|&gt;</span></span>
+<span id="cb35-19"><a href="#cb35-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_squish</span>() <span class="sc">|&gt;</span></span>
+<span id="cb35-20"><a href="#cb35-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove_all</span>(<span class="st">'^"|"$'</span>) <span class="sc">|&gt;</span></span>
+<span id="cb35-21"><a href="#cb35-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">.$"</span>)</span>
+<span id="cb35-22"><a href="#cb35-22" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb35-23"><a href="#cb35-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-24"><a href="#cb35-24" aria-hidden="true" tabindex="-1"></a>labels <span class="ot">&lt;-</span> top_words <span class="sc">|&gt;</span></span>
+<span id="cb35-25"><a href="#cb35-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(rep_titles, <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb35-26"><a href="#cb35-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb35-27"><a href="#cb35-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">label =</span> <span class="fu">map2_chr</span>(words, titles, label_topic, <span class="at">.progress =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb35-28"><a href="#cb35-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-29"><a href="#cb35-29" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(labels, <span class="st">"data/cordis/labels.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Imenovanje 32 teme trajalo je nešto više od tri minute. Nazive učitavamo iz spremljene datoteke i dodajemo ih temama.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>labels <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/cordis/labels.rds"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(topic, label)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>topics <span class="ot">&lt;-</span> topics <span class="sc">|&gt;</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(labels, <span class="at">by =</span> <span class="st">"topic"</span>)</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>topics <span class="sc">|&gt;</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(topic, label, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 32 × 3
+   topic label                                       n
+   &lt;int&gt; &lt;chr&gt;                                   &lt;int&gt;
+ 1     8 Religious History                         240
+ 2    15 Migration and Refugees                    121
+ 3    16 Macroeconomic Policy Analysis             112
+ 4    27 SME Innovation Support                    109
+ 5     1 Language and Linguistics                  107
+ 6    17 Conflict and Security Studies             100
+ 7    20 Youth Social Integration                   77
+ 8     4 Urban Mobility Solutions                   61
+ 9    14 Social and Economic Insecurity             58
+10    19 Democratic Politics                        55
+11     9 Performing Arts Networks                   53
+12    21 Music Education Technology                 52
+13     6 Palaeolithic Archaeology                   46
+14     2 Urban Social Dynamics                      42
+15     7 Islamic Religion and Politics              38
+16    31 Bioeconomy Innovation Rural Development    38
+17    28 Climate Change Governance                  37
+18    10 Cultural Heritage and Arts                 36
+19    26 Open Science Ethics                        34
+20     5 Slavery and Colonialism                    33
+21    29 Energy Efficiency in Buildings             31
+22    30 Circular Economy Models                    31
+23    32 Healthcare Innovation                      30
+24    12 LGBTQ+ Rights and Activism                 29
+25    13 Gender and Parenthood                      26
+26    23 Disaster Resilience Management             25
+27     3 Air Traffic Management Solutions           24
+28    18 European Union Governance                  23
+29    22 Security and Policing Solutions            23
+30    11 Memory and Trauma Studies                  22
+31    24 Smart and Sustainable Cities               20
+32    25 Public Service Innovation                  20</code></pre>
+</div>
+</div>
+<p>Nazivi su uglavnom dobri i odgovaraju riječima i naslovima. Najveća tema je religijska povijest, s 240 projekata, a slijede migracije i izbjeglice, makroekonomska politika i potpora inovacijama u malim i srednjim poduzećima. Model je uz to dobro prepoznao i manje teme, poput paleolitičke arheologije, sjećanja i traume te ropstva i kolonijalizma.</p>
+<p>Nazivi ipak nisu rezultat koji treba prihvatiti bez provjere. Model vidi samo deset riječi i četiri naslova pa naziv opisuje središte teme, a ne sve projekte u njoj. Naziv <em>Music Education Technology</em>, primjerice, spaja glazbu i obrazovne tehnologije jer su u temi projekti o oboje. Zato tumačenje tema i dalje ovisi o ljudskoj prosudbi i poznavanju područja. Nazivi jezičnog modela zato su prijedlog koji istraživač treba provjeriti čitanjem tekstova.</p>
+<p>Teme prikazujemo i u dvije dimenzije. Svaka točka je jedan projekt, sive točke su šum, a nazivi tema postavljeni su u medijan položaja njihovih projekata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>umap_points <span class="ot">&lt;-</span> topics <span class="sc">|&gt;</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">x =</span> umap_2d[, <span class="dv">1</span>], <span class="at">y =</span> umap_2d[, <span class="dv">2</span>])</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>topic_centres <span class="ot">&lt;-</span> umap_points <span class="sc">|&gt;</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">x =</span> <span class="fu">median</span>(x), <span class="at">y =</span> <span class="fu">median</span>(y), <span class="at">.by =</span> label)</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(umap_points, <span class="fu">aes</span>(x, y)) <span class="sc">+</span></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> <span class="fu">filter</span>(umap_points, topic <span class="sc">==</span> <span class="dv">0</span>), <span class="at">colour =</span> <span class="st">"grey85"</span>, <span class="at">size =</span> <span class="fl">0.5</span>) <span class="sc">+</span></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> <span class="fu">filter</span>(umap_points, topic <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="fu">aes</span>(<span class="at">colour =</span> <span class="fu">factor</span>(topic)), <span class="at">size =</span> <span class="fl">0.6</span>, <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> topic_centres, <span class="fu">aes</span>(<span class="at">label =</span> label), <span class="at">size =</span> <span class="fl">2.5</span>) <span class="sc">+</span></span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">expand =</span> <span class="fu">expansion</span>(<span class="at">mult =</span> <span class="fl">0.15</span>)) <span class="sc">+</span></span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_void</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija_files/figure-html/unnamed-chunk-16-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Slični projekti nalaze se blizu, a slične teme također. Teme o gradovima, prometu i energetskoj učinkovitosti nalaze se jedna uz drugu kao i teme o religijskoj povijesti, islamu i kulturnoj baštini. Ovaj prikaz treba čitati oprezno. UMAP prije svega čuva lokalnu strukturu, odnosno bliskost susjednih točaka. Udaljenosti između udaljenih skupina zato manje govore, a raspored u dvije dimenzije nije isti kao u pet dimenzija u kojima smo grupirali.</p>
+</section>
+<section id="teme-i-područja" class="level2" data-number="23.6">
+<h2 data-number="23.6" class="anchored" data-anchor-id="teme-i-područja"><span class="header-section-number">23.6</span> Teme i područja</h2>
+<p>Projekte smo izabrali tako da sva njihova područja EuroSciVoc budu iz društvenih ili humanističkih znanosti. Ipak, teme poput upravljanja zračnim prometom, energetske učinkovitosti zgrada i zdravstvenih inovacija ne zvuče kao društvene znanosti. Pogledajmo koja su područja tim projektima pridružena i iz kojih shema financiranja dolaze.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Područja druge razine za svaki projekt</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>fields <span class="ot">&lt;-</span> euroscivoc <span class="sc">|&gt;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(projectID <span class="sc">%in%</span> ssh<span class="sc">$</span>id) <span class="sc">|&gt;</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">field =</span> <span class="fu">word</span>(euroSciVocPath, <span class="dv">2</span>, <span class="at">sep =</span> <span class="st">"/"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(<span class="at">id =</span> projectID, field)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Najčešće područje u svakoj temi</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>fields <span class="sc">|&gt;</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(topics, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(label, field) <span class="sc">|&gt;</span></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="at">.by =</span> label) <span class="sc">|&gt;</span></span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(share, <span class="at">n =</span> <span class="dv">1</span>, <span class="at">by =</span> label, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(label <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Air Traffic Management Solutions"</span>, <span class="st">"SME Innovation Support"</span>, <span class="st">"Energy Efficiency in Buildings"</span>, <span class="st">"Healthcare Innovation"</span>, <span class="st">"Democratic Politics"</span>, <span class="st">"Palaeolithic Archaeology"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 4
+  label                            field                       n share
+  &lt;chr&gt;                            &lt;chr&gt;                   &lt;int&gt; &lt;dbl&gt;
+1 Air Traffic Management Solutions social geography           19 0.514
+2 Democratic Politics              political sciences         51 0.531
+3 Energy Efficiency in Buildings   economics and business     16 0.432
+4 Healthcare Innovation            economics and business     17 0.531
+5 Palaeolithic Archaeology         history and archaeology    36 0.610
+6 SME Innovation Support           economics and business     96 0.653</code></pre>
+</div>
+</div>
+<p>Projektima o upravljanju zračnim prometom najčešće je pridruženo područje društvene geografije, a projektima o energetskoj učinkovitosti zgrada i zdravstvenim inovacijama ekonomija i poslovanje. Ta područja nisu sasvim pogrešna jer se ti projekti bave i organizacijom i tržištem, ali nisu ono što bismo očekivali od projekata iz društvenih znanosti. Teme o demokratskoj politici i paleolitičkoj arheologiji, s druge strane, odgovaraju područjima političkih znanosti te povijesti i arheologije.</p>
+<p>Razlika se vidi i u shemama financiranja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>topics <span class="sc">|&gt;</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(ssh, id, scheme), <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">n =</span> <span class="fu">n</span>(), <span class="at">share_other =</span> <span class="fu">mean</span>(scheme <span class="sc">==</span> <span class="st">"ostalo"</span>), <span class="at">.by =</span> label) <span class="sc">|&gt;</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(share_other)) <span class="sc">|&gt;</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 3
+  label                                       n share_other
+  &lt;chr&gt;                                   &lt;int&gt;       &lt;dbl&gt;
+1 Air Traffic Management Solutions           24       0.958
+2 SME Innovation Support                    109       0.945
+3 Urban Mobility Solutions                   61       0.885
+4 Security and Policing Solutions            23       0.870
+5 Public Service Innovation                  20       0.85 
+6 Energy Efficiency in Buildings             31       0.839
+7 Bioeconomy Innovation Rural Development    38       0.816
+8 Disaster Resilience Management             25       0.8  </code></pre>
+</div>
+</div>
+<p>Među projektima o upravljanju zračnim prometom i potpori malim i srednjim poduzećima gotovo nema stipendija MSCA ni projekata ERC-a. To su uglavnom inovacijski projekti tvrtki i konzorcija koji su u društvene znanosti svrstani vjerojatno zato što govore o upravljanju, poslovanju i korisnicima. Tematski model ovdje je koristan kao provjera klasifikacije. Bez čitanja ijednog projekta otkrio je skupine projekata koje bi istraživač društvenih znanosti vjerojatno htio isključiti iz analize.</p>
+</section>
+<section id="teme-kroz-vrijeme" class="level2" data-number="23.7">
+<h2 data-number="23.7" class="anchored" data-anchor-id="teme-kroz-vrijeme"><span class="header-section-number">23.7</span> Teme kroz vrijeme</h2>
+<p>Svaki projekt ima datum potpisivanja ugovora pa možemo pratiti kako se zastupljenost tema mijenja. Godinu 2014. izostavljamo jer je tada potpisano samo 40 projekata. Udio teme računamo u odnosu na sve projekte potpisane te godine, uključujući šum.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio projekata svake teme po godini</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>topic_years <span class="ot">&lt;-</span> topics <span class="sc">|&gt;</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(ssh, id, year), <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">&gt;=</span> <span class="dv">2015</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(year, topic, label) <span class="sc">|&gt;</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="at">.by =</span> year)</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>topic_years <span class="sc">|&gt;</span></span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(label <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Climate Change Governance"</span>, <span class="st">"Migration and Refugees"</span>, <span class="st">"Conflict and Security Studies"</span>, <span class="st">"Macroeconomic Policy Analysis"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(year, share)) <span class="sc">+</span></span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>label) <span class="sc">+</span></span>
+<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb43-15"><a href="#cb43-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Udio projekata"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Tema o upravljanju klimatskim promjenama gotovo ne postoji u prvim godinama programa, a pred kraj programa čini više od 2 % projekata. Udio projekata o migracijama i izbjeglicama gotovo se udvostručio od 2017., nakon velikog dolaska izbjeglica u Europu 2015., a 2021. ponovno je pao. Teme o sukobima i sigurnosti te o makroekonomskoj politici, s druge strane, s vremenom gube udio.</p>
+<p>Takve promjene treba tumačiti oprezno. Projekti ne odražavaju samo interese istraživača, nego i natječaje koje je Europska komisija raspisivala. Dio tema, primjerice o malim i srednjim poduzećima, ovisi o tome kad su otvarane pojedine sheme financiranja. Grootendorst opisuje i dinamičko tematsko modeliranje u kojem se riječi koje opisuju temu računaju zasebno za svako razdoblje uz zadržavanje istih tema. Mi smo pratili samo zastupljenost tema, ali i riječi se mogu računati po godinama na isti način kao gore, samo s godinom kao dodatnom skupinom.</p>
+</section>
+<section id="šum" class="level2" data-number="23.8">
+<h2 data-number="23.8" class="anchored" data-anchor-id="šum"><span class="header-section-number">23.8</span> Šum</h2>
+<p>Gotovo 41 % projekata nije svrstano ni u jednu temu. Pogledajmo iz kojih shema financiranja dolaze.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>topics <span class="sc">|&gt;</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(ssh, id, scheme), <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">noise =</span> topic <span class="sc">==</span> <span class="dv">0</span>, scheme) <span class="sc">|&gt;</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n), <span class="at">.by =</span> noise)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 4
+  noise scheme     n share
+  &lt;lgl&gt; &lt;chr&gt;  &lt;int&gt; &lt;dbl&gt;
+1 FALSE ERC      439 0.250
+2 FALSE MSCA     756 0.431
+3 FALSE ostalo   558 0.318
+4 TRUE  ERC      340 0.284
+5 TRUE  MSCA     588 0.491
+6 TRUE  ostalo   270 0.225</code></pre>
+</div>
+</div>
+<p>U šumu je razmjerno više stipendija MSCA i projekata ERC-a, a manje ostalih projekata. To ima smisla. Pojedinačni istraživači predlažu vlastite, često vrlo specifične teme, dok se konzorciji javljaju na natječaje sa zadanim temama pa su njihovi projekti međusobno sličniji. Šum dakle ne znači da su projekti loši ili nejasni, nego da nema dovoljno sličnih projekata s kojima bi činili gusto područje.</p>
+<p>HDBSCAN za projekte u temama daje i vjerojatnost pripadnosti koja govori koliko je projekt čvrsto u temi. Grootendorst predlaže da se te vjerojatnosti koriste kao zamjena za raspodjelu tema u dokumentu. To je ipak samo približno jer svaki projekt i dalje pripada jednoj temi. Za razliku od LDA-a, ovaj postupak pretpostavlja da svaki dokument ima samo jednu temu što za sažetke projekata koji spajaju nekoliko područja ne vrijedi uvijek.</p>
+<p>Projekte iz šuma moguće je naknadno pridružiti najbližoj temi, primjerice prema sličnosti s njezinim središtem. Tako bi svaki projekt dobio temu, ali bi teme postale manje jasne. Hoćemo li to učiniti ovisi o pitanju koje postavljamo. Ako nas zanimaju glavne teme u zbirci, šum možemo ostaviti po strani. Ako nas zanima koliko je projekata o nekoj temi, trebamo pažljivije razmisliti o tome što s njime.</p>
+</section>
+<section id="stabilnost-tema" class="level2" data-number="23.9">
+<h2 data-number="23.9" class="anchored" data-anchor-id="stabilnost-tema"><span class="header-section-number">23.9</span> Stabilnost tema</h2>
+<section id="najmanja-veličina-skupine" class="level3" data-number="23.9.1">
+<h3 data-number="23.9.1" class="anchored" data-anchor-id="najmanja-veličina-skupine"><span class="header-section-number">23.9.1</span> Najmanja veličina skupine</h3>
+<p>Broj tema nismo zadali, ali to ne znači da ga nismo odabrali. Ovisi o parametrima metoda UMAP i HDBSCAN, a najviše o najmanjoj veličini skupine. Pogledajmo što se događa s drukčijim vrijednostima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">min_pts =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">25</span>, <span class="dv">30</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">result =</span> <span class="fu">map</span>(min_pts, \(m) <span class="fu">hdbscan</span>(umap_runs[[<span class="st">"1234"</span>]], <span class="at">minPts =</span> m)<span class="sc">$</span>cluster),</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">topics =</span> <span class="fu">map_int</span>(result, max),</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">noise =</span> <span class="fu">map_dbl</span>(result, \(r) <span class="fu">mean</span>(r <span class="sc">==</span> <span class="dv">0</span>))</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>result)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 3
+  min_pts topics   noise
+    &lt;dbl&gt;  &lt;int&gt;   &lt;dbl&gt;
+1      10     67 0.322  
+2      15     45 0.368  
+3      20     32 0.406  
+4      25     24 0.375  
+5      30      2 0.00407</code></pre>
+</div>
+</div>
+<p>S najmanjom veličinom 10 dobivamo 67 tema, s 15 njih 45, a s 25 njih 24. Uz manje vrijednosti uglavnom je i manje šuma. Između 25 i 30 rezultat se naglo mijenja. Uz 30 HDBSCAN pronalazi samo dvije velike skupine i gotovo nema šuma. Takvi skokovi nastaju zato što HDBSCAN gradi hijerarhiju skupina i iz nje bira najstabilnije skupine. Kad uvjet postane prestrog za manje skupine, cijela hijerarhija može se svesti na nekoliko velikih grana. Broj tema zato ne treba prihvatiti kao otkriće o podacima. Kao i kod LDA-a, to je istraživačeva odluka koju treba provjeriti s nekoliko vrijednosti i čitanjem tema.</p>
+</section>
+<section id="slučajnost" class="level3" data-number="23.9.2">
+<h3 data-number="23.9.2" class="anchored" data-anchor-id="slučajnost"><span class="header-section-number">23.9.2</span> Slučajnost</h3>
+<p>UMAP smo pokrenuli tri puta s različitim sjemenom. Ako su teme stvarne, grupiranje bi u sva tri slučaja trebalo dati slične skupine. Sličnost dvaju grupiranja mjerimo <strong>prilagođenim Randovim indeksom</strong> (engl. <em>adjusted Rand index</em>, ARI). On za sve parove dokumenata provjerava jesu li u oba grupiranja zajedno ili odvojeno, a zatim rezultat ispravlja za slaganje koje bi se dobilo slučajno. Vrijednost 1 znači potpuno isto grupiranje, a 0 slaganje kakvo bi se dobilo slučajno. Funkcija <code>adjustedRandIndex()</code> nalazi se u paketu <code>mclust</code>. Paket ne učitavamo, nego funkciju pozivamo kao <code>mclust::adjustedRandIndex()</code> jer bi učitani paket svojom funkcijom <code>map()</code> prekrio istoimenu funkciju iz paketa <code>purrr</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grupiranje za svako pokretanje UMAP-a</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>runs <span class="ot">&lt;-</span> <span class="fu">map</span>(umap_runs, \(coords) <span class="fu">hdbscan</span>(coords, <span class="at">minPts =</span> <span class="dv">20</span>)<span class="sc">$</span>cluster)</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj tema i udio šuma</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a><span class="fu">map</span>(runs, \(r) <span class="fu">c</span>(<span class="at">topics =</span> <span class="fu">max</span>(r), <span class="at">noise =</span> <span class="fu">round</span>(<span class="fu">mean</span>(r <span class="sc">==</span> <span class="dv">0</span>), <span class="dv">3</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$`1234`
+topics  noise 
+32.000  0.406 
+
+$`2`
+topics  noise 
+33.000  0.405 
+
+$`3`
+topics  noise 
+34.000  0.401 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prilagođeni Randov indeks za sve parove pokretanja</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a><span class="fu">combn</span>(<span class="fu">names</span>(runs), <span class="dv">2</span>, <span class="at">simplify =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(\(pair) <span class="fu">tibble</span>(</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">runs_compared =</span> <span class="fu">str_c</span>(pair, <span class="at">collapse =</span> <span class="st">" i "</span>),</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">ari =</span> mclust<span class="sc">::</span><span class="fu">adjustedRandIndex</span>(runs[[pair[<span class="dv">1</span>]]], runs[[pair[<span class="dv">2</span>]]]),</span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">ari_no_noise =</span> {</span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>      both <span class="ot">&lt;-</span> runs[[pair[<span class="dv">1</span>]]] <span class="sc">&gt;</span> <span class="dv">0</span> <span class="sc">&amp;</span> runs[[pair[<span class="dv">2</span>]]] <span class="sc">&gt;</span> <span class="dv">0</span></span>
+<span id="cb50-8"><a href="#cb50-8" aria-hidden="true" tabindex="-1"></a>      mclust<span class="sc">::</span><span class="fu">adjustedRandIndex</span>(runs[[pair[<span class="dv">1</span>]]][both], runs[[pair[<span class="dv">2</span>]]][both])</span>
+<span id="cb50-9"><a href="#cb50-9" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb50-10"><a href="#cb50-10" aria-hidden="true" tabindex="-1"></a>  )) <span class="sc">|&gt;</span></span>
+<span id="cb50-11"><a href="#cb50-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  runs_compared   ari ari_no_noise
+  &lt;chr&gt;         &lt;dbl&gt;        &lt;dbl&gt;
+1 1234 i 2      0.702        0.893
+2 1234 i 3      0.706        0.929
+3 2 i 3         0.673        0.856</code></pre>
+</div>
+</div>
+<p>Tri pokretanja daju 32, 33 i 34 teme s oko 40 % šuma. Prilagođeni Randov indeks između parova pokretanja je oko 0,7. U tom izračunu šum je jedna od skupina pa se dio razlika odnosi na projekte koji su jednom u šumu, a drugi put u nekoj temi. Kad gledamo samo projekte koji su u oba pokretanja u nekoj temi, indeks je oko 0,9. Glavne teme su dakle stabilne, a nestabilni su uglavnom rubovi tema, odnosno pitanje koji su projekti na granici teme i šuma. Egger i Yu upozoravaju da BERTopic zbog slučajnosti pri svakom pokretanju daje nešto drukčije rezultate. Zato je dobro, kao ovdje, provjeriti nekoliko pokretanja i u radu izvijestiti o stabilnosti.</p>
+</section>
+</section>
+<section id="usporedba-s-lda-om" class="level2" data-number="23.10">
+<h2 data-number="23.10" class="anchored" data-anchor-id="usporedba-s-lda-om"><span class="header-section-number">23.10</span> Usporedba s LDA-om</h2>
+<p>Na kraju na istim projektima procjenjujemo LDA s istim brojem tema, 32. Kao u poglavlju o tematskom modeliranju, matricu dokumenata i pojmova gradimo od riječi koje se pojavljuju u barem deset dokumenata, a alfu postavljamo na 0,1 jer procijenjena alfa i ovdje daje gotovo jednake teme. Procjena traje nekoliko minuta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi koje se pojavljuju u barem deset projekata</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>common_words <span class="ot">&lt;-</span> words <span class="sc">|&gt;</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(id, word) <span class="sc">|&gt;</span></span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word) <span class="sc">|&gt;</span></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;=</span> <span class="dv">10</span>)</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica dokumenata i pojmova</span></span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>cordis_dtm <span class="ot">&lt;-</span> words <span class="sc">|&gt;</span></span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">semi_join</span>(common_words, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(id, word) <span class="sc">|&gt;</span></span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_dtm</span>(<span class="at">document =</span> id, <span class="at">term =</span> word, <span class="at">value =</span> n)</span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a>cordis_lda <span class="ot">&lt;-</span> <span class="fu">LDA</span>(</span>
+<span id="cb52-14"><a href="#cb52-14" aria-hidden="true" tabindex="-1"></a>  cordis_dtm,</span>
+<span id="cb52-15"><a href="#cb52-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">32</span>,</span>
+<span id="cb52-16"><a href="#cb52-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">seed =</span> <span class="dv">1234</span>, <span class="at">estimate.alpha =</span> <span class="cn">FALSE</span>, <span class="at">alpha =</span> <span class="fl">0.1</span>)</span>
+<span id="cb52-17"><a href="#cb52-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Osam najvjerojatnijih riječi u odabranim temama</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(cordis_lda, <span class="at">matrix =</span> <span class="st">"beta"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(beta, <span class="at">n =</span> <span class="dv">8</span>, <span class="at">by =</span> topic, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">terms =</span> <span class="fu">str_c</span>(term, <span class="at">collapse =</span> <span class="st">", "</span>), <span class="at">.by =</span> topic) <span class="sc">|&gt;</span></span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">7</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">25</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  topic terms                                                                   
+  &lt;int&gt; &lt;chr&gt;                                                                   
+1     3 transport, mobility, management, system, project, systems, solutions, p…
+2     4 economic, policy, market, labour, data, growth, project, inequality     
+3     7 economy, business, economic, development, circular, based, sustainable,…
+4    10 art, history, project, translation, memory, cultural, arts, literary    
+5    20 education, learning, educational, health, children, students, school, p…
+6    25 political, project, theory, citizens, philosophy, parties, democratic, …</code></pre>
+</div>
+</div>
+<p>Mnoge teme LDA-a slične su temama koje smo pronašli. LDA također ima temu o jeziku, o migracijama i o potpori malim i srednjim poduzećima. Pronalazi i temu o antičkoj Grčkoj i Rimu koju HDBSCAN nije izdvojio. Neke teme LDA-a, međutim, sadrže uglavnom općenite riječi poput <em>research</em>, <em>project</em> i <em>european</em> koje se pojavljuju u gotovo svakom projektu. Angelov objašnjava da se to kod LDA-a događa jer model nastoji opisati sve riječi u dokumentima pa i one općenite. Kod c-TF-IDF-a takve riječi dobivaju malu težinu jer su česte u svim temama.</p>
+<p>Ta dva pristupa razlikuju se i u tome što LDA svakom dokumentu daje udio svake teme. Pogledajmo koliko je projekata kojima jedna tema čini više od polovine sadržaja i koliko se tema koja prevladava slaže s temama HDBSCAN-a.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tema koja prevladava u svakom projektu</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>lda_main <span class="ot">&lt;-</span> <span class="fu">tidy</span>(cordis_lda, <span class="at">matrix =</span> <span class="st">"gamma"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(gamma, <span class="at">n =</span> <span class="dv">1</span>, <span class="at">by =</span> document, <span class="at">with_ties =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio projekata u kojima jedna tema čini više od polovine sadržaja</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(lda_main<span class="sc">$</span>gamma <span class="sc">&gt;</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.4778041</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Slaganje s HDBSCAN-om za projekte koji nisu šum</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>topics <span class="sc">|&gt;</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(lda_main, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"id"</span> <span class="ot">=</span> <span class="st">"document"</span>), <span class="at">suffix =</span> <span class="fu">c</span>(<span class="st">"_hdbscan"</span>, <span class="st">"_lda"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic_hdbscan <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ari =</span> mclust<span class="sc">::</span><span class="fu">adjustedRandIndex</span>(topic_hdbscan, topic_lda))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 1
+    ari
+  &lt;dbl&gt;
+1 0.333</code></pre>
+</div>
+</div>
+<p>Jedna tema prevladava u otprilike polovini projekata, a u drugoj polovini sadržaj je podijeljen na više tema. Slaganje s HDBSCAN-om je slabo s prilagođenim Randovim indeksom ispod 0,3. Dva modela dakle pronalaze djelomično slične teme, ali projekte svrstavaju različito. To nije neobično, jer jedan model polazi od značenja cijelih tekstova, a drugi od pojavljivanja riječi.</p>
+<p>Koji je model bolji ovisi o pitanju. Egger i Yu u usporedbi na objavama s Twittera zaključuju da su BERTopic i NMF dali najjasnije odvojene teme, a da je BERTopic uz očekivane teme otkrio i nove uvide. Autori sažimaju i prednosti i nedostatke svih modela. Pristup s vektorskim reprezentacijama ne traži unaprijed zadan broj tema ni pripremu teksta za vektore, a teme su često jasnije. LDA, s druge strane, dopušta više tema u jednom dokumentu i nema šuma, a postupak je jednostavniji i lakše ga je objasniti. Grootendorst upozorava da su brojčane mjere kvalitete tema samo približna zamjena za ono što je zapravo subjektivna procjena. Zato je dobro, kao ovdje, usporediti više modela i teme provjeriti čitanjem tekstova.</p>
+</section>
+<section id="ograničenja" class="level2" data-number="23.11">
+<h2 data-number="23.11" class="anchored" data-anchor-id="ograničenja"><span class="header-section-number">23.11</span> Ograničenja</h2>
+<p>Tematsko modeliranje pomoću vektorskih reprezentacija pomaže u snalaženju u velikim zbirkama tekstova, ali ima i ograničenja.</p>
+<p>Prvo, rezultat ovisi o mnogo odluka. Jezični model, parametri metoda UMAP i HDBSCAN, priprema riječi za c-TF-IDF i upute za nazive tema mijenjaju rezultat. Vidjeli smo da mala promjena najmanje veličine skupine može promijeniti broj tema od nekoliko desetaka na dvije. Zato u radu treba navesti sve postavke i provjeriti kako rezultat ovisi o njima.</p>
+<p>Drugo, rezultati se ne mogu uvijek ponoviti. UMAP uključuje slučajnost, a rezultati se mogu razlikovati i s različitim inačicama paketa i na različitim računalima. Zato smo vektore, rezultate UMAP-a i nazive tema spremili. Rezultati se razlikuju čak i ovisno o inačici paketa <code>dbscan</code> pa je tu inačicu dobro navesti u radu.</p>
+<p>Treće, svaki dokument pripada samo jednoj temi, a velik dio dokumenata završava u šumu. Za tekstove koji spajaju više tema, poput mnogih sažetaka projekata, to može biti preveliko pojednostavljenje.</p>
+<p>Četvrto, UMAP može pronaći strukturu i tamo gdje je nema. McInnes, Healy i Melville upozoravaju da metoda može u slučajnom šumu vidjeti oblike, kao što ljudi u zvijezdama vide zviježđa, osobito kad je podataka malo. Egger i Yu navode da Top2Vec nije prikladan za zbirke s manje od tisuću dokumenata. Za male zbirke zato je dobro provjeriti jesu li teme stabilne i imaju li smisla.</p>
+<p>Peto, ugrađivanje traži računalnu snagu. Grootendorst napominje da bez grafičke kartice izračun vektora traje znatno dulje, a mi smo za tri tisuće sažetaka čekali oko pola sata. Za zbirke od stotina tisuća tekstova bila bi potrebna snažnija oprema ili manji model.</p>
+<p>Na kraju, tematski model ne zamjenjuje čitanje. Egger i Yu naglašavaju da rezultati svih modela traže pažljivo kvalitativno tumačenje. Riječi, nazivi jezičnog modela i grafički prikazi pomažu nam da shvatimo što je u zbirci, ali o tome što teme znače odlučuje istraživač koji čita tekstove i poznaje područje.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="pagination-link" aria-label="Transformeri i veliki jezični modeli">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="pagination-link" aria-label="Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)">
+        <span class="nav-page-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

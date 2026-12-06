@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Novinski članci, objave na društvenim mrežama, intervjui, zakoni i saborske rasprave tragovi su društvenog života zapisani riječima. Društvene znanosti oduvijek su znale da se u tim tragovima krije mnogo toga, ali ih dugo nisu mogle proučavati u većem opsegu jer je čitanje bilo sporo, a kodiranje skupo. Danas su tekstovi dostupni u digitalnom obliku i u količinama koje nitko ne može pročitati, a računala nude načine da ih se obradi. Da bi računalo moglo raditi s tekstom, tekst je potrebno pretvoriti u brojeve, a svako takvo pretvaranje ujedno je i odluka o tome što je u tekstu važno, a što se smije izgubiti. Zato je za dobru analizu teksta potrebno razumjeti kako se te odluke donose i kako računalo uopće obrađuje tekst jer tek se tada brojevi koje dobijemo mogu smisleno povezati s društvenim pitanjima koja nas zanimaju.">
+
+<title>2&nbsp; Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" rel="next">
+<link href="./index.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./1_1_tekst_kao_podatak.html">UVOD U OBRADU PRIRODNOG JEZIKA</a></li><li class="breadcrumb-item"><a href="./1_1_tekst_kao_podatak.html"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./1_1_tekst_kao_podatak.html">UVOD U OBRADU PRIRODNOG JEZIKA</a></li><li class="breadcrumb-item"><a href="./1_1_tekst_kao_podatak.html"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></h1>
+                  <div>
+        <div class="description">
+          Novinski članci, objave na društvenim mrežama, intervjui, zakoni i saborske rasprave tragovi su društvenog života zapisani riječima. Društvene znanosti oduvijek su znale da se u tim tragovima krije mnogo toga, ali ih dugo nisu mogle proučavati u većem opsegu jer je čitanje bilo sporo, a kodiranje skupo. Danas su tekstovi dostupni u digitalnom obliku i u količinama koje nitko ne može pročitati, a računala nude načine da ih se obradi. Da bi računalo moglo raditi s tekstom, tekst je potrebno pretvoriti u brojeve, a svako takvo pretvaranje ujedno je i odluka o tome što je u tekstu važno, a što se smije izgubiti. Zato je za dobru analizu teksta potrebno razumjeti kako se te odluke donose i kako računalo uopće obrađuje tekst jer tek se tada brojevi koje dobijemo mogu smisleno povezati s društvenim pitanjima koja nas zanimaju.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#tekst-kao-podatak" id="toc-tekst-kao-podatak" class="nav-link active" data-scroll-target="#tekst-kao-podatak"><span class="header-section-number">2.1</span> Tekst kao podatak</a>
+  <ul class="collapse">
+  <li><a href="#što-znači-promatrati-tekst-kao-podatak" id="toc-što-znači-promatrati-tekst-kao-podatak" class="nav-link" data-scroll-target="#što-znači-promatrati-tekst-kao-podatak"><span class="header-section-number">2.1.1</span> Što znači promatrati tekst kao podatak</a></li>
+  </ul></li>
+  <li><a href="#kratka-povijest" id="toc-kratka-povijest" class="nav-link" data-scroll-target="#kratka-povijest"><span class="header-section-number">2.2</span> Kratka povijest</a></li>
+  <li><a href="#polja-i-pojmovi" id="toc-polja-i-pojmovi" class="nav-link" data-scroll-target="#polja-i-pojmovi"><span class="header-section-number">2.3</span> Polja i pojmovi</a></li>
+  <li><a href="#jezik-kao-predmet-obrade" id="toc-jezik-kao-predmet-obrade" class="nav-link" data-scroll-target="#jezik-kao-predmet-obrade"><span class="header-section-number">2.4</span> Jezik kao predmet obrade</a>
+  <ul class="collapse">
+  <li><a href="#zašto-je-jezik-težak" id="toc-zašto-je-jezik-težak" class="nav-link" data-scroll-target="#zašto-je-jezik-težak"><span class="header-section-number">2.4.1</span> Zašto je jezik težak</a></li>
+  <li><a href="#jezične-razine" id="toc-jezične-razine" class="nav-link" data-scroll-target="#jezične-razine"><span class="header-section-number">2.4.2</span> Jezične razine</a></li>
+  <li><a href="#značenje-nije-u-tekstu" id="toc-značenje-nije-u-tekstu" class="nav-link" data-scroll-target="#značenje-nije-u-tekstu"><span class="header-section-number">2.4.3</span> Značenje nije u tekstu</a></li>
+  </ul></li>
+  <li><a href="#temeljni-pojmovi" id="toc-temeljni-pojmovi" class="nav-link" data-scroll-target="#temeljni-pojmovi"><span class="header-section-number">2.5</span> Temeljni pojmovi</a>
+  <ul class="collapse">
+  <li><a href="#korpus-i-dokument" id="toc-korpus-i-dokument" class="nav-link" data-scroll-target="#korpus-i-dokument"><span class="header-section-number">2.5.1</span> Korpus i dokument</a></li>
+  <li><a href="#riječi-tokeni-i-tipovi" id="toc-riječi-tokeni-i-tipovi" class="nav-link" data-scroll-target="#riječi-tokeni-i-tipovi"><span class="header-section-number">2.5.2</span> Riječi, tokeni i tipovi</a></li>
+  <li><a href="#tokenizacija" id="toc-tokenizacija" class="nav-link" data-scroll-target="#tokenizacija"><span class="header-section-number">2.5.3</span> Tokenizacija</a></li>
+  <li><a href="#smanjivanje-složenosti" id="toc-smanjivanje-složenosti" class="nav-link" data-scroll-target="#smanjivanje-složenosti"><span class="header-section-number">2.5.4</span> Smanjivanje složenosti</a></li>
+  <li><a href="#vreća-riječi-i-matrica-dokumenata-i-značajki" id="toc-vreća-riječi-i-matrica-dokumenata-i-značajki" class="nav-link" data-scroll-target="#vreća-riječi-i-matrica-dokumenata-i-značajki"><span class="header-section-number">2.5.5</span> Vreća riječi i matrica dokumenata i značajki</a></li>
+  <li><a href="#model-vektorskog-prostora-i-sličnost" id="toc-model-vektorskog-prostora-i-sličnost" class="nav-link" data-scroll-target="#model-vektorskog-prostora-i-sličnost"><span class="header-section-number">2.5.6</span> Model vektorskog prostora i sličnost</a></li>
+  </ul></li>
+  <li><a href="#kako-računalo-čita-tekst" id="toc-kako-računalo-čita-tekst" class="nav-link" data-scroll-target="#kako-računalo-čita-tekst"><span class="header-section-number">2.6</span> Kako računalo „čita” tekst</a>
+  <ul class="collapse">
+  <li><a href="#tri-pogleda-na-značenje" id="toc-tri-pogleda-na-značenje" class="nav-link" data-scroll-target="#tri-pogleda-na-značenje"><span class="header-section-number">2.6.1</span> Tri pogleda na značenje</a></li>
+  <li><a href="#distribucijska-hipoteza-i-vektorske-reprezentacije" id="toc-distribucijska-hipoteza-i-vektorske-reprezentacije" class="nav-link" data-scroll-target="#distribucijska-hipoteza-i-vektorske-reprezentacije"><span class="header-section-number">2.6.2</span> Distribucijska hipoteza i vektorske reprezentacije</a></li>
+  <li><a href="#jezik-kao-vjerojatnost" id="toc-jezik-kao-vjerojatnost" class="nav-link" data-scroll-target="#jezik-kao-vjerojatnost"><span class="header-section-number">2.6.3</span> Jezik kao vjerojatnost</a></li>
+  <li><a href="#neuronske-mreže-i-transformeri" id="toc-neuronske-mreže-i-transformeri" class="nav-link" data-scroll-target="#neuronske-mreže-i-transformeri"><span class="header-section-number">2.6.4</span> Neuronske mreže i transformeri</a></li>
+  <li><a href="#veliki-jezični-modeli" id="toc-veliki-jezični-modeli" class="nav-link" data-scroll-target="#veliki-jezični-modeli"><span class="header-section-number">2.6.5</span> Veliki jezični modeli</a></li>
+  <li><a href="#razumiju-li-modeli-jezik" id="toc-razumiju-li-modeli-jezik" class="nav-link" data-scroll-target="#razumiju-li-modeli-jezik"><span class="header-section-number">2.6.6</span> Razumiju li modeli jezik?</a></li>
+  </ul></li>
+  <li><a href="#što-istraživač-radi-s-tekstom" id="toc-što-istraživač-radi-s-tekstom" class="nav-link" data-scroll-target="#što-istraživač-radi-s-tekstom"><span class="header-section-number">2.7</span> Što istraživač radi s tekstom</a>
+  <ul class="collapse">
+  <li><a href="#karta-metoda" id="toc-karta-metoda" class="nav-link" data-scroll-target="#karta-metoda"><span class="header-section-number">2.7.1</span> Karta metoda</a></li>
+  <li><a href="#dvije-tradicije" id="toc-dvije-tradicije" class="nav-link" data-scroll-target="#dvije-tradicije"><span class="header-section-number">2.7.2</span> Dvije tradicije</a></li>
+  <li><a href="#računalna-utemeljena-teorija" id="toc-računalna-utemeljena-teorija" class="nav-link" data-scroll-target="#računalna-utemeljena-teorija"><span class="header-section-number">2.7.3</span> Računalna utemeljena teorija</a></li>
+  </ul></li>
+  <li><a href="#tijek-istraživanja-i-ograničenja" id="toc-tijek-istraživanja-i-ograničenja" class="nav-link" data-scroll-target="#tijek-istraživanja-i-ograničenja"><span class="header-section-number">2.8</span> Tijek istraživanja i ograničenja</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<section id="tekst-kao-podatak" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="tekst-kao-podatak"><span class="header-section-number">2.1</span> Tekst kao podatak</h2>
+<p>Velik dio društvenog života odvija se kroz jezik. Jezikom se zapisuju zakoni, prenose vjerska uvjerenja i pamte povijesni događaji, a njime se služe i građani koji se žale svojim predstavnicima, aktivisti koji pozivaju na prosvjed i oglašivači koji prodaju proizvode. U politici je jezik još i važniji jer se kroz govore, rasprave, sporazume i stranačke programe odvija gotovo sve što političari rade. Sve što se u društvu kaže ili napiše ostavlja trag, a taj trag je tekst.</p>
+<p>Unatoč tome, kvantitativne društvene znanosti donedavno su se tekstovima vrlo malo koristile. Razlog nije bio nedostatak zanimanja, nego to što je s velikim brojem tekstova bilo vrlo teško raditi. Tekstove je najprije trebalo prikupiti i prepisati, što često nije bilo moguće, a zatim ih je trebalo i pročitati, a što bi za zbirke od milijardi riječi trajalo nezamislivo dugo. Čak i kad bi se tekstovi pročitali, trebalo ih je razvrstati u kategorije ili u njima izmjeriti neke pojmove, a i to se činilo neizvedivim. Zbog toga su se tekstovi u društvenim znanostima koristili rijetko i to uglavnom u malim skupovima podataka ili u radu velikih i dobro financiranih timova. Glavni problem bila je, dakle, količina.</p>
+<p>To se u posljednje vrijeme promijenilo jer je analiza velikih zbirki tekstova postala mnogo jeftinija pa su danas posve uobičajeni radovi koji analiziraju milijune objava s društvenih mreža. Ta promjena ima dva izvora. Prvi je tehnološki, a očituje se u tome što je internet olakšao prikupljanje tekstova, dok današnja prijenosna računala mogu obaviti izračune za koje su nekad bili potrebni poslužitelji. Drugi izvor je metodološki jer su računalne znanosti i računalna lingvistika, a zatim i društvene i humanističke znanosti, razvile alate i programe za analizu tekstova u velikom opsegu. Možda je ipak najvažnije to što je tekst danas gotovo uvijek digitalan. Organizacije svoje dokumente stvaraju na računalu pa svakodnevno nastaje golema količina tekstova o gotovo svakoj temi koja zanima društvene znanstvenike. Budući da se velik dio društvenog života preselio u digitalni prostor, nastale su količine podataka s kojima se uobičajenim izvorima i metodama više ne može izaći na kraj.</p>
+<p>Sociologija s računalnom analizom teksta ima dugo iskustvo, i to u kvantitativnoj i u kvalitativnoj tradiciji. Sociolozi su računalnim metodama proučavali kako govore političke elite, kako se izražavaju internetske zajednice i društveni pokreti, kako mediji uokviruju događaje te kako teku javne rasprave o različitim društvenim pitanjima. Računalna analiza teksta pomogla je i u praćenju promjena kulturnih značenja u cijelom društvu, ali i u proučavanju vrijednosti i kulturnih shema pojedinaca. Jedno je takvo istraživanje, primjerice, na temelju riječi iz milijuna knjiga objavljenih u razdoblju od stotinu godina pratilo kako su se mijenjale kulturne dimenzije društvene klase, poput imućnosti ili statusa. Sociolozi tako pomoću tekstova mjere kulturu, prate demografske promjene i istražuju digitalne tragove različitih zajednica.</p>
+<section id="što-znači-promatrati-tekst-kao-podatak" class="level3" data-number="2.1.1">
+<h3 data-number="2.1.1" class="anchored" data-anchor-id="što-znači-promatrati-tekst-kao-podatak"><span class="header-section-number">2.1.1</span> Što znači promatrati tekst kao podatak</h3>
+<p>Izraz <strong>tekst kao podatak</strong> označava korištenje tekstova i jezika za zaključivanje o ljudskom ponašanju. Pritom je važno imati na umu što je zapravo predmet istraživanja. Društvenog znanstvenika obično ne zanima tekst sam po sebi, nego ljudi i procesi koji su tekst proizveli i koji se u njemu odražavaju. Politički, ekonomski i društveni procesi ostavljaju trag u tekstovima, a istraživač preko tih tragova pokušava doznati nešto o samim procesima. Zato ono što će iz teksta izvući ovisi o istraživačkom pitanju, odnosno o tome što želi otkriti, izmjeriti ili zaključiti.</p>
+<p>Odluke o prikupljanju tekstova i njihovu pretvaranju u brojeve nisu nešto posve novo jer slične odluke društveni znanstvenici donose i kad mjere druge pojave. Prikupljanje korpusa nalik je odabiru uzorka iz populacije, a pretvaranje teksta u brojeve nalik je mjerenju ekonomske aktivnosti neke zemlje bruto domaćim proizvodom. U oba se slučaja složena pojava pojednostavnjuje u brojeve s kojima se zatim može računati.</p>
+<p>Tekst se ipak razlikuje od drugih podataka po tome što ga je netko napisao ili izgovorio kako bi nekome nešto značio. Ta značenja čine tekst onim što tekst jest pa ih istraživač ne smije zanemariti. Iz toga proizlaze i posebne prednosti teksta kao izvora podataka:</p>
+<ul>
+<li><p>Tekst <strong>ne utječe na one koje proučavamo</strong>, za razliku od eksperimenta, intervjua ili ankete, u kojima ljudi znaju da ih se promatra pa na njihove odgovore mogu utjecati sama situacija, njihova očekivanja ili način na koji je pitanje postavljeno. Tekstovi koji su nastali neovisno o istraživanju nemaju taj problem.</p></li>
+<li><p>Tekst <strong>ne nameće gotove odgovore</strong>, za razliku od anketa koje ispitanicima nude unaprijed zadane odgovore koje je lako prebrojiti, ali u kojima ne čujemo njihov vlastiti glas. U tekstu ljudi govore svojim riječima i svojim pojmovima.</p></li>
+<li><p>Tekst <strong>nosi svoj kontekst</strong> jer ima smisao za ljude koji ga koriste, a analiza teksta to može uzeti u obzir.</p></li>
+<li><p>Tekstova <strong>ima mnogo</strong>, a oni koji nastaju na internetu bilježe kako se ljudi stvarno ponašaju, u stvarnim situacijama i u stvarnom vremenu pa daju uvide koje tradicionalne metode ne mogu dati.</p></li>
+</ul>
+<p>Te prednosti imaju i svoju cijenu. Računalne analize teksta najčešće rade s <strong>pronađenim podacima</strong>, odnosno s podacima koje istraživač nije sam prikupio, nego ih je zatekao. Prednost takvih podataka je u tome što su nastali prirodno, izvan istraživanja, ali oni imaju i svoja ograničenja. Objave na društvenim mrežama oblikuje sama platforma, povijesnim arhivima često nedostaju važni dijelovi, a političkim govorima kontekst u kojem su izgovoreni. Osim toga, rijetko koji takav skup podataka predstavlja cijelu populaciju. Budući da pronađeni tekstovi nisu nastali za potrebe istraživanja, često im nedostaju i podaci koji istraživača zanimaju, poput obrazovanja ili socioekonomskog položaja autora. Veliki skupovi tekstova s interneta mogu se činiti potpunima, no to je samo privid jer se u njima odražavaju način na koji je platforma oblikovana, to tko je odlučio koristiti platformu i ograničenja koja platforma postavlja na pristup podacima.</p>
+<p>Tekst se od uobičajenih kvantitativnih podataka razlikuje i po svojoj strukturi. Dohodak, dob ili mišljenje ispitanika u anketi mogu se zapisati kao jedan broj, dok bi nam za zapisivanje svega što se nalazi u nekom tekstu trebalo jako mnogo stupaca. Zato kažemo da je tekst <strong>visokodimenzionalan</strong>. Već nekoliko tekstova može sadržavati tisuće različitih riječi, a budući da svaki pojedini tekst sadrži tek malen dio svih riječi koje se pojavljuju u cijeloj zbirci, kažemo i da su tekstualni podaci <strong>rijetki</strong>.</p>
+<p>Računalne metode mogu se primijeniti na gotovo svaki tekst, od prepisanih govora i intervjua do odgovora na otvorena anketna pitanja i etnografskih bilješki s terena. Pisani oblik pritom nije uvjet jer se i slike, karte, zvukovi, simboli ili umjetnička djela mogu promatrati kao tekstovi ako nekome nešto govore. Ovdje ćemo se baviti pisanim tekstom, ali većina onoga o čemu govorimo vrijedi i šire.</p>
+</section>
+</section>
+<section id="kratka-povijest" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="kratka-povijest"><span class="header-section-number">2.2</span> Kratka povijest</h2>
+<p>Analiza teksta ima dva izvora koja su se dugo razvijala odvojeno. Jedan je analiza sadržaja u društvenim znanostima, a drugi obrada jezika u računalnim znanostima, a obje ćemo ovdje samo ukratko pregledati kako bismo se zadržali na tome kako su se susrele u sociologiji.</p>
+<p>Sustavna analiza tekstova stara je nekoliko stoljeća. Već u 17. stoljeću Crkva je s nepovjerenjem pratila širenje tiskanih tekstova koji nisu bili vjerski, a u Švedskoj se u 18. stoljeću vodila rasprava o zbirci himni nepoznatog autora u kojoj su se simboli u tekstu prvi put sustavno brojali. Sam izraz <strong>analiza sadržaja</strong> u engleskom se jeziku pojavio tek 1941. godine. Kvantitativna analiza teksta u društvenim znanostima počela se razvijati s procvatom tiska početkom 20. stoljeća. Već je 1893. godine objavljena analiza koja je pokazala da su njujorške novine u dvanaest godina smanjile prostor za vjeru, znanost i književnost, a povećale prostor za tračeve, sport i skandale. Max Weber predložio je 1910. godine opsežnu analizu sadržaja tiska, ali to istraživanje nikad nije provedeno. Važan doprinos dao je i sociolog Malcolm M. Willey koji je 1926. godine objavio knjigu <em>The Country Newspaper</em> o lokalnim tjednicima.</p>
+<p>Suvremena kvantitativna analiza teksta u sociologiji razvila se iz istraživanja masovne komunikacije i propagande 1930-ih i 1940-ih godina. Tada su se analizom počeli baviti i ugledni društveni znanstvenici koji nisu samo mjerili koliko prostora novine daju kojoj temi, nego su počeli istraživati stereotipe, simbole, vrijednosti i propagandne postupke. U Drugom svjetskom ratu analiza sadržaja koristila se za praćenje neprijateljske propagande, a analitičari su na temelju neprijateljskih radijskih emisija uspjeli predvidjeti nekoliko važnih vojnih i političkih poteza. Prvi sustavni prikaz metode napisao je Bernard Berelson 1952. godine, a analizu sadržaja opisao je kao objektivan, sustavan i kvantitativan opis onoga što je u komunikaciji izravno vidljivo, odnosno njezina manifestnog sadržaja. Ta je definicija kasnije proširena i na skrivene, latentne aspekte sadržaja.</p>
+<p>Računala su se u analizi teksta počela koristiti krajem 1950-ih godina, uglavnom za brojanje riječi jer su se istraživači nadali da će stroj biti objektivniji od ljudskih kodera. Prva računalna analiza sadržaja vjerojatno je ona iz 1958. godine u kojoj je obrađeno oko 4000 narodnih priča, a veliki korak naprijed bio je sustav General Inquirer iz 1966. godine koji se temeljio na rječniku relevantnih riječi. Oduševljenje računalima ipak je do 1980-ih splasnulo. Usporedno se u drugoj polovini 20. stoljeća razvila i kvalitativna analiza teksta kao odgovor na kvantitativne analize čiji su se rezultati činili površnima. Ona se oslanja na hermeneutiku iz humanističkih znanosti, naglašava skrivena značenja teksta i promatra tekst kao kulturni proizvod, a zbog čega traži pažljivo čitanje stručnjaka koji poznaju povijesni i društveni kontekst teksta. Kvalitativne analize uglavnom su se radile ručno, a računala su od sredine 1980-ih pomagala tek u prepisivanju i organiziranju tekstova. Iz te su potrebe nastali i programi za računalno potpomognutu kvalitativnu analizu, poput programa NVivo i ATLAS.ti.</p>
+<p>Obrada prirodnoga jezika razvijala se zajedno s umjetnom inteligencijom, a rad na strojnom prevođenju počeo je čak i nešto ranije. Poznata demonstracija prevođenja koju su Georgetown i IBM izveli 1954. godine starija je od samog izraza umjetna inteligencija koji je nastao 1956. godine. Povijest obrade jezika može se grubo podijeliti u četiri razdoblja. U prvom razdoblju, od 1950. do 1969. godine, istraživanja su se bavila strojnim prevođenjem, ali se o strukturi jezika i o strojnom učenju znalo vrlo malo pa su sustavi prevodili gotovo riječ po riječ. U drugom razdoblju, od 1970. do 1992. godine, nastali su sustavi koji su već dobro baratali gramatikom i odnosima u rečenici, ali su svi bili ručno izgrađeni i temeljili su se na pravilima koja su napisali ljudi. U trećem razdoblju, od 1993. do 2012. godine, digitalnog teksta bilo je sve više pa su istraživači razvijali modele strojnog učenja koji su učili iz velikih količina teksta, uglavnom brojanjem. Četvrto razdoblje, od 2013. godine, donijelo je duboko učenje i neuronske mreže, u kojima se riječi i rečenice prikazuju kao točke u prostoru s mnogo dimenzija, a od 2018. godine modeli uče sami iz golemih količina teksta bez ručnog označavanja.</p>
+<p>U tom je razvoju bilo i nekoliko prijelomnih točaka. Od sredine 1960-ih do ranih 1990-ih prevladavali su pristupi temeljeni na simbolima i pravilima, nakon čega se područje vratilo statističkim modelima i neuronskim mrežama. To je razdoblje vrhunac doseglo 2017. godine kada je predstavljena arhitektura <strong>transformera</strong>. Sljedeća prijelomna točka dogodila se 2019. godine jer je do tada za svaki zadatak trebalo istrenirati poseban model na ručno označenim podacima, a od tada je dovoljno jezičnom modelu zadatak opisati riječima, u obliku <strong>upita</strong> (eng. <em>prompt</em>). Obrada jezika tako se okrenula od tumačenja teksta prema njegovu stvaranju, a iz toga je nastalo novo područje, <strong>generativna umjetna inteligencija</strong>.</p>
+<p>Ove dvije tradicije susrele su se u <strong>računalnim društvenim znanostima</strong> (eng. <em>computational social science</em>), polju koje pomoću novih izvora podataka i računalnih metoda odgovara na pitanja o društvu i koje je nastalo na sjecištu nekoliko društvenih disciplina. Sociologija je u to polje ušla nešto sporije od nekih drugih disciplina. Dok su politička znanost i psihologija ranije počele koristiti računalne metode, sociolozi, osobito sociolozi kulture, primjenjivali su ih na pitanja o tumačenju i značenju, pri čemu se nisu slagali o tome kakvu bi ulogu računalo trebalo imati u mjerenju značenja. Zanimljivo je da je nedavni zamah računalne analize teksta u sociologiji došao iz kvalitativnije tradicije, iako sociologija ima dugu tradiciju kvantitativne računalne analize. Prijelomni trenutak bio je poseban broj časopisa <em>Poetics</em> iz 2013. godine koji je sociolozima približio tematske modele. Od tada se računalne metode koriste uz vrlo različite pristupe, od mrežne analize i sustavnog kodiranja do hermeneutike i utemeljene teorije, a budući da računalo omogućuje da se tekstovi i prebroje i pažljivo pročitaju, razlika između kvantitativnog i kvalitativnog pristupa sve se više smanjuje. S vremenom se promijenilo i ono što se od istraživanja očekuje. Rani radovi uglavnom su pokazivali što nove metode mogu pa im je bilo važnije dokazati snagu alata nego riješiti teorijski problem. Danas veliki korpus ili nova metoda više nisu dovoljni sami po sebi, a sve više istraživanja računalnu analizu teksta koristi kako bi odgovorilo na važna teorijska pitanja. Računalne metode tako više nisu cilj, nego sredstvo.</p>
+</section>
+<section id="polja-i-pojmovi" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="polja-i-pojmovi"><span class="header-section-number">2.3</span> Polja i pojmovi</h2>
+<p>Analizom teksta bavi se nekoliko disciplina, od kojih svaka ima svoj naziv, svoje ciljeve i svoje alate. Ti se nazivi često koriste kao da znače isto, no iza njih stoje različiti pogledi na to čemu analiza teksta služi. Te je razlike važno razumjeti jer o njima ovisi kako se metode razvijaju i prema čemu se procjenjuje jesu li dobre.</p>
+<p><strong>Obrada prirodnoga jezika</strong> (eng. <em>natural language processing</em>, <strong>NLP</strong>) skup je metoda kojima se ljudski jezik čini dostupnim računalima. Ona razvija algoritme i načine prikazivanja jezika u računalu s ciljem da računala dobiju nove mogućnosti, poput izvlačenja informacija iz teksta, prevođenja, odgovaranja na pitanja ili vođenja razgovora. Znanje o jeziku pritom može biti vrlo korisno, ali uspjeh se ipak mjeri time koliko dobro sustav obavlja svoj zadatak. Obrada jezika danas se uvelike oslanja na strojno učenje koje omogućuje da se složeni programi izgrade iz primjera, umjesto da se pišu pravilo po pravilo, pa se velik dio današnje obrade jezika može smatrati primijenjenim strojnim učenjem. Obrada jezika ujedno je i važan dio umjetne inteligencije jer je jezik jedno od glavnih obilježja ljudske inteligencije pa se sustav koji ne bi znao komunicirati riječima teško mogao smatrati potpunim. S razvojem velikih jezičnih modela obrada jezika postala je i samo središte suvremene umjetne inteligencije.</p>
+<p>Mnogi skupovi i časopisi o obradi jezika nose naziv <strong>računalna lingvistika</strong>, zbog čega se ta dva izraza često koriste kao sinonimi. Među njima ipak postoji razlika u usmjerenju jer je za lingvistiku jezik predmet proučavanja, a računalne metode samo joj pomažu, kao što pomažu i biologiji ili astronomiji. Zato se računalna lingvistika katkad odvaja od obrade jezika kao područje koje računalo koristi kako bi odgovorilo na pitanja o samom jeziku, primjerice o tome kako se jezik mijenja kroz vrijeme.</p>
+<p><strong>Rudarenje teksta</strong> (eng. <em>text mining</em>) označava primjenu tehnika rudarenja podataka na tekst, osobito razvrstavanja i grupiranja. Granica između rudarenja teksta i obrade jezika nije oštra, a razlika je uglavnom u tome što rudarenje teksta manje zanima struktura jezika, a više brzi algoritmi koji mogu obraditi velike količine podataka. U sociološkoj literaturi ovaj se izraz često koristi i kao opći naziv za računalne metode analize teksta.</p>
+<p><strong>Analiza sadržaja</strong> (eng. <em>content analysis</em>) istraživačka je tehnika kojom se iz tekstova donose ponovljivi i valjani zaključci o kontekstima u kojima se ti tekstovi koriste. Ona ima dugu tradiciju u društvenim znanostima, a u sociologiji je jedna od temeljnih metoda koja se često koristi uz etnografiju, intervjue ili povijesnu usporedbu i primjenjuje se od medijskih studija do sociologije kulture i političke sociologije. Kad se u analizi sadržaja koristi računalo, govorimo o <strong>računalno potpomognutoj analizi sadržaja</strong> (eng. <em>computer-assisted content analysis</em>).</p>
+<p>Pristup teksta kao podatka naglašava da se društvene znanosti tekstom bave s drugačijim ciljem od računalnih znanosti. Gotovo svi algoritmi koje koriste društveni znanstvenici razvijeni su u računalnim znanostima, ali računalne znanstvenike često zanimaju tražilice, sustavi preporuka ili standardni jezični zadaci, dok društveni znanstvenici tekst koriste kako bi doznali nešto o pojavama koje proučavaju. Zato preuzimanje postupaka iz računalnih znanosti bez promišljanja može dovesti do neželjenih posljedica. Razlike između računalnih i društvenih znanstvenika ipak nisu velike jer se radi o razlikama u perspektivi, a ne o dubokom jazu među disciplinama. Društveni znanstvenici češće istražuju korpuse metodama koje ne traže unaprijed zadane kategorije, dok računalni znanstvenici češće koriste metode koje uče iz označenih primjera. Društvene znanstvenike zanimaju uzroci i statistička značajnost, a računalne rezultati i točnost predviđanja. Uz to, računalni znanstvenici više razvijaju nove modele, dok društveni znanstvenici radije do kraja iskoriste modele koje već poznaju.</p>
+<p>Šire polje u kojem se ti pristupi susreću jesu već spomenute <strong>računalne društvene znanosti</strong>. Obrada jezika važna je i u <strong>digitalnoj humanistici</strong> (eng. <em>digital humanities</em>), a u oba su polja osobito korisni razvrstavanje teksta, grupiranje, izvlačenje informacija i tematski modeli. Digitalna humanistika i društvene znanosti služe se sličnim alatima, ali digitalne humaniste često zanima sam tekst koji proučavaju, dok društvene znanstvenike tekst obično zanima kao pokazatelj nekog šireg procesa.</p>
+</section>
+<section id="jezik-kao-predmet-obrade" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="jezik-kao-predmet-obrade"><span class="header-section-number">2.4</span> Jezik kao predmet obrade</h2>
+<p>Prije nego što pogledamo kako se tekst pretvara u brojeve, vrijedi se zapitati zašto je to uopće teško. Ljudi jezik koriste svakodnevno i bez napora pa se može činiti da bi i računalu to trebalo biti lako, no jezik ima niz svojstava zbog kojih ga je vrlo teško obraditi.</p>
+<section id="zašto-je-jezik-težak" class="level3" data-number="2.4.1">
+<h3 data-number="2.4.1" class="anchored" data-anchor-id="zašto-je-jezik-težak"><span class="header-section-number">2.4.1</span> Zašto je jezik težak</h3>
+<p>Ni lingvisti ne znaju točno kako nastaje neki tekst, a značenje rečenice može se potpuno promijeniti kad joj dodamo samo jednu riječ ili je stavimo u drugi kontekst. Dobar je primjer poznata engleska šala <em>Time flies like an arrow. Fruit flies like a banana.</em> Prva rečenica znači da vrijeme leti kao strijela, dok druga, iako na prvi pogled izgleda isto, znači da voćne mušice vole bananu. Šala počiva upravo na tome što izraz <em>flies like</em> u drugoj rečenici odjednom dobiva posve drugo značenje.</p>
+<p>Osim višeznačnosti i ovisnosti o kontekstu, jezik ima i neka formalna svojstva koja otežavaju njegovu obradu:</p>
+<ul>
+<li><p>Jezik se <strong>sastoji od zasebnih jedinica</strong>. Dok se slika ili zvuk mijenjaju postupno, tekst je sastavljen od zasebnih simbola, a značenje nastaje njihovim kombiniranjem. To je osobito važno kad računalo treba proizvesti tekst, primjerice prijevod ili sažetak, jer se dobrom rješenju ne može postupno približavati.</p></li>
+<li><p>Riječi <strong>neprestano nastaju</strong>, a pritom se nekoliko riječi pojavljuje vrlo često, dok se golem broj riječi pojavljuje vrlo rijetko, a što opisuje Zipfov zakon. Zato se sustav za obradu jezika stalno susreće s riječima koje nikad prije nije vidio.</p></li>
+<li><p>Jezik je <strong>rekurzivan</strong> jer se riječi spajaju u izraze, a izrazi se istim pravilima spajaju u sve veće izraze pa mogu nastati izrazi proizvoljne duljine. Tekst zato izgleda kao obični niz riječi, ali njegovo značenje ovisi o skrivenoj hijerarhijskoj strukturi.</p></li>
+</ul>
+<p>Za razumijevanje jezika često su potrebni i znanje o svijetu i zaključivanje. Pogledajmo rečenicu <em>The trophy doesn’t fit into the brown suitcase because it is too [small/large].</em> Ako je posljednja riječ <em>small</em>, zamjenica <em>it</em> odnosi se na kovčeg, a ako je posljednja riječ <em>large</em>, odnosi se na trofej. To možemo zaključiti samo ako razmišljamo o tome što u što može stati što pokazuje da se razumijevanje jezika ne može odvojiti od znanja i zaključivanja.</p>
+</section>
+<section id="jezične-razine" class="level3" data-number="2.4.2">
+<h3 data-number="2.4.2" class="anchored" data-anchor-id="jezične-razine"><span class="header-section-number">2.4.2</span> Jezične razine</h3>
+<p>Jezik se može promatrati na nekoliko razina, a svaka od njih donosi svoje izazove.</p>
+<p>Najjednostavnijom jedinicom jezika čini se <strong>riječ</strong>. Iako definirati riječ djeluje potpuno intuitivno, ostaje otvorenim što bi sve bila riječ, odnosno jesu li interpunkcijski znakovi riječi, jesu li riječi poštapalice poput <em>ovaj</em> ili <em>hm</em>, je li <em>New York</em> jedna riječ ili dvije i slično. U kontekstu obrade taksta, ono što ćemo smatrati riječju, zapravo ovisi o konkretnom zadatku.</p>
+<p>Riječi imaju i dijelove koji sami nešto znače. Najmanji takav dio naziva se <strong>morfem</strong>. Engleska riječ <em>cats</em>, primjerice, ima dva morfema, <em>cat</em> i nastavak <em>-s</em> koji označava množinu. Morfemi se dijele na <strong>korijene</strong>, koji nose glavno značenje riječi, i <strong>afikse</strong>, koji tom značenju nešto dodaju. Neki afiksi imaju gramatičku ulogu jer označavaju, primjerice, množinu ili prošlo vrijeme pa ih nazivamo <strong>fleksijskima</strong>, dok drugi tvore nove riječi, često drugačije vrste, pa ih nazivamo <strong>derivacijskima</strong>. Tako od engleske imenice <em>care</em> nastaje pridjev <em>careful</em>, a od njega prilog <em>carefully</em>. Posebnu skupinu čine <strong>klitike</strong> koje se u rečenici ponašaju kao riječi, ali su skraćene i pripojene drugoj riječi, kao engleski <em>’ve</em> u <em>I’ve</em>.</p>
+<p>Jezici se razlikuju po tome koliko morfema ima prosječna riječ i koliko ih je lako razdvojiti. U <strong>izolacijskim</strong> jezicima, poput vijetnamskog, riječ najčešće ima samo jedan morfem, dok u <strong>polisintetskim</strong> jezicima jedna riječ može imati toliko morfema da odgovara cijeloj engleskoj rečenici. U <strong>aglutinativnim</strong> jezicima, poput turskog, morfemi imaju jasne granice, a u <strong>fuzijskim</strong> jezicima, poput ruskog, jedan nastavak može istodobno izražavati nekoliko gramatičkih kategorija. Za računalnu obradu to je vrlo važno jer je, što jezik ima više oblika iste riječi, teže koristiti riječi kao jedinice obrade. U hrvatskom su, primjerice, <em>kuća</em>, <em>kuće</em>, <em>kući</em>, <em>kuću</em> i <em>kućom</em> oblici iste riječi, ali ih računalo koje ne zna ništa o morfologiji vidi kao pet različitih riječi.</p>
+<p>Na višoj razini nalazi se <strong>sintaktička struktura</strong> koja opisuje gramatičke odnose među riječima, primjerice to da glagol ima subjekt i objekt. Određivanje tih odnosa naziva se raščlanjivanje i jedan je od najstarijih zadataka obrade jezika. Tekst o istoj osobi pritom može govoriti na mnogo načina. U rečenici <em>Victoria Chen, CFO of Megabucks Banking, saw her pay jump to $2.3 million, as the 38-year-old became the company’s president</em> izrazi <em>Victoria Chen</em>, <em>CFO of Megabucks Banking</em>, <em>her</em> i <em>the 38-year-old</em> odnose se na istu osobu, a za takve izraze kažemo da su <strong>koreferentni</strong>. Konačno, u razgovoru ljudi nastoje razumjeti jedni druge, što se naziva uspostavljanjem <strong>zajedničkog polazišta</strong> i zato sugovorniku pokazuju kad ga ne razumiju. Ako nas netko u sobi s dvije kutije zamoli da mu dodamo kutiju, pitat ćemo ga „Koju?”.</p>
+<p>Na početku razvoja obrade jezika prepoznavanje takvih struktura bilo je nužan korak prema razumijevanju teksta. Danas to više nije njihova glavna uloga, ali one su i dalje korisne, primjerice u društvenim znanostima. U jednom je istraživanju raščlanjivanjem političkih govora proučavano kako američki političari govore o različitim skupinama imigranata pa se pokazalo da ih katkad opisuju kao ljude koji doprinose društvu, riječima poput <em>hardworking</em> ili <em>contribute</em>, a katkad govore o njihovu isključivanju, riječima poput <em>deport</em> ili <em>reject</em>.</p>
+<p>Uz to, jezik nije jedan. Svaki je tekst netko proizveo, na određenom jeziku, u određeno vrijeme, na određenom mjestu i s određenom svrhom. Jezici imaju inačice koje se razlikuju po regijama ili društvenim skupinama, a ljudi u istoj rečenici često miješaju dva jezika, što se naziva <strong>prebacivanje kodova</strong>. Tekstovi pripadaju i različitim <strong>žanrovima</strong>, od novinskih vijesti do liječničkih bilješki i saborskih rasprava, na njih utječu dob, spol i socioekonomski položaj autora, a jezik se mijenja i kroz vrijeme. Zato je pri radu s nekim korpusom važno znati tko je tekstove proizveo, u kojem kontekstu i s kojom svrhom. Najbolje je kad autor korpusa napiše njegov opis u kojem navodi zašto je korpus prikupljen, kako su tekstovi nastali, tko su autori, kako su podaci obrađeni i smiju li se slobodno koristiti. Treba imati na umu i to da se algoritmi za obradu jezika najčešće razvijaju i testiraju samo na engleskom, a kad se razvijaju i za druge jezike, to su obično službeni jezici velikih i bogatih zemalja. To je važno i za društvene znanosti jer gotovi alati, poput rječnika za mjerenje određenih pojmova, često postoje samo na nekoliko jezika.</p>
+</section>
+<section id="značenje-nije-u-tekstu" class="level3" data-number="2.4.3">
+<h3 data-number="2.4.3" class="anchored" data-anchor-id="značenje-nije-u-tekstu"><span class="header-section-number">2.4.3</span> Značenje nije u tekstu</h3>
+<p>Do sada smo jezik promatrali kao sustav, no za analizu teksta u društvenim znanostima jednako je važno pitanje odakle tekstu značenje. Moglo bi se pomisliti da je značenje sadržano u tekstu i da ga treba samo izvući. Takvo je shvaćanje dugo pratilo analizu sadržaja pa se poruka zamišljala kao posuda u kojoj se nalazi značenje i to obično samo jedno. Tekst se, međutim, razlikuje od fizičkih pojava jer ima smisao za ljude koji ga čitaju, a ne samo za istraživača, zbog čega analiza ne može ostati na slovima i znakovima, nego mora gledati kako ljudi tekstove koriste. Iz toga proizlazi nekoliko važnih svojstava tekstova:</p>
+<ol type="1">
+<li><p>Tekst <strong>nema svojstva neovisna o čitatelju</strong> jer bez čitatelja nema teksta, bez tumača nema poruke, a bez promatrača nema podataka. Značenje tekstu, dakle, uvijek netko donosi.</p></li>
+<li><p>Tekst <strong>nema samo jedno značenje</strong> jer se isti tekst može čitati na mnogo načina, primjerice brojanjem riječi, analizom metafora ili psihološkim, sociološkim i političkim tumačenjem, a sva ta tumačenja mogu biti valjana iako se razlikuju.</p></li>
+<li><p>Ljudi <strong>ne moraju tekst razumjeti na isti način</strong> jer se rijetko svi slažu oko toga što neki tekst znači, a kad bismo analizirali samo ono oko čega se svi slažu, ostale bi nam samo nevažne stvari.</p></li>
+<li><p>Značenje <strong>govori o nečemu izvan teksta</strong> jer nas tekstovi obavještavaju, izazivaju osjećaje i potiču na djelovanje, zbog čega analiza mora gledati dalje od samog teksta.</p></li>
+<li><p>Značenje <strong>ovisi o kontekstu</strong> pa će, primjerice, psihoterapeut i lingvist isti razgovor čitati različito, a kad odaberemo kontekst, broj mogućih tumačenja postaje manji.</p></li>
+<li><p>Iz teksta se <strong>zaključuje o onome što ne vidimo izravno</strong> pa se analiza teksta uvijek sastoji od zaključivanja iz dostupnih tekstova o odabranom kontekstu.</p></li>
+</ol>
+<p>Za računalnu analizu teksta to ima važne posljedice. Računalo može s tekstom izvoditi vrlo složene operacije, ali sve one ostaju unutar onoga što su programeri zamislili pa računalo bez ljudi koji čitaju i zaključuju ne može doći do ičega izvan teksta koji obrađuje. Svaki program koji analizira riječi u sebi nosi neku zamisao o tome kako ljudi čitaju, a zbog čega je čitanje u osnovi kvalitativno, čak i kad je njegov rezultat neki broj.</p>
+</section>
+</section>
+<section id="temeljni-pojmovi" class="level2" data-number="2.5">
+<h2 data-number="2.5" class="anchored" data-anchor-id="temeljni-pojmovi"><span class="header-section-number">2.5</span> Temeljni pojmovi</h2>
+<p>Računalo može raditi samo s brojevima pa tekst prije analize treba pretvoriti u brojeve. To nije jedan korak, nego niz odluka, a svaka od njih određuje što ćemo u analizi vidjeti, a što izgubiti. Zato u ovom odjeljku uvodimo temeljne pojmove koji se koriste u tom procesu i na koje ćemo se oslanjati kroz cijeli udžbenik.</p>
+<section id="korpus-i-dokument" class="level3" data-number="2.5.1">
+<h3 data-number="2.5.1" class="anchored" data-anchor-id="korpus-i-dokument"><span class="header-section-number">2.5.1</span> Korpus i dokument</h3>
+<p><strong>Korpus</strong> (eng. <em>corpus</em>) zbirka je dokumenata koje analiziramo. Izgradnja korpusa prvi je korak svake analize teksta, a odluke donesene u tom koraku utječu na sve što slijedi. Hoće li neki korpus biti koristan, ovisi o istraživačkom pitanju i o populaciji koju istraživač želi proučavati. Objave na Twitteru, primjerice, nisu dobar izvor ako želimo doznati što Amerikanci misle o klimatskim promjenama jer platformu koristi tek manji dio stanovništva, a o klimatskim promjenama piše još manje ljudi. Ista platforma ipak može biti vrlo dobar izvor ako proučavamo kako političari komuniciraju sa svojim biračima ili kako aktivisti pokušavaju usmjeriti javnu raspravu. Zato je dobro da istraživač, ako mu je pitanje jasno, prije prikupljanja tekstova odredi što točno želi izmjeriti i na koju se populaciju to odnosi. Korpus koji je pristran ili nepotpun ne mora se odmah odbaciti, ali istraživač mora znati zašto je korpus nepotpun i što to znači za rezultate te to jasno reći čitateljima.</p>
+<p><strong>Dokument</strong> je jedinica analize, a to može biti objava na društvenoj mreži, govor, priopćenje za medije, rečenica, odlomak ili bilo koja druga jedinica teksta. Odabir jedinice analize prvi je korak pretvaranja teksta u brojeve i ovisi o istraživačkom pitanju. Dobar je primjer istraživanje autorstva <em>Federalističkih spisa</em>, jedno od najranijih kvantitativnih istraživanja teksta, u kojem su istraživači tekstove podijelili u dijelove od oko 200 riječi kako bi mogli otkriti i dijelove koje su unutar istog spisa napisali različiti autori.</p>
+</section>
+<section id="riječi-tokeni-i-tipovi" class="level3" data-number="2.5.2">
+<h3 data-number="2.5.2" class="anchored" data-anchor-id="riječi-tokeni-i-tipovi"><span class="header-section-number">2.5.2</span> Riječi, tokeni i tipovi</h3>
+<p>Kad brojimo riječi u tekstu, možemo ih brojati na dva načina. Pogledajmo ovu rečenicu:</p>
+<blockquote class="blockquote">
+<p>They picnicked by the pool, then lay back on the grass and looked at the stars.</p>
+</blockquote>
+<p>Ako ne brojimo interpunkciju, rečenica ima 16 riječi, ali različitih riječi ima samo 14 jer se riječ <em>the</em> pojavljuje tri puta. Različite riječi u korpusu nazivaju se <strong>tipovi riječi</strong> (eng. <em>word types</em>), dok se svako pojedino pojavljivanje riječi u tekstu naziva <strong>pojavnica</strong> (eng. <em>word instance</em>). Svi tipovi zajedno čine <strong>rječnik</strong> ili <strong>vokabular</strong> (eng. <em>vocabulary</em>) pa naša rečenica ima 16 pojavnica i 14 tipova.</p>
+<p>Broj pojavnica i broj tipova povezani su na zanimljiv način jer u većem korpusu uvijek ima i više različitih riječi. Shakespeareova djela, primjerice, sadrže oko 29 tisuća različitih riječi na ukupno 884 tisuće riječi, dok korpus Google n-grama sadrži 13 milijuna različitih riječi na bilijun riječi, iako su u obzir uzete samo riječi koje se pojavljuju barem 40 puta. Taj odnos opisuje <strong>Herdanov zakon</strong>, koji se naziva i <strong>Heapsov zakon</strong>.</p>
+<p><span class="math display">\[|V| = kN^{\beta}\]</span></p>
+<p>U formuli je <span class="math inline">\(|V|\)</span> broj tipova, a <span class="math inline">\(N\)</span> broj pojavnica, dok su <span class="math inline">\(k\)</span> i <span class="math inline">\(\beta\)</span> pozitivne konstante, a pri čemu je <span class="math inline">\(\beta\)</span> veći od 0 i manji od 1. Vrijednost <span class="math inline">\(\beta\)</span> ovisi o veličini i žanru korpusa i najčešće iznosi između 0,44 i 0,56, što pojednostavljeno znači da rječnik raste nešto brže od drugog korijena duljine teksta. Pritom se razlikuju dvije vrste riječi. <strong>Funkcijske riječi</strong> su gramatičke riječi, poput engleskih <em>a</em> i <em>of</em>, kojih u jeziku ima ograničen broj pa njihov broj ne raste u nedogled. <strong>Sadržajne riječi</strong> su imenice, pridjevi i glagoli koji govore o ljudima, mjestima i događajima, a njihov broj, osobito broj imena i stručnih naziva, raste bez kraja. To što riječi neprestano nastaju problem je za svaki računalni model jer njegov rječnik nikad neće obuhvatiti sve riječi koje se mogu pojaviti pa će se stalno susretati s nepoznatim riječima, odnosno riječima koje nikad prije nije vidio.</p>
+</section>
+<section id="tokenizacija" class="level3" data-number="2.5.3">
+<h3 data-number="2.5.3" class="anchored" data-anchor-id="tokenizacija"><span class="header-section-number">2.5.3</span> Tokenizacija</h3>
+<p><strong>Tokenizacija</strong> (eng. <em>tokenization</em>) označava dijeljenje teksta na tokene i prvi je korak obrade jezika. Tokeni mogu biti riječi, morfemi ili znakovi, a svaka od tih mogućnosti ima svoje nedostatke. Riječi i morfemi imaju prilično stalno značenje, ali ih je teško točno definirati, dok je znakove lako definirati, ali su premali da bi nosili značenje. Jedinstven način tokenizacije važan je i zbog ponovljivosti jer se istraživači koji se drže istih pravila mogu složiti i oko jednostavnih pitanja, poput toga koliko je neki tekst dug ili je li <em>New York</em> jedan token ili dva.</p>
+<p>U društvenim znanostima tokeni su najčešće riječi, a pojedinačne riječi nazivaju se <strong>unigrami</strong>. Ako želimo sačuvati dio redoslijeda riječi, možemo koristiti <strong>bigrame</strong>, odnosno parove riječi, ili <strong>trigrame</strong>, odnosno trojke riječi, pa tako možemo razlikovati <em>White House</em> od bijele boje i od kuće. Općenito se niz od <span class="math inline">\(n\)</span> riječi naziva <strong>n-gram</strong>.</p>
+<p>Suvremeni jezični modeli tokenizaciji pristupaju drugačije. Kako bi riješili problem nepoznatih riječi, koriste i jedinice manje od riječi, takozvane <strong>podriječi</strong> (eng. <em>subwords</em>) koje mogu biti bilo koji niz slova ili dio riječi koji nešto znači, poput nastavka <em>-er</em>. Tako se svaka nepoznata riječ može složiti od poznatih dijelova pa model koji nikad nije vidio riječ <em>lower</em> može tu riječ rastaviti na <em>low</em> i <em>er</em> koje već poznaje.</p>
+<p>Najpoznatiji postupak za to naziva se <strong>kodiranje parova bajtova</strong> (eng. <em>byte-pair encoding</em>, <strong>BPE</strong>). Postupak počinje rječnikom koji sadrži samo pojedinačne znakove, a zatim se u korpusu traže dva znaka koja se najčešće pojavljuju jedan uz drugoga. Ta se dva znaka spajaju u novi token koji se dodaje u rječnik, a svako njihovo pojavljivanje u korpusu zamjenjuje se novim tokenom. Postupak se ponavlja onoliko puta koliko smo unaprijed odredili. Zamislimo korpus od deset znakova s rječnikom od pet znakova: A, B, C, D i E.</p>
+<pre><code>A B D C A B E C A B</code></pre>
+<p>Najčešći par susjednih znakova je A B pa ga spajamo u novi token AB.</p>
+<pre><code>AB D C AB E C AB</code></pre>
+<p>Rječnik sada ima šest tokena, a korpus je dug sedam tokena. Najčešći par sada je C AB, pa ga spajamo u CAB.</p>
+<pre><code>AB D CAB E CAB</code></pre>
+<p>U stvarnoj primjeni ovaj se postupak ponavlja desetke tisuća puta na vrlo velikom korpusu, pa nastaju veliki rječnici. Većina riječi tada postaje zaseban token, a samo se rijetke i nepoznate riječi dijele na više dijelova. To ipak vrijedi uglavnom za engleski. Budući da u podacima na kojima se treniraju veliki jezični modeli engleski jako prevladava, višejezični modeli većinu tokena troše na engleski, a riječi drugih jezika dijele na kraće dijelove. U jednom primjeru engleska rečenica ima 19 tokena, dok ista rečenica na španjolskom, sa 16 riječi, ima čak 33 tokena. Kod jezika za koje postoji manje podataka riječi se mogu raspasti i na pojedinačna slova, zbog čega model takve jezike lošije razumije, a njegovo je treniranje skuplje.</p>
+</section>
+<section id="smanjivanje-složenosti" class="level3" data-number="2.5.4">
+<h3 data-number="2.5.4" class="anchored" data-anchor-id="smanjivanje-složenosti"><span class="header-section-number">2.5.4</span> Smanjivanje složenosti</h3>
+<p>Jezik je složen, ali za analizu nam ne treba sva njegova složenost. Zato pri pretvaranju teksta u brojeve nastojimo zadržati ono što će metode analize koristiti, a odbaciti ono što je nevažno, sporedno ili previše složeno za statistički model. Uobičajeni postupak ima četiri koraka:</p>
+<ol type="1">
+<li><p>odabir jedinice analize;</p></li>
+<li><p>tokenizacija;</p></li>
+<li><p>smanjivanje složenosti koje uključuje:</p></li>
+</ol>
+<ul>
+<li><p>pretvaranje svih slova u mala,</p></li>
+<li><p>uklanjanje interpunkcije,</p></li>
+<li><p>uklanjanje zaustavnih riječi,</p></li>
+<li><p>svođenje različitih oblika riječi na isti oblik (lematizacija ili korjenovanje),</p></li>
+<li><p>uklanjanje prečestih i prerijetkih riječi;</p></li>
+</ul>
+<ol start="4" type="1">
+<li>stvaranje matrice dokumenata i značajki.</li>
+</ol>
+<p>Velika slova i interpunkcija obično se uklanjaju, iako je interpunkcija katkad važna jer točke i zarezi pokazuju gdje završava rečenica ili misao, a upitnici, uskličnici i navodnici govore nešto i o značenju. Zato veliki jezični modeli interpunkcijske znakove obično tretiraju kao zasebne riječi. <strong>Zaustavne riječi</strong> (eng. <em>stop words</em>) vrlo su česte riječi koje same ne nose značenje, nego uglavnom imaju gramatičku ulogu, a riječ je o funkcijskim riječima o kojima smo već govorili.</p>
+<p><strong>Korjenovanje</strong> (eng. <em>stemming</em>) skraćuje riječi tako da im odbacuje završetke i tako smanjuje broj različitih riječi u tekstu. Riječi koje znače istu stvar svode se pritom na isti korijen pa engleske riječi <em>family</em>, <em>families</em>, <em>families’</em> i <em>familial</em> postaju <em>famili</em>. Korjenovanje je zapravo pojednostavljena <strong>lematizacija</strong> (eng. <em>lemmatization</em>) koja riječ svodi na njezin osnovni oblik, lemu, i pritom koristi rječnik i kontekst pa može otkriti da je <em>good</em> osnovni oblik riječi <em>better</em> i <em>best</em>. Korjenovanje je mnogo grublje, ali i mnogo brže, a čini se da je za većinu primjena razlika u rezultatima mala. Riječi koje se u korpusu pojavljuju samo jednom ili dvaput obično se uklanjaju jer ne pomažu razlikovati dokumente. Uobičajeno se uklanjaju riječi koje se pojavljuju u manje od 1 % ili u više od 99 % dokumenata, iako te granice treba prilagoditi raznolikosti rječnika, duljini dokumenata i veličini korpusa.</p>
+<p>Svaki od ovih koraka znači gubitak informacija, a koje su informacije nevažne, ovisi o istraživačkom pitanju. Najbolji primjer za to opet su <em>Federalistički spisi</em>. Istraživače nije zanimalo o čemu spisi govore, nego kakvim su stilom napisani, pa su koristili samo zaustavne riječi, odnosno upravo one riječi koje se inače odbacuju. Pokazalo se da Hamilton i Madison riječi poput <em>upon</em>, <em>by</em> i <em>to</em> koriste različito često, a model koji se temeljio na tim riječima sve je sporne spise pripisao Madisonu. Odluke u predobradi mogu, dakle, bitno promijeniti rezultate jer različiti načini pripreme istih podataka mogu dati vrlo različite rezultate. Zato istraživač treba promišljeno donositi te odluke i jasno ih opisati.</p>
+</section>
+<section id="vreća-riječi-i-matrica-dokumenata-i-značajki" class="level3" data-number="2.5.5">
+<h3 data-number="2.5.5" class="anchored" data-anchor-id="vreća-riječi-i-matrica-dokumenata-i-značajki"><span class="header-section-number">2.5.5</span> Vreća riječi i matrica dokumenata i značajki</h3>
+<p>Najveći i najneobičniji korak u pretvaranju teksta u brojeve je odbacivanje redoslijeda riječi, nakon kojeg dokument promatramo kao <strong>vreću riječi</strong> (eng. <em>bag of words</em>). Zamisao je jednostavna jer svaki dokument opisujemo samo time koliko se puta u njemu pojavljuje svaka riječ, kao da smo sve riječi ubacili u vreću i protresli je pa se više ne zna kojim su redom stajale. Lako je smisliti rečenice kojima redoslijed riječi potpuno mijenja značenje, ali su u stvarnim tekstovima takve rečenice rijetke, a popis riječi koje se pojavljuju u tekstu često je dovoljan da se dozna o čemu tekst govori. Mnogima se čini da se ovim postupkom gubi previše informacija, no istraživanja dosljedno pokazuju da je ovakav jednostavan prikaz teksta dovoljan da se otkriju zanimljiva svojstva tekstova.</p>
+<p>Mosteller i Wallace, autori istraživanja <em>Federalističkih spisa</em>, vreću riječi napravili su doslovno od papira jer je krajem 1950-ih brojanje riječi bilo mukotrpan posao. Riječi iz spisa tipkali su na dugu papirnatu traku, svaku riječ u zaseban redak, a traku su zatim škarama rezali na listiće, tako da je na svakom listiću bila jedna riječ. Kad bi tijekom brojanja netko otvorio vrata, listići bi se razletjeli po sobi.</p>
+<p>Nakon opisanih koraka svaki je dokument prikazan kao niz brojeva, a svaki broj govori koliko se puta određena riječ pojavljuje u tom dokumentu. Takav niz brojeva naziva se <strong>vektor</strong>, a kad vektore svih dokumenata složimo jedan ispod drugoga, dobivamo <strong>matricu dokumenata i pojmova</strong> (eng. <em>document-term matrix</em>, <strong>DTM</strong>) koja se naziva i <strong>matrica dokumenata i značajki</strong> (eng. <em>document-feature matrix</em>, <strong>DFM</strong>). Svaki redak matrice odgovara jednom dokumentu, a svaki stupac jednom obilježju kojim opisujemo dokumente. Obilježja su najčešće riječi, ali mogu biti i n-grami, leme ili nešto drugo.</p>
+<p>Pogledajmo jednostavan primjer s dvije rečenice iz govora o stanju nacije dvojice američkih predsjednika u kojima se spominje riječ <em>manufacturing</em> i od kojih ćemo svaku promatrati kao zaseban dokument.</p>
+<blockquote class="blockquote">
+<p>“It is undoubtedly in the power of Congress seriously to affect the agricultural and manufacturing interests of France by the passage of laws relating to her trade with the United States.”</p>
+</blockquote>
+<blockquote class="blockquote">
+<p>“And this Congress should make sure that no foreign company has an advantage over American manufacturing when it comes to accessing financing or new markets like Russia.”</p>
+</blockquote>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  dokument      tokeni tipovi
+  &lt;chr&gt;          &lt;int&gt;  &lt;int&gt;
+1 Jackson, 1831     31     25
+2 Obama, 2012       27     27</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               Terms
+Docs            affect agricultural congress france laws manufacturing passage
+  Jackson, 1831      1            1        1      1    1             1       1
+  Obama, 2012        0            0        1      0    0             1       0
+               Terms
+Docs            power relating trade undoubtedly united accessing advantage
+  Jackson, 1831     1        1     1           1      1         0         0
+  Obama, 2012       0        0     0           0      0         1         1
+               Terms
+Docs            american company financing foreign markets russia
+  Jackson, 1831        0       0         0       0       0      0
+  Obama, 2012          1       1         1       1       1      1</code></pre>
+</div>
+</div>
+<p>Jacksonova rečenica ima 31 token, ali samo 25 tipova jer se neke riječi, poput <em>the</em> i <em>of</em>, ponavljaju, dok Obamina rečenica ima 27 tokena i 27 tipova jer se u njoj nijedna riječ ne ponavlja. Nakon uklanjanja zaustavnih riječi matrica ima 20 stupaca, a samo se dvije riječi, <em>congress</em> i <em>manufacturing</em>, pojavljuju u obje rečenice. Sve ostale riječi pojavljuju se samo u jednoj rečenici pa u retku druge rečenice imaju vrijednost nula.</p>
+<p>Ovaj primjer pokazuje važno svojstvo matrice dokumenata i pojmova. Budući da se većina riječi pojavljuje u malom broju dokumenata, većina vrijednosti u matrici jednaka je nuli, a to se svojstvo naziva <strong>rijetkost</strong> (eng. <em>sparsity</em>). Ako analiziramo umjeren broj dokumenata bez posebno stručnog rječnika, matrica će obično imati između tri i pet tisuća stupaca i sastojat će se uglavnom od nula. Kad podaci imaju mnogo stupaca i malo vrijednosti različitih od nule, model lako nauči i slučajne obrasce koji postoje samo u tim podacima, što se naziva <strong>prenaučenost</strong> (eng. <em>overfitting</em>), pa istraživači zato najprije smanjuju broj stupaca i rijetkost podataka.</p>
+<p>Primjer pokazuje i koliko su odluke u predobradi važne. Popis zaustavnih riječi koji smo koristili uklonio je očekivane riječi poput <em>the</em> i <em>of</em>, ali i riječi <em>states</em>, <em>interests</em> i <em>new</em>, pa je od <em>United States</em> ostala samo riječ <em>united</em>. Za neka istraživanja takav gubitak nije važan, dok bi za druga mogao biti presudan.</p>
+<p>Opisani postupak samo je jedan od mogućih načina prikazivanja teksta brojevima i može se prilagoditi istraživanju. Umjesto broja pojavljivanja možemo, primjerice, bilježiti samo pojavljuje li se riječ u dokumentu, možemo zadržati neke zaustavne riječi ili koristiti samo dio riječi, a riječima možemo dati i veću težinu ako su rijetke u zbirci, što se naziva <strong>tf-idf</strong> (eng. <em>term frequency - inverse document frequency</em>). Katkad je potreban i posve drugačiji pristup. U istraživanju sporazuma između američkih domorodaca i američke vlade redoslijed riječi bio je važan za razumijevanje pregovora o zemlji pa su se umjesto riječi koristili kratki nizovi slova koji su mogli obuhvaćati i više riječi.</p>
+</section>
+<section id="model-vektorskog-prostora-i-sličnost" class="level3" data-number="2.5.6">
+<h3 data-number="2.5.6" class="anchored" data-anchor-id="model-vektorskog-prostora-i-sličnost"><span class="header-section-number">2.5.6</span> Model vektorskog prostora i sličnost</h3>
+<p>Matricu dokumenata i značajki možemo zamisliti i na drugi način. U <strong>modelu vektorskog prostora</strong> (eng. <em>vector space model</em>) svaki je redak matrice vektor u prostoru s mnogo dimenzija pri čemu svaka riječ odgovara jednoj dimenziji. Tako na tekstove možemo primijeniti matematiku vektora, a osobito je korisno to što tada možemo izmjeriti koliko su dva dokumenta slična. Sličnost dokumenata važna je za gotovo sve metode analize teksta jer metode otkrivanja grupiraju dokumente tako da su dokumenti u istoj skupini što sličniji, dok metode mjerenja dokumentu dodjeljuju oznaku prema označenim dokumentima kojima je najsličniji.</p>
+<p>Sličnost se često mjeri <strong>kosinusnom sličnošću</strong> (eng. <em>cosine similarity</em>), odnosno kosinusom kuta između dva vektora. Budući da kut između vektora ne ovisi o njihovoj duljini, nego samo o njihovu smjeru, kosinusna sličnost ne ovisi o tome koliko su dokumenti dugi. Kad su vrijednosti u vektorima brojevi pojavljivanja riječi, kosinusna sličnost kreće se od 0 do 1, pri čemu 0 znači da dokumenti nemaju ništa zajedničko, a 1 da su najsličniji što mogu biti.</p>
+<p>Vratimo se <em>Federalističkim spisima</em> i pogledajmo samo tri riječi koje se u svim Hamiltonovim spisima pojavljuju 859, 102 i 374 puta, u Madisonovim spisima 474, 17 i 7 puta, a u jednom spornom spisu 15, 2 i 0 puta. Ako sličnost izmjerimo jednostavnim umnoškom vektora, čini se da je sporni spis sličniji Hamiltonu (13089) nego Madisonu (7144). To je, međutim, samo posljedica toga što je Hamilton napisao mnogo više spisa pa su njegovi brojevi mnogo veći. Kosinusna sličnost ne ovisi o duljini vektora pa daje drugačiji rezultat jer sličnost spornog spisa s Hamiltonom iznosi 0,918, a s Madisonom 0,995. Sporni je spis, dakle, mnogo sličniji Madisonovu načinu pisanja.</p>
+<p>Vreća riječi i model vektorskog prostora imaju ipak jedno važno ograničenje jer su za njih sve riječi jednako različite, pa su <em>cat</em> i <em>kitten</em> jednako udaljene kao <em>cat</em> i <em>ecclesiastical</em>. Kako se to ograničenje može prevladati, vidjet ćemo u sljedećem odjeljku.</p>
+<p>Na kraju, treba naglasiti da pretvaranje teksta u brojeve nije tehnički korak koji se jednom napravi i zaboravi, nego odluka koja ovisi o istraživačkom pitanju. Ne postoji jedan ispravan način prikazivanja teksta koji bi odgovarao svim pitanjima. Katkad istraživača zanima samo jedna riječ pa mu je dovoljno znati pojavljuje li se ta riječ u tekstu, katkad želi koristiti gotovo sve riječi osim čestih riječi poput <em>the</em> i <em>and</em>, a katkad ga zanimaju upravo te česte riječi ili mora znati u kojem se kontekstu neka riječ pojavljuje. Zato je dobro odabrati najjednostavniji prikaz teksta koji sadrži dovoljno informacija za ono što želimo izmjeriti. Uz vreću riječi postoje i složeniji načini prikazivanja teksta, poput <strong>vektorskih reprezentacija riječi</strong> (eng. <em>word embeddings</em>) koje iz velikih zbirki tekstova uče da su neke riječi sličnije od drugih, ili postupaka obrade jezika koji iz teksta izvlače i druge informacije, primjerice vrstu riječi, imena osoba, mjesta i organizacija ili sintaktičku strukturu rečenice.</p>
+</section>
+</section>
+<section id="kako-računalo-čita-tekst" class="level2" data-number="2.6">
+<h2 data-number="2.6" class="anchored" data-anchor-id="kako-računalo-čita-tekst"><span class="header-section-number">2.6</span> Kako računalo „čita” tekst</h2>
+<p>Do sada smo tekst pretvarali u brojeve tako što smo brojali riječi, no kad danas razgovaramo s jezičnim modelom, čini se da on radi mnogo više od brojanja jer odgovara na pitanja, prevodi, sažima i piše. Kako bismo razumjeli kako je to moguće, moramo odgovoriti na tri pitanja, a to su kako se može opisati značenje riječi, kako se jezik može prikazati vjerojatnostima i kako iz toga nastaju današnji veliki jezični modeli.</p>
+<section id="tri-pogleda-na-značenje" class="level3" data-number="2.6.1">
+<h3 data-number="2.6.1" class="anchored" data-anchor-id="tri-pogleda-na-značenje"><span class="header-section-number">2.6.1</span> Tri pogleda na značenje</h3>
+<p>Značenje riječi, izraza ili rečenice prema Eisensteinu se može opisati na najmanje tri načina.</p>
+<p>Prvi je <strong>relacijski pogled</strong> koji značenje opisuje odnosima među riječima. Novinar je, primjerice, jedno od zanimanja, voditeljica vijesti posebna je vrsta novinara, a novinar se bavi novinarstvom koje je najčešće vrsta pisanja. Na takvim se odnosima temelje semantičke mreže poput WordNeta koje bilježe kako su riječi međusobno povezane. Snagu ovog pogleda dobro pokazuje primjer <em>Umashanthi interviewed Ana. She works for the college newspaper.</em> Na pitanje tko radi za studentske novine odgovorit ćemo da je to Umashanthi jer riječ <em>novinar</em>, iako se uopće ne spominje, povezuje intervju i novine. Relacijski pogled ipak je teško prenijeti u računalo jer nije jasno koje sve riječi treba povezati, primjerice jesu li novinar i reporter ista stvar ili ih treba razlikovati.</p>
+<p>Drugi je <strong>kompozicijski pogled</strong> koji polazi od toga da se značenje riječi gradi od značenja njezinih dijelova. Engleski nastavak <em>-s</em> označava množinu pa <em>journalists</em> znači više novinara, a novinar je onaj tko radi u novinama. To se naziva <strong>načelo kompozicionalnosti</strong> i vrijedi i za veće jedinice, od izraza i rečenica do cijelih tekstova. Mnoge riječi ipak nemaju dijelove iz kojih bi se moglo izvesti njihovo značenje, poput <em>whale</em> ili <em>blubber</em>, a izrazi poput <em>kick the bucket</em> (umrijeti) znače nešto posve drugo od zbroja svojih riječi.</p>
+<p>Treći je <strong>distribucijski pogled</strong> koji značenje riječi opisuje kontekstima u kojima se riječ pojavljuje. Riječ <em>blubber</em> (kitova mast), primjerice, pojavljuje se u rečenicama o tome da je služila kao gorivo, da se vadila iz velikih riba ili da se koristila kao gnojivo, a takvi je konteksti povezuju s riječima koje se pojavljuju u sličnim rečenicama, poput <em>fat</em>, <em>pelts</em> ili <em>barnacles</em>. Prednost je ovog pogleda u tome što značenje možemo učiti samo iz tekstova, bez ručnog označavanja i bez stručnjaka, pa se njime može obuhvatiti golem broj jezičnih pojava. Njegov je nedostatak nepreciznost jer je <em>blubber</em> u jednom smislu sličan masti, a u drugom krznu, a ovaj nam pogled ne govori zašto se te riječi pojavljuju u istim kontekstima.</p>
+<p>Sva tri pogleda pomažu nam razumjeti značenje, ali svaki traži drugačije načine prikazivanja i drugačije algoritme. Budući da je temelj suvremene obrade jezika postao upravo distribucijski pogled, na njega ćemo se usredotočiti.</p>
+</section>
+<section id="distribucijska-hipoteza-i-vektorske-reprezentacije" class="level3" data-number="2.6.2">
+<h3 data-number="2.6.2" class="anchored" data-anchor-id="distribucijska-hipoteza-i-vektorske-reprezentacije"><span class="header-section-number">2.6.2</span> Distribucijska hipoteza i vektorske reprezentacije</h3>
+<p>Mladi odrasli govornici američkog engleskog znaju, prema različitim procjenama, između 30000 i 100000 riječi, što znači da bi djeca do dvadesete godine svaki dan morala naučiti sedam do deset novih riječi. Istraživanja pokazuju da većinu riječi učimo usput i to ne jednu po jednu i odvojeno od drugih. U nekim razdobljima rječnik djeteta raste čak brže nego što se u tekstovima pojavljuju nove riječi, a to znači da svaki put kad pročitamo neku riječ, bolje razumijemo i druge riječi koje su s njom povezane.</p>
+<p>To se slaže s teorijom iz 1950-ih godina koja se naziva <strong>distribucijska hipoteza</strong> (eng. <em>distributional hypothesis</em>). Prema njoj se dio značenja riječi može naučiti samo iz tekstova koje čitamo tijekom života i to iz veza riječi s riječima uz koje se pojavljuju pa dvije riječi koje se pojavljuju u vrlo sličnim kontekstima, odnosno okružene sličnim riječima, vjerojatno imaju i slično značenje. Zamislimo da ne znamo što znači engleska riječ <em>difficult</em> i da naiđemo na ove dvije rečenice.</p>
+<blockquote class="blockquote">
+<p>It was difficult to make it up the steep hill.</p>
+</blockquote>
+<blockquote class="blockquote">
+<p>What a difficult decision!</p>
+</blockquote>
+<p>Zamislimo i da smo prije već vidjeli slične rečenice s riječju <em>hard</em>.</p>
+<blockquote class="blockquote">
+<p>I found climbing the steep hill hard.</p>
+</blockquote>
+<blockquote class="blockquote">
+<p>It was a very hard decision.</p>
+</blockquote>
+<p>Budući da se riječ <em>difficult</em> pojavljuje uz iste riječi kao i <em>hard</em>, odnosno uz strmo brdo i odluku, možemo zaključiti da <em>difficult</em> znači nešto slično kao <em>hard</em>. Ideja koju danas nazivamo vektorskim reprezentacijama pojavila se 1950-ih istodobno u nekoliko područja. Psiholozi su predložili da se značenje riječi prikaže kao točka u prostoru, a sličnost riječi kao udaljenost između točaka, lingvisti poput Zelliga Harrisa i Martina Joosa tvrdili su da je značenje riječi povezano s njezinim kontekstom, a u računalnim znanostima istraživači tražilica počeli su riječi prikazivati vektorima.</p>
+<p><strong>Vektorska reprezentacija</strong> (eng. <em>embedding</em>) način je na koji neuronska mreža prikazuje značenje. Riječ je o vektoru, odnosno popisu brojeva, kojim se prikazuje značenje tokena, izraza ili rečenice u kontekstu, a obično ga zamišljamo kao točku u prostoru s mnogo dimenzija. Ovako, primjerice, izgleda jedan vektor s 50 dimenzija:</p>
+<pre><code>[0.2638 -0.3183 -1.095 1.330 0.2476 0.04531 -0.3950 -0.5210 -0.01679 0.3317
+ -0.5325 0.4326 1.230 -0.3696 0.1598 -0.43 -0.2976 0.76 0.7125 -0.8567
+ -0.07695 -1.028 0.933 0.2496 -0.1398 1.031 -0.1580 0.8051 0.5053 -0.5055
+ 1.123 -0.4508 -0.2755 1.353 0.355 0.3940 -1.121 0.02792 0.5758 -0.6361
+ -0.5350 -0.08018 -0.7802 -1.159 1.031 0.9433 0.02638 -0.9683 0.5449 -0.16479]</code></pre>
+<p>Pojedini brojevi u vektoru sami po sebi ne znače ništa, nego je važan položaj točke u prostoru u odnosu na druge točke. Riječi sličnog značenja nalaze se blizu jedna drugoj pa se sličnost značenja može izmjeriti kao udaljenost između točaka. To znači da se riječi koje se pojavljuju u sličnim kontekstima nalaze blizu jedna drugoj pa će <em>cat</em> i <em>kitten</em>, koje su u vreći riječi jednako udaljene kao <em>cat</em> i bilo koja druga riječ, ovdje biti blizu.</p>
+<p>Vektorske reprezentacije osobito su dobre u hvatanju složenih veza među riječima i kulturnih nijansi značenja u velikim korpusima. U već spomenutom istraživanju društvene klase riječi iz milijuna knjiga prikazane su kao vektori s 300 dimenzija, a iz tih su vektora istraživači izgradili dimenzije društvene klase, poput imućnosti ili statusa, i pratili kako se riječi na njima pomiču kroz vrijeme. Pokazalo se, primjerice, da je obrazovanje početkom 20. stoljeća bilo povezano s imućnošću preko profinjenosti, dok je do 1990-ih ta veza postala izravna. Vektorske reprezentacije tako hvataju kulturne asocijacije iz tekstova koje odražavaju uvjerenja autora, a preko njih i širu kulturu. Pitanje zašto ih uopće hvataju i samo je zanimljivo sociološko pitanje jer nam odgovor na njega može reći nešto o tome kako ljudi kroz jezik usvajaju kulturu.</p>
+</section>
+<section id="jezik-kao-vjerojatnost" class="level3" data-number="2.6.3">
+<h3 data-number="2.6.3" class="anchored" data-anchor-id="jezik-kao-vjerojatnost"><span class="header-section-number">2.6.3</span> Jezik kao vjerojatnost</h3>
+<p>Drugi temelj suvremenih jezičnih modela je ideja da se jezik može opisati vjerojatnostima. Ta se ideja može objasniti jednostavnom igrom koja se naziva Shannonova igra. Odaberemo kratak odlomak teksta, a druga osoba pogađa njegove riječi jednu po jednu, slijeva nadesno. Ako pogodi, kažemo joj da je pogodila, a ako ne pogodi, kažemo joj točnu riječ, nakon čega ona pogađa sljedeću. U izvornoj igri Shannon nije pogađao riječi, nego slova, a igra je pokazala da je neke dijelove jezika lako predvidjeti, dok je druge teško. Igrač, naime, najčešće griješi na početku riječi i na mjestima na kojima se tekst može nastaviti na mnogo načina, primjerice nakon pridjeva.</p>
+<p>Iz te igre proizlazi i definicija <strong>jezičnog modela</strong> (eng. <em>language model</em>), računalnog sustava koji predviđa sljedeću riječ na temelju prethodnih riječi tako što za zadani početak teksta svakoj mogućoj sljedećoj riječi dodjeljuje neku vjerojatnost. Nakon niza <em>so long and thanks for</em>, primjerice, vjerojatno će slijediti <em>all</em> ili <em>everything</em>, dok je malo vjerojatno da će slijediti <em>of</em> ili <em>wasn’t</em>. Jezični model može dodijeliti vjerojatnost i cijeloj rečenici pa će rečenici <em>all of a sudden I notice three guys standing on the sidewalk</em> dodijeliti mnogo veću vjerojatnost nego istim riječima pomiješanim bez reda, poput <em>on guys all I of notice sidewalk three a sudden standing the</em>.</p>
+<p>Najjednostavniji način računanja tih vjerojatnosti bio bi uzeti vrlo velik korpus i prebrojiti koliko puta nekoj rečenici slijedi određena riječ. Takvo brojanje ipak ne funkcionira za cijele rečenice, čak ni kad bismo imali cijeli internet jer je jezik kreativan i nove rečenice nastaju stalno pa se većina rečenica nikad prije nije pojavila. Zato se uvodi pojednostavnjenje pa umjesto cijelog prethodnog teksta gledamo samo nekoliko posljednjih riječi. Bigramski model sljedeću riječ predviđa samo na temelju prethodne riječi, trigramski model na temelju dviju prethodnih riječi, a n-gramski model na temelju <span class="math inline">\(n-1\)</span> prethodnih riječi. Pretpostavka da sljedeća riječ ovisi samo o nekoliko prethodnih riječi naziva se <strong>Markovljeva pretpostavka</strong>.</p>
+<p>N-gramski modeli najjednostavniji su jezični modeli, ali imaju mnoge praktične primjene. Mogu pomoći u ispravljanju pogrešaka jer je <em>There are</em> vjerojatnije od <em>Their are</em>, ali i u prepoznavanju govora jer je <em>I will be back soonish</em> vjerojatnije od <em>I will be bassoon dish</em>. Vjerojatnosti pojavljivanja riječi korištene su i u društvenim znanostima, primjerice u istraživanju u kojem se mjerila dvosmislenost znanstvenih radova, a pri čemu je značenje riječi to dvosmislenije što se u istom kontekstu pojavljuje više riječi sličnog značenja. Pokazalo se da su citati radova s dvosmislenijim jezikom manje raspršeni što upućuje na to da dvosmislenost potiče znanstvena otkrića.</p>
+</section>
+<section id="neuronske-mreže-i-transformeri" class="level3" data-number="2.6.4">
+<h3 data-number="2.6.4" class="anchored" data-anchor-id="neuronske-mreže-i-transformeri"><span class="header-section-number">2.6.4</span> Neuronske mreže i transformeri</h3>
+<p>Suvremeni jezični modeli spajaju dvije velike ideje, a to su <strong>neuronske mreže</strong>, sustavi strojnog učenja koji uče iz podataka, i vektorske reprezentacije kojima se unutar mreže prikazuje značenje tokena i pojmova.</p>
+<p>Neuronske mreže svoje ime duguju povijesti jer su nastale iz pojednostavljenog matematičkog modela ljudskog neurona iz 1940-ih godina, iako današnje neuronske mreže s biologijom više nemaju mnogo veze. Neuronska mreža zapravo je mreža malih računalnih jedinica od kojih svaka prima niz brojeva, množi ih određenim brojevima koji se nazivaju težine i kao rezultat daje jedan broj. Posebnost je neuronskih mreža u tome što postoji vrlo učinkovit način da se njihove težine nauče iz podataka, a taj se postupak naziva <strong>gradijentni spust</strong>. Budući da je neuronska mreža potpuno određena svojim težinama, razlikujemo <strong>modele otvorenih težina</strong> kod kojih autori objavljuju sve težine pa svatko može pokrenuti model na svom računalu, i <strong>zatvorene modele</strong> čije težine nisu dostupne pa se model može koristiti samo putem mrežne stranice, aplikacije ili programskog sučelja.</p>
+<p>Od 2018. godine u obradi jezika prevladava neuronska mreža koja se naziva <strong>transformer</strong>. Ona je izvorno razvijena za strojno prevođenje, ali se brzo pokazala korisnom za gotovo sve zadatke. Glavna ideja transformera je <strong>pažnja</strong> (eng. <em>attention</em>), a što znači da model, kad računa prikaz neke riječi, ne gleda samo tu riječ, nego i sve ostale riječi u tekstu te za svaku od njih procjenjuje koliko je važna za riječ koju upravo obrađuje. Prikaz riječi tada je kombinacija prikaza drugih riječi, pri čemu važnije riječi imaju veću težinu. Tehnički gledano, model za svaku riječ računa tri vektora, upit, ključ i vrijednost, a upit jedne riječi uspoređuje se s ključevima svih drugih riječi kako bi se izračunalo koliko pažnje model posvećuje kojoj riječi. Ovaj se postupak ponavlja kroz mnogo slojeva mreže. Zato transformeri dobro hvataju različite kontekste u kojima se ista riječ pojavljuje i bolje razumiju nijanse značenja od jednostavnijih vektorskih reprezentacija, a ista riječ u transformeru nema uvijek isti vektor jer njezin vektor ovisi o rečenici u kojoj se nalazi.</p>
+<p>Nije nimalo očito da se iz mnoštva jednostavnih izračuna može razviti nešto složeno pa na prvi pogled transformer izgleda kao stroj koji samo pamti statističke veze među riječima. No kad je model vrlo velik i vježba predviđanje na golemoj količini teksta, on otkriva velik dio strukture ljudskog jezika pa su istraživanja pokazala da takvi modeli uče gramatičku strukturu rečenica i pamte mnoge činjenice o svijetu jer im sve to pomaže da bolje predviđaju riječi. Istraživanja <strong>interpretabilnosti</strong> (eng. <em>interpretability</em>) koja proučavaju što se događa unutar modela, pokazala su, primjerice, da neki dijelovi mehanizma pažnje prate gramatičke odnose pa izravni objekt usmjerava pažnju na svoj glagol.</p>
+</section>
+<section id="veliki-jezični-modeli" class="level3" data-number="2.6.5">
+<h3 data-number="2.6.5" class="anchored" data-anchor-id="veliki-jezični-modeli"><span class="header-section-number">2.6.5</span> Veliki jezični modeli</h3>
+<p><strong>Veliki jezični model</strong> (eng. <em>large language model</em>, <strong>LLM</strong>) jezični je model izgrađen od neuronskih mreža, najčešće transformera, a velik je u dva smisla. Njegova neuronska mreža ima mnogo slojeva i mnogo <strong>parametara</strong>, a treniran je na golemoj količini teksta. Parametar je jedan broj koji model uči i koristi u izračunima, a model Llama 3.1 405B, primjerice, ima 405 milijardi parametara i treniran je na više od 15 bilijuna tokena. Koliko će model biti dobar uglavnom ovisi o veličini modela, količini teksta na kojem je treniran i količini računalne snage utrošene na treniranje, a odnosi između tih triju čimbenika i kvalitete modela nazivaju se zakoni skaliranja.</p>
+<p>Današnji veliki jezični modeli predviđaju riječi slijeva nadesno na temelju prethodnih riječi pa se nazivaju <strong>autoregresivni jezični modeli</strong>. Model koji zna predviđati tekst zna ga i pisati jer odabere riječ prema vjerojatnostima, doda je tekstu, ponovno izračuna vjerojatnosti, odabere sljedeću riječ i tako dalje, a pritom može uzeti u obzir i vrlo dug prethodni tekst.</p>
+<p>Pokazuje se da veliki jezični modeli samo učenjem predviđanja riječi stječu golemo znanje. To se dobro vidi iz rečenica u kojima model mora predvidjeti posljednju riječ:</p>
+<ul>
+<li><p>Iz rečenice <em>With roses, dahlias, and peonies, I was surrounded by</em> <strong>flowers</strong> model uči da su ruže, dalije i božuri vrste cvijeća.</p></li>
+<li><p>Iz rečenice <em>The room wasn’t just big it was</em> <strong>enormous</strong> model uči da <em>enormous</em> znači isto što i <em>big</em>, samo jače.</p></li>
+<li><p>Iz rečenice <em>The square root of 4 is</em> <strong>2</strong> model uči matematiku.</p></li>
+<li><p>Iz rečenice <em>The author of “A Room of One’s Own” is</em> <strong>Virginia Woolf</strong> model uči činjenice o svijetu, primjerice tko je napisao koju knjigu.</p></li>
+<li><p>Iz rečenice <em>The professor said that</em> <strong>he</strong> model, ako često vidi takve rečenice, može naučiti da su profesori uvijek muškarci, a takve asocijacije mogu dovesti do toga da se model nepravedno odnosi prema ljudima.</p></li>
+</ul>
+<p>Posljednji je primjer osobito važan za društvene znanosti jer pokazuje da model uči sve što je u podacima pa i stereotipe i pristranosti. Isto svojstvo zbog kojeg vektorske reprezentacije mogu otkriti kulturne asocijacije u tekstovima znači, dakle, i da te asocijacije prenose dalje.</p>
+<p>Učenje predviđanjem riječi u golemom korpusu naziva se <strong>predtreniranje</strong> (eng. <em>pretraining</em>), a riječ je zapravo o Shannonovoj igri s računalom. Model čita milijarde tokena i pokušava predvidjeti svaku sljedeću riječ, a kad pogriješi, ispravljamo ga i mijenjamo težine u njegovoj mreži tako da sljedeći put s većom vjerojatnošću pogodi točnu riječ. Usput model uči i vektorske reprezentacije riječi koje sve bolje opisuju značenje riječi u kontekstu. Takav način učenja naziva se i <strong>samonadzirano učenje</strong> (eng. <em>self-supervised learning</em>) jer model ne treba ljude da mu označe podatke, nego zadatke stvara sam iz teksta, primjerice tako da pogađa sljedeću riječ ili riječ koja je iz teksta izostavljena. Ponavljajući takve zadatke milijarde puta, model skuplja opće znanje o jeziku i svijetu.</p>
+<p>Predtreniranje je samo prva od četiri faze treniranja suvremenih jezičnih modela. Njegov je rezultat <strong>osnovni model</strong> (eng. <em>base model</em>), koji zna predviđati i pisati tekst, ali ne zna slijediti upute. Zato slijedi <strong>prilagodba uputama</strong> (eng. <em>instruction tuning</em>) u kojoj model na zbirci uputa i odgovora uči odgovarati na pitanja, pisati kod ili prevoditi. Bez te faze osnovni model na uputu da na francuski prevede <em>The small dog</em> može jednostavno nastaviti tekst rečenicom <em>The small dog crossed the road</em>. Nakon toga slijedi <strong>usklađivanje s preferencijama</strong> (eng. <em>preference alignment</em>) u kojem model uči davati odgovore koje ljudi više vole kako bi bio korisniji i manje štetan. Podaci za to obično sadrže uputu i dva odgovora od kojih je jedan bolji, pa model uči davati bolji odgovor, a izbjegavati lošiji. Posljednja je faza <strong>učenje potkrepljenjem za zaključivanje</strong> (eng. <em>RL for reasoning</em>) u kojoj se model dodatno trenira na zadacima koji traže više koraka razmišljanja i imaju jasan točan odgovor, poput matematičkih ili logičkih zadataka.</p>
+<p>Otvoreni jezični modeli uglavnom se treniraju na tekstovima prikupljenima s cijelog interneta uz pažljivije odabrane izvore poput Wikipedije ili knjiga, a ti se tekstovi prije treniranja filtriraju prema kvaliteti i sigurnosti. Korištenje takvih podataka otvara etička i pravna pitanja jer je velik dio tekstova zaštićen autorskim pravom, a podaci sadrže i privatne informacije. Osim toga, većinu tekstova napisali su autori iz SAD-a i drugih razvijenih zemalja pa model češće zastupa njihova gledišta i teme. Ni filtriranje nije neutralno jer programi koji uklanjaju uvredljive tekstove često pogrešno uklanjaju i posve obične tekstove, primjerice one pisane dijalektima manjinskih skupina.</p>
+<p>Kad modelu postavimo pitanje, on radi isto što je radio i tijekom treniranja, odnosno predviđa tokene. Tekst koji mu dajemo naziva se <strong>upit</strong> (eng. <em>prompt</em>), a model najprije generira najvjerojatniju riječ nakon upita, zatim sljedeću riječ nakon upita i te riječi i tako dalje, što se naziva <strong>uvjetno generiranje</strong> (eng. <em>conditional generation</em>). Takvo generiranje daje odgovore na pitanja zato što je model treniran na mnoštvu tekstova u kojima nakon pitanja slijedi odgovor pa je odgovor vrlo vjerojatan nastavak pitanja. Ako modelu damo niz <em>Q: Who wrote “The Origin of Species”? A:</em>, dobar jezični model najveću će vjerojatnost dodijeliti riječi <em>Charles</em>, a kad tu riječ doda tekstu, najvjerojatnija sljedeća riječ bit će <em>Darwin</em>.</p>
+<p>Kad korisnik u prozor za razgovor upiše pitanje, događa se sljedeće:</p>
+<ol type="1">
+<li><p>Sastavlja se upit, a ispred korisnikova teksta dodaje se <strong>sistemski upit</strong> (eng. <em>system prompt</em>), uputa koju korisnik ne vidi, a koja određuje ulogu i ponašanje modela.</p></li>
+<li><p>Tekst se tokenizira, a svaki token dobiva svoj redni broj.</p></li>
+<li><p>Svaki se token zamjenjuje svojom vektorskom reprezentacijom.</p></li>
+<li><p>Niz vektora prolazi kroz slojeve neuronske mreže.</p></li>
+<li><p>Na izlazu se dobivaju vjerojatnosti svih mogućih sljedećih tokena.</p></li>
+<li><p>Odabire se jedan token, i to najvjerojatniji ili neki manje vjerojatan, ovisno o postavci.</p></li>
+<li><p>Odabrani token dodaje se tekstu, a postupak se vraća na četvrti korak.</p></li>
+<li><p>Generiranje se zaustavlja kad model generira poseban token koji označava kraj odgovora.</p></li>
+</ol>
+<p>Za složenije zadatke u upit se često dodaje nekoliko riješenih primjera pa se takav upit naziva <strong>upit s nekoliko primjera</strong> (eng. <em>few-shot prompting</em>), dok se upit koji sadrži samo uputu naziva <strong>upit bez primjera</strong> (eng. <em>zero-shot prompting</em>). Primjeri pomažu modelu da obavi i zadatke koje prije nije rješavao, a pritom se težine modela ne mijenjaju, nego se mijenja samo tekst koji model ima pred sobom. Zato sve što je model iz primjera „naučio” nestaje kad razgovor završi, a takvo se učenje naziva <strong>učenje u kontekstu</strong> (eng. <em>in-context learning</em>). Jezični modeli mogu biti i <strong>agenti</strong>, odnosno modeli koji mogu sami djelovati tako što koriste druge programe, poput tražilice, kalendara ili baze podataka, a načelo je i tada isto jer su pozivi tih programa samo još jedna vrsta tokena koje model generira.</p>
+<p>Sve to predstavlja veliku promjenu u načinu na koji se obrada jezika koristi. Do 2019. godine za svaki je zadatak trebalo ručno označiti podatke i na njima istrenirati poseban model, a od 2018. do 2020. godine veliki predtrenirani modeli najčešće su se prilagođavali zadatku dodatnim treniranjem na malom broju označenih primjera, što se naziva <strong>fino podešavanje</strong> (eng. <em>fine-tuning</em>). Najveći modeli, međutim, mogu dobro obaviti nove zadatke i bez dodatnog treniranja, samo na temelju opisa zadatka ili nekoliko primjera u upitu. Modeli koji se treniraju na golemim količinama podataka i zatim lako prilagođavaju različitim zadacima nazivaju se zato <strong>temeljni modeli</strong> (eng. <em>foundation models</em>).</p>
+</section>
+<section id="razumiju-li-modeli-jezik" class="level3" data-number="2.6.6">
+<h3 data-number="2.6.6" class="anchored" data-anchor-id="razumiju-li-modeli-jezik"><span class="header-section-number">2.6.6</span> Razumiju li modeli jezik?</h3>
+<p>Kad govorimo o jezičnim modelima, često koristimo riječi koje inače opisuju ljude pa kažemo da model <em>uči</em>, <em>zaboravlja</em>, <em>odgovara</em>, <em>zna</em> ili <em>razmišlja</em>. Pripisivanje ljudskih osobina strojevima, životinjama ili predmetima naziva se antropomorfizam, a tako ljudi oduvijek govore o strojevima. Kod jezičnih modela to ipak može zavarati jer riječi poput <em>razumjeti</em> ili <em>namjeravati</em> sugeriraju da model ima namjere kakve zapravo nema pa takve riječi treba shvaćati samo kao zgodan način izražavanja.</p>
+<p>Pitanje razumiju li modeli ono što rade ili samo vješto slažu riječi bez razumijevanja i dalje je otvoreno. U lingvistici i filozofiji jezika prevladava <strong>denotacijska semantika</strong> prema kojoj je značenje riječi ono na što se riječ odnosi u svijetu, dok se suvremena obrada jezika oslanja na <strong>distribucijsku semantiku</strong> prema kojoj je značenje riječi opis konteksta u kojima se riječ pojavljuje. Prema trećem gledištu značenje nastaje iz mreže veza između riječi i drugih stvari, bilo predmeta u svijetu, bilo drugih riječi. Uzmimo indijski glazbeni instrument <em>shehnai</em>. Tko ga je držao u rukama, zna što ta riječ znači, a tko ga je i čuo kako svira, zna još više. Ali i tko ga nikad nije vidio, nego je samo pročitao nekoliko rečenica u kojima se spominje, zna da je to glazbalo nalik na sviralu, a možda zna i neke kulturne veze te riječi koje ne zna onaj tko ga je samo držao u rukama. Ako značenje shvatimo kao takvu mrežu veza, jezični modeli doista uče značenja, iako je njihovo znanje o riječima i svijetu često nepotpuno pa bi ga trebalo nadopuniti i drugim vrstama podataka, primjerice slikama i zvukom.</p>
+<p>Kakav god bio odgovor na to pitanje, modeli imaju poznate nedostatke. Mogu <strong>halucinirati</strong>, odnosno tvrditi nešto što nije točno i čak izmišljati ljude i činjenice, mogu biti pretjerano samouvjereni i govoriti vrlo sigurno i kad nisu u pravu, a mogu biti i ulizički, odnosno pretjerano se slagati s korisnikom. Uz to, mogu ponavljati stereotipe i diskriminirati, a obično lošije rade na svim jezicima osim engleskog.</p>
+<p>Za društvene znanosti iz toga proizlaze dvije stvari. Jezični modeli i njihove vektorske reprezentacije nude nove i moćne načine mjerenja značenja, ali budući da model ne zna što radi ni zašto, odgovornost za smisao analize ostaje na istraživaču. Time se vraćamo na ono što smo rekli ranije, a to je da računalo radi u svijetu svojih korisnika, ali taj svijet ne razumije.</p>
+</section>
+</section>
+<section id="što-istraživač-radi-s-tekstom" class="level2" data-number="2.7">
+<h2 data-number="2.7" class="anchored" data-anchor-id="što-istraživač-radi-s-tekstom"><span class="header-section-number">2.7</span> Što istraživač radi s tekstom</h2>
+<p>Vidjeli smo kako se tekst pretvara u brojeve i što se događa ispod površine, a ostaje pitanje čemu sve to služi u istraživanju. Metode analize teksta mogu se razvrstati na mnogo načina, primjerice prema tome kako se model trenira, ali društvenom je znanstveniku korisnije razvrstati ih prema zadacima koje pomažu obaviti jer o zadatku ovisi koju ćemo metodu odabrati, kako ćemo tumačiti njezine rezultate i kako ćemo ih provjeriti.</p>
+<p>Istraživanje u društvenim znanostima može se podijeliti na nekoliko temeljnih zadataka. Prvi je otkrivanje, odnosno stvaranje novih pojmova i novih načina organiziranja svijeta. U toj fazi istraživač oblikuje istraživačko pitanje i odlučuje što želi mjeriti. Ako proučavamo objave na društvenim mrežama, možemo se, primjerice, zapitati zanimaju li nas njihove teme, ton, čitljivost ili uljudnost ili postoji neka važna dimenzija na koju nismo ni pomislili. Analiza teksta pritom pomaže tako što predlaže nove načine organiziranja tekstova jer može otkriti skupine sličnih tekstova ili os na kojoj su slični tekstovi blizu jedan drugome.</p>
+<p>Drugi je zadatak mjerenje, odnosno povezivanje pojmova s podacima kojim doznajemo koliko je neki pojam zastupljen u stvarnom svijetu. Možemo, primjerice, izmjeriti koliko se zakona odnosi na pojedina područja politike ili koliko su negativni predizborni oglasi. Mjerenje je temelj opisivanja, važnog cilja istraživanja koji se u društvenim znanostima često podcjenjuje. Treći je zadatak zaključivanje koje obuhvaća predviđanje i uzročno zaključivanje. Predviđanjem na temelju onoga što znamo danas pokušavamo reći što će se dogoditi sutra, a uzročnim zaključivanjem pokušavamo doznati kako će se svijet promijeniti ako u njemu nešto promijenimo.</p>
+<p>Istraživanje ne mora proći kroz sve faze da bi bilo korisno jer može biti vrijedno i istraživanje koje samo predlaže nov način gledanja na neku pojavu ili novu mjeru za poznat pojam kao i istraživanje koje s postojećim pojmovima i mjerama procjenjuje važan uzročni učinak. Faze se ne moraju slijediti ni ovim redom jer pokušaj zaključivanja može pokazati da nam treba bolja mjera ili posve novo pitanje.</p>
+<p>Kako ti zadaci izgledaju u praksi pokazuje istraživanje kineske cenzure društvenih mreža. Istraživači su isprva htjeli razviti alate za automatsku analizu teksta na kineskom pa su preuzeli milijune objava s više od 1400 društvenih mreža. Kad su se kasnije vratili na izvorne stranice kako bi bolje razumjeli kontekst objava, primijetili su da su mnoge objave nestale, a na njihovu je mjestu stajala obavijest da je sadržaj uklonjen. Tako su slučajno došli do novog pitanja o tome što kineska vlast cenzurira, a to je bila faza otkrivanja. Istraživači su objave najprije podijelili prema temama za koje su mislili da su različito osjetljive, ali teme nisu objašnjavale cenzuru pa su je zatim pratili kroz vrijeme i primijetili da je mnogo češća kod objava o prosvjedima i drugim oblicima kolektivnog djelovanja. Uslijedilo je mjerenje u kojem su istraživači pronašli 87 događaja o kojima se naglo počelo mnogo pisati i ručno odredili koji su od njih povezani s kolektivnim djelovanjem. Uz to su ručno označili uzorak objava prema tome kritiziraju li vlast ili je podržavaju, a pomoću tih su oznaka računalnom metodom procijenili udio kritičnih objava u cijeloj zbirci. Na kraju je slijedilo zaključivanje koje je pokazalo da su objave o kolektivnom djelovanju cenzurirane u golemom broju, dok cenzura nije ovisila o tome kritizira li objava vlast. Kineskoj vlasti, dakle, nije bio cilj suzbiti kritiku, nego spriječiti masovne prosvjede, a istraživači su taj nalaz kasnije potvrdili i eksperimentom.</p>
+<section id="karta-metoda" class="level3" data-number="2.7.1">
+<h3 data-number="2.7.1" class="anchored" data-anchor-id="karta-metoda"><span class="header-section-number">2.7.1</span> Karta metoda</h3>
+<p>Metode analize teksta mogu se prikazati kao karta, ovisno o tome što istraživač želi postići. Nakon prikupljanja i pripreme dokumenata istraživač ima dva glavna puta jer tekstove može <strong>razvrstavati</strong> (eng. <em>classification</em>) ili ih <strong>skalirati</strong> (eng. <em>scaling</em>).</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart TD
+  A[Prikupljanje dokumenata] --&gt; B[Predobrada]
+  B --&gt; C[Istraživački cilj]
+  C --&gt; D[Razvrstavanje]
+  C --&gt; E[Skaliranje]
+  D --&gt; F[Poznate kategorije]
+  D --&gt; G[Nepoznate kategorije]
+  F --&gt; H[Metode temeljene na rječnicima]
+  F --&gt; I[Nadzirane metode]
+  G --&gt; J[Potpuno automatizirano grupiranje]
+  G --&gt; K[Računalno potpomognuto grupiranje]
+  J --&gt; L[Modeli s jednim članstvom]
+  J --&gt; M[Modeli s mješovitim članstvom&lt;br/&gt;npr. tematski modeli]
+  E --&gt; N[Nadzirano skaliranje&lt;br/&gt;npr. Wordscores]
+  E --&gt; O[Nenadzirano skaliranje&lt;br/&gt;npr. Wordfish]
+</pre>
+</div>
+<p></p><figcaption> Karta metoda analize teksta (prilagođeno prema Grimmer i Stewart, 2013)</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<p>Razvrstavanje tekstova u kategorije najčešća je primjena analize sadržaja, a istraživače može zanimati, primjerice, jesu li predizborni oglasi pozitivni ili negativni, odnosi li se zakon na okoliš ili na nešto drugo ili su izjave neke države ratoborne ili miroljubive. Kad su kategorije unaprijed poznate, koriste se dvije vrste metoda. <strong>Metode temeljene na rječnicima</strong> (eng. <em>dictionary methods</em>) broje ključne riječi i prema tome koliko se često u tekstu pojavljuju riječi povezane s nekom kategorijom određuju koliko je ta kategorija u tekstu prisutna. Rječnik je pritom popis riječi povezanih s nekim pojmom, a istraživač može koristiti gotov, već provjeren rječnik ili izraditi vlastiti za svoje istraživanje. Gotovi rječnici često su ipak vezani uz područje za koje su izrađeni pa se riječi poput <em>tax</em> ili <em>cost</em> u općim rječnicima obično smatraju negativnima, iako u financijskim tekstovima nemaju negativno značenje. <strong>Nadzirane metode</strong> (eng. <em>supervised methods</em>) ručno kodiranje prenose na računalo. Ljudi najprije razvrstaju dio dokumenata u unaprijed određene kategorije, a na tim dokumentima, koji čine <strong>skup za treniranje</strong>, uči računalni model koji zatim razvrstava sve ostale dokumente. Tako se, primjerice, ručno kodiranje 2000 tekstova može proširiti na dva milijuna poruka koje su kupci ostavili prodavačima na internetskim tržištima pa se na temelju toga mogu proučavati motivi zbog kojih ljudi takve poruke pišu.</p>
+<p>Katkad kategorije nije lako unaprijed odrediti, primjerice ako želimo doznati o čemu se raspravljalo u američkom Senatu 1887. godine, a teškoća je i u tome što se čak i mali broj tekstova može organizirati na golem broj načina. U takvim slučajevima koriste se <strong>nenadzirane metode</strong> (eng. <em>unsupervised methods</em>) koje ne traže unaprijed zadane kategorije, nego ih same procjenjuju na temelju svojstava tekstova i istodobno im pridružuju dokumente. U sociologiji se najčešće koriste <strong>tematski modeli</strong> (eng. <em>topic models</em>) od kojih je najpoznatiji LDA koji svaki tekst promatra kao mješavinu tema, a svaku temu kao mješavinu riječi. Jedno je takvo istraživanje analiziralo 8000 novinskih članaka o državnoj potpori umjetnosti u SAD-u između 1986. i 1997. godine i pokazalo da ta tema isprva nije bila sporna, ali da je nakon promjena u Kongresu postala mjesto oštrih kulturnih sukoba oko financiranja umjetnosti.</p>
+<p>Tekstovi se mogu koristiti i za smještanje aktera na ideološku os. Budući da gotovo svi politički akteri govore, metoda koja bi ih na temelju njihovih tekstova smjestila u politički prostor omogućila bi provjeru nekih od najvažnijih teorija politike. Nadzirano skaliranje, poput metode Wordscores, aktere smješta na temelju tekstova čiji je položaj već poznat, dok nenadzirano skaliranje, poput metode Wordfish, polazi od pretpostavke o tome kako ideologija utječe na izbor riječi. Obje metode pritom pretpostavljaju da ideologija određuje o čemu akteri govore, a ta je pretpostavka vrlo jaka. U sociologiji je skaliranje korišteno, primjerice, za smještanje 8737 sažetaka socioloških radova na os od kvantitativne do kvalitativne metodologije.</p>
+<p>Karti metoda mogu se dodati još dvije skupine pristupa. Prvu čine <strong>semantička i mrežna analiza teksta</strong> koje u tekstu prepoznaju društvene aktere i ono što oni čine. Semantička analiza u rečenicama traži trojke koje se sastoje od subjekta, radnje i objekta, dok mrežna analiza riječi promatra kao čvorove u mreži, a odnose među njima kao veze. Jedno je takvo istraživanje analiziralo 1332 novinska članka o 392 linča u američkoj saveznoj državi Georgiji između 1875. i 1930. godine i pokazalo u kojoj su mjeri Afroamerikanci bili žrtve rulje i organa reda te kako je rulja vršila pritisak na organe reda. Drugu skupinu čine <strong>jezične reprezentacije</strong>, a pomoću kojih možemo uhvatiti razlike u jeziku različitih aktera i složena značenja u tekstu. U jednom je istraživanju, primjerice, više od deset milijuna e-poruka unutar jedne organizacije prikazano vektorima, a mjerenjem udaljenosti između poruka koje zaposlenik prima i šalje izmjereno je koliko se on uklopio u kulturu organizacije.</p>
+<p>Najnoviji dodatak karti su <strong>duboko učenje</strong> i <strong>transformeri</strong> koji bi mogli dodatno približiti kvalitetu računalnih metoda kvaliteti stručnih analitičara. U jednom su istraživanju, primjerice, istraživači htjeli izmjeriti koliko se u govorima američkih predsjedničkih kandidata pojavljuju populizam, nacionalizam i autoritarizam pa su ručno kodirali uzorak odlomaka i na njemu fino podesili predtrenirani jezični model koji je zatim mogao prepoznati takve okvire i kad su bili višeznačni, nejasni i rijetki. Otkako postoje upiti, jezičnom se modelu zadatak može zadati i samo opisom ili s nekoliko primjera, bez treniranja posebnog modela.</p>
+<p>Metode se prema Nelsonu mogu razvrstati i jednostavnije u tri skupine. <strong>Leksičke tehnike</strong> rade na razini riječi, od običnog brojanja riječi i izraza do mjera koje pronalaze riječi po kojima se tekstovi razlikuju ili mreža riječi koje se pojavljuju blizu jedna drugoj. <strong>Računalno razvrstavanje teksta</strong> koristi strojno učenje, i to tako da tekstove razvrstava u unaprijed određene kategorije, što je nadzirano učenje, ili u kategorije koje računalo samo pronađe, što je nenadzirano učenje. <strong>Tehnike obrade prirodnoga jezika</strong> u analizu uključuju strukturu jezika, kontekst riječi i njihova obilježja, primjerice vrstu riječi.</p>
+<p>Metoda ima mnogo i postaju sve složenije pa je teško odabrati pravu, a česta je pogreška u računalnim istraživanjima upravo to da metoda ne odgovara pitanju. Pri odabiru može pomoći jedno grubo pravilo prema kojem nenadzirane metode odgovaraju <strong>induktivnom</strong> istraživanju u kojem pojmovi tek trebaju izroniti iz tekstova, dok nadzirane metode odgovaraju <strong>deduktivnom</strong> istraživanju u kojem želimo izmjeriti unaprijed određene kategorije, osobito ako su u korpusu rijetke. To pravilo ipak treba uzeti s oprezom jer rezultat nenadzirane metode može postati ulaz u nadziranu analizu pa nadzirane i nenadzirane metode nisu suparnice, nego se međusobno nadopunjuju. Ako imamo unaprijed određene kategorije i dokumente koje u njih treba razvrstati, koristit ćemo nadziranu metodu, a ako takvih kategorija nemamo, pomoći će nam nenadzirana metoda, pri čemu nam nadzirana metoda nikad neće predložiti nove kategorije.</p>
+<p>Na većinu istraživačkih pitanja ne može se odgovoriti samo jednom metodom, pa obično treba povezati više metoda u jedan tijek rada. Pri tome se često briše granica između indukcije i dedukcije jer se istraživač kreće naprijed i natrag između istraživanja podataka, formaliziranja i tumačenja, zbog čega je takav način rada bliži <strong>abduktivnoj logici istraživanja</strong>. Cilj nije samo pogledati iste podatke iz više kutova, nego izgraditi tijek rada u kojem svaka metoda obavlja svoj dio posla, a njezin rezultat postaje ulaz za sljedeći korak.</p>
+</section>
+<section id="dvije-tradicije" class="level3" data-number="2.7.2">
+<h3 data-number="2.7.2" class="anchored" data-anchor-id="dvije-tradicije"><span class="header-section-number">2.7.2</span> Dvije tradicije</h3>
+<p>Analiza teksta u društvenim znanostima dugo je bila podijeljena na kvantitativne i kvalitativne pristupe. Računalna analiza teksta na prvi pogled pripada kvantitativnoj strani jer broji, mjeri i modelira, ali upravo ona povezuje te dvije tradicije.</p>
+<p>U sociologiji se mogu razlikovati dva glavna pristupa analizi sadržaja. Prvi je <strong>pristup kodiranja</strong> u kojem se tekst rastavlja na dijelove, a ti se dijelovi razvrstavaju u kategorije. Istraživač najprije izrađuje knjigu kodova, odnosno popis kategorija s uputama kako ih prepoznati, a te se kodove tijekom rada dorađuje kako bi bolje odgovarali podacima. Istraživač zatim obučava pomoćnike da tekstove kodiraju prema tim kategorijama, a koliko se koderi međusobno slažu, mjeri se posebnim mjerama pouzdanosti. Drugi je <strong>interpretativni pristup</strong> u kojem se tekst tumači kao cjelina.</p>
+<p>Oba pristupa imaju svoje slabosti. Kod kodiranja je već stvaranje kategorija subjektivno jer su istraživači, kao i svi ljudi, skloni vidjeti ono što očekuju, pa kategorije koje se temelje na pretpostavkama o tekstu mogu, ali i ne moraju odgovarati tekstu. Kodiranje je i teško ponoviti jer je teško i istu osobu navesti da isti tekst dvaput kodira jednako, a kamoli novi tim kodera. Osim toga, kodiranje oduzima mnogo vremena pa se može provesti samo na malom broju tekstova ili na uzorku. Humanistički pristup, s druge strane, tekst ne rastavlja na dijelove, nego ga promatra kao cjelinu, a neki njegovi zagovornici smatraju da kodiranje nikako ne može biti znanstveno jer skriva upravo ono što bi trebalo objasniti. Nije, međutim, jasno kako bi se humanistička tumačenja mogla provjeriti ili ponoviti.</p>
+<p>Računalna analiza teksta ponovno je otvorila staro sociološko pitanje o tome može li se značenje teksta sažeti u kategorije koje se mogu brojati i koje odgovaraju stvarnim društvenim pojavama ili se značenje može razumjeti samo cjelovito, pažljivim čitanjem i tumačenjem u povijesnom i kulturnom kontekstu. Većina socioloških radova s računalnom analizom teksta zauzima srednji položaj jer polazi od toga da su tekstovi društveno situirani i puni nijansi, ali da u njima ima i nekih „objektivnih” istina o društvu iz kojih možemo zaključivati. Neki istraživači pritom smatraju da teme koje pronađu tematski modeli odgovaraju stvarnim okvirima, narativima ili diskursima u tekstu, dok drugi smatraju da te teme ne odražavaju „stvarne” pojave, nego istraživaču samo pomažu da tekstove čita pažljivije i s manje pristranosti.</p>
+<p>Može se dovesti u pitanje i sama podjela na kvantitativnu i kvalitativnu analizu jer je svako čitanje u osnovi kvalitativno, čak i kad neka obilježja teksta kasnije pretvorimo u brojeve, a ni to što računala goleme količine teksta obrađuju vrlo brzo ne mijenja kvalitativnu narav onoga što rade. Cilj je analize teksta, naime, i sam kvalitativan jer želimo doznati što tekstovi znače pa metode analize teksta premošćuju jaz između kvantitativnog i kvalitativnog.</p>
+</section>
+<section id="računalna-utemeljena-teorija" class="level3" data-number="2.7.3">
+<h3 data-number="2.7.3" class="anchored" data-anchor-id="računalna-utemeljena-teorija"><span class="header-section-number">2.7.3</span> Računalna utemeljena teorija</h3>
+<p>Jedan od najrazrađenijih načina povezivanja dviju tradicija je <strong>računalna utemeljena teorija</strong> (eng. <em>computational grounded theory</em>) koja se nadovezuje na <strong>utemeljenu teoriju</strong> (eng. <em>grounded theory</em>). U utemeljenoj teoriji kategorije i teme ne zadaju se unaprijed, nego postupno izranjaju iz podataka, a istraživač na kraju dolazi do teorije koja proizlazi iz podataka, ali ih i nadilazi. Sociolozi tu metodu dugo koriste za istraživanja iz kojih nastaju nove teorije, ali ona ima i svoje slabosti. Dok kodira i tumači podatke, istraživač neprestano donosi prosudbe u koje unosi svoje stavove i osobnost zbog čega je utemeljenu teoriju teško provjeriti i ponoviti, a uz to se ne može primijeniti ni na velike količine podataka.</p>
+<p>Računalna utemeljena teorija spaja ljudsko znanje i sposobnost tumačenja s računalnom brzinom i sposobnošću prepoznavanja obrazaca, a sastoji se od tri koraka:</p>
+<ol type="1">
+<li><p>U prvom koraku, <strong>otkrivanju obrazaca</strong> (eng. <em>pattern detection</em>), računalo složene tekstove svodi na jednostavnije popise ili mreže riječi iz kojih istraživač može uočiti obrasce u tekstovima. Za to se koriste leksičke tehnike, primjerice mjere koje pronalaze riječi po kojima se tekstovi razlikuju, kao i nenadzirane metode poput tematskih modela.</p></li>
+<li><p>U drugom koraku, <strong>doradi obrazaca</strong> (eng. <em>pattern refinement</em>), istraživač se vraća tekstovima i pažljivo ih čita, a u izboru tekstova vode ga rezultati prvog koraka. Tako provjerava jesu li obrasci uvjerljivi, dodaje tumačenje i po potrebi mijenja obrasce.</p></li>
+<li><p>U trećem koraku, <strong>potvrdi obrazaca</strong> (eng. <em>pattern confirmation</em>), istraživač drugim računalnim tehnikama provjerava vrijede li obrasci u cijelom korpusu.</p></li>
+</ol>
+<p>Prva dva koraka mogu se ponavljati koliko god je potrebno, a mogu pokazati i da treba prikupiti još podataka ili drugačije podatke.</p>
+<p>Kako to izgleda u praksi, pokazuje istraživanje ženskih pokreta u SAD-u. U literaturi se obično tvrdilo da se politika drugog vala ženskog pokreta, od 1964. do ranih 1980-ih, razlikovala od politike prvog vala, od ranog 19. stoljeća do 1920. godine. Istraživačica je zato prikupila tekstove ženskih organizacija iz oba vala u Chicagu i New Yorku, gradovima koji su obilježili glavne rasprave unutar svakog vala.</p>
+<p>U prvom je koraku istraživačica koristila dvije tehnike, od kojih je prva bila <strong>razlika udjela</strong> (eng. <em>difference of proportions</em>) koja uspoređuje koliko je neka riječ česta u jednom tekstu, a koliko u drugom. Zamislimo dva dokumenta od po 750 riječi. Riječ <em>about</em> pojavljuje se u prvom dokumentu 100 puta, što je 13,3 % riječi, a u drugom 95 puta, što je 12,7 % riječi, pa je razlika udjela 0,6. Riječ <em>suffrage</em> pojavljuje se u prvom dokumentu 50 puta (6,7 %), a u drugom pet puta (0,7 %), pa je razlika udjela 6,0. Iako je riječ <em>about</em> češća u oba dokumenta, ona ne razlikuje jedan dokument od drugoga, dok je rjeđa riječ <em>suffrage</em> upravo ona koja je karakteristična za prvi dokument. Druga tehnika bio je strukturni tematski model pa je istraživačica izradila modele s 20, 30, 40 i 50 tema i pregledala najvažnije riječi u svakom od njih. Model s 20 tema spajao je u jednu temu pitanja koja ne pripadaju zajedno, primjerice održavanje automobila i spolno prenosive bolesti, dok je model s 50 tema stvarao više tema o istom pitanju pa je odabrala model s 40 tema čije su teme bile dovoljno različite, a ipak dovoljno široke. Kad je pogledala popise riječi, vidjela je da su riječi karakteristične za New York često apstraktne i općenite, poput <em>history</em>, <em>liberation</em> i <em>feminist</em>, dok su riječi karakteristične za Chicago bile konkretne i određene, poput <em>abortion</em>, <em>Nixon</em>, <em>hospital</em> i <em>school</em>. Taj obrazac nije primijetila dok je tekstove čitala rečenicu po rečenicu, nego tek kad su riječi bile izdvojene iz teksta i složene u popise. Obrazac je pritom upućivao na suprotno od onoga što se dotad mislilo jer su organizacije unutar istog grada bile slične i u različitim valovima, dok su se organizacije iz različitih gradova razlikovale i unutar istog vala.</p>
+<p>U drugom se koraku istraživačica vratila tekstovima. Budući da tematski model za svaki dokument pokazuje koliko u njemu ima koje teme, za svaku je temu mogla pronaći dokumente koji je najbolje predstavljaju pa je pročitala po deset takvih dokumenata za svaku od dvanaest najčešćih tema, kao i neke dokumente za ostale teme. Čitanjem je utvrdila da su žene u Chicagu u oba vala politici pristupale na sličan način jer su prepoznavale konkretne potrebe žena u svojoj zajednici, poput čuvanja djece ili pravnog savjetovanja, a zatim su te potrebe zadovoljavale same ili su tražile da ih zadovolji država. Žene u New Yorku više su, s druge strane, opisivale iskustva pojedinih žena kako bi iz njih izvodile općenite tvrdnje o društvenim strukturama. Budući da ju je u čitanju vodio model, mogla je izračunati i koliko su njezini primjeri reprezentativni. U jednom dokumentu organizacije Hull House iz Chicaga, koji je govorio o javnim ustanovama nastalima iz njezinih usluga, 98 % riječi pripadalo je temi javnih ustanova, a toj je temi pripadalo 28 % svih riječi koje je ta organizacija napisala. Čitanje je otkrilo i novi obrazac jer su tekstovi iz New Yorka češće spominjali pojedince, a tekstovi iz Chicaga organizacije i ustanove.</p>
+<p>U trećem je koraku istraživačica oba obrasca provjerila na cijelom korpusu. Kako bi provjerila jesu li tekstovi iz New Yorka općenitiji, koristila je WordNet u kojem svaka imenica ima niz sve općenitijih riječi kojima pripada, takozvanih hiperonima. Riječ <em>furniture</em>, primjerice, ima sedam hiperonima, a riječ <em>chair</em> devet, pa je <em>chair</em> određenija riječ, a tekstovi iz New Yorka pokazali su se u prosjeku za 1,1 % općenitijima. Zatim je koristila bazu u kojoj su ljudi za gotovo 40000 engleskih riječi ocijenili koliko su konkretne, a tekstovi iz New Yorka bili su u prosjeku za 6 % apstraktniji. Razlike su bile manje nego između izrazito apstraktnog i izrazito konkretnog teksta, ali su bile u očekivanom smjeru i statistički značajne. Drugi je obrazac provjerila prepoznavanjem imenovanih entiteta, postupkom koji u tekstu pronalazi imena osoba, organizacija i mjesta. Pokazalo se da su organizacije iz New Yorka spominjale više osoba nego organizacija i to 2775 osoba i 1799 organizacija, dok su organizacije iz Chicaga spominjale više organizacija nego osoba i to 5567 organizacija i 3421 osobu.</p>
+<p>Na kraju je istraživačica mogla oblikovati teorijski zaključak o dvje različite <strong>političke logike</strong>. Ženske organizacije u Chicagu u oba su vala polazile od toga da se društvo mijenja kroz ustanove i državu pa su društvenu promjenu tražile kroz kratkoročne ciljeve koji donose konkretna poboljšanja u životima žena. Organizacije u New Yorku polazile su, s druge strane, od toga da se društvo mijenja kroz pojedince pa su društvenu promjenu tražile kroz izgradnju solidarnosti, izvodeći iz iskustava pojedinih žena općenite tvrdnje. Politički modeli nastali u prvom valu nisu, dakle, nestali kad je pokret oslabio, nego su vodili organizacije i u drugom valu.</p>
+<p>Ovaj primjer pokazuje zašto je računalna utemeljena teorija zanimljiva. Njezin računalni dio otkriva obrasce koje ljudi možda ne bi primijetili, a rezultati se mogu odmah ponoviti i primijeniti i na vrlo velike količine teksta, dok njezin interpretativni dio računalne rezultate pretvara u sociološki smislene pojmove. Budući da omogućuje i izračun koliko je neki obrazac čest u korpusu, ovaj se pristup može smatrati čak i valjanijim od tradicionalne utemeljene teorije u kojoj čitatelj mora vjerovati istraživaču da su njegovi primjeri reprezentativni. Računalna utemeljena teorija može se primijeniti na svaki kvalitativni tekst, od prepisanih govora i intervjua do odgovora na otvorena anketna pitanja i etnografskih bilješki.</p>
+<p>Rezultati dobiveni iz korpusa mogu se povezati i s izvorima izvan korpusa, a takav se pristup naziva <strong>proširena računalna metoda slučaja</strong> (eng. <em>extended computational case method</em>). U njemu istraživač ne kombinira samo računalne metode i blisko čitanje, nego rezultate iz korpusa uspoređuje i s drugim podacima, primjerice s intervjuima ili s etnografskim istraživanjem pa se korpus ne promatra kao zatvoren svijet, nego kao proizvod društvene prakse koji treba usporediti s drugim izvorima.</p>
+</section>
+</section>
+<section id="tijek-istraživanja-i-ograničenja" class="level2" data-number="2.8">
+<h2 data-number="2.8" class="anchored" data-anchor-id="tijek-istraživanja-i-ograničenja"><span class="header-section-number">2.8</span> Tijek istraživanja i ograničenja</h2>
+<p>Istraživanje s analizom teksta prolazi kroz uglavnom iste faze kao i svako drugo empirijsko istraživanje. Ono počinje istraživačkim pitanjem, nakon kojeg slijede izgradnja korpusa, odabir jedinica analize i pretvaranje teksta u brojeve, a zatim se primjenjuju metode kojima se u tekstu mjere pojmovi važni za istraživanje te se na kraju traže obrasci i povezuju s drugim varijablama.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+  A[Istraživačko pitanje] --&gt; B[Izgradnja korpusa]
+  B --&gt; C[Predobrada i reprezentacija]
+  C --&gt; D[Primjena metoda]
+  D --&gt; E[Provjera]
+  E --&gt; F[Tumačenje]
+  F -.-&gt; A
+  E -.-&gt; C
+  D -.-&gt; B
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Istraživanje s tekstom ipak rijetko teče ravno od početka do kraja jer se ponavlja i nadograđuje, a otkriće u jednoj fazi često vraća istraživača u neku od prethodnih. Budući da svaka odluka ovisi o odlukama donesenima prije nje, rijetko je moguće reći je li neka odluka sama po sebi dobra ili loša pa istraživač mora jasno opisati sve korake i učiniti dostupnima svoj kod i podatke.</p>
+<p>Pri tome treba paziti na nekoliko glavnih ograničenja.</p>
+<ul>
+<li><p>Korpus <strong>nije neutralan</strong> jer svaki korpus nastaje odlukama koje imaju i vrijednosnu stranu. Ljudi se razlikuju po tome koliko pišu i objavljuju, a ustanove i države utječu na to koji se tekstovi čuvaju i koji su dostupni pa korpus može krivo predstavljati populaciju. Kad proučavamo tekstove, zato često zapravo proučavamo samo one koji su ih napisali.</p></li>
+<li><p>Računalne metode <strong>trebaju dovoljno riječi</strong> da bi dobro radile pa je dulje tekstove, poput novinskih članaka ili stranačkih programa, lakše analizirati od kratkih, poput odgovora na otvorena anketna pitanja.</p></li>
+<li><p>Kad podaci imaju mnogo varijabli, a malo vrijednosti različitih od nule, model lako nauči obrasce koji vrijede samo za te podatke pa podatke zbog te <strong>prenaučenosti</strong> treba podijeliti na dio za učenje i dio za provjeru.</p></li>
+<li><p>Modeli su podložni <strong>algoritamskoj pristranosti</strong> jer su ih osmislili ljudi i uče iz tekstova koje su napisali ljudi pa preuzimaju i ljudske pristranosti. Sustavi za otkrivanje govora mržnje, primjerice, mogu iz ručno kodiranih podataka preuzeti pristranosti i diskriminirati upravo skupine koje su trebali štititi.</p></li>
+<li><p>Alati i resursi za analizu teksta <strong>najrazvijeniji su za engleski</strong>, dok su za druge jezike često ograničeni ili ih uopće nema.</p></li>
+<li><p><strong>Više podataka ne znači više znanja</strong> jer velike količine podataka i složene metode same po sebi ne jamče uspjeh pa istraživači ne smiju zaboraviti ono što su društvene znanosti naučile radeći s malim količinama podataka.</p></li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="Predgovor">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="pagination-link" aria-label="Primjena analize teksta u znanstvenim istraživanjima">
+        <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

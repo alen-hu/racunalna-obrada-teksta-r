@@ -46,6 +46,18 @@ Putanju do datoteke u R-u možete zapisati na nekoliko načina, ovisno o operaci
 Osim apsolutnih, mogu se koristiti i relativne putanje koje R tumači u odnosu na radni direktorij, a on se provjerava funkcijom `getwd()`. Ako se datoteka nalazi u mapi `podaci` unutar radnog direktorija, dovoljno je napisati `"podaci/datoteka.txt"`. Znak `~` označava korisnikovu početnu mapu pa putanja poput `"~/podaci/datoteka.txt"` nije relativna u odnosu na projekt i na tuđem računalu najčešće neće raditi.
 :::
 
+Tekst Grimmovih bajki preuzimamo s Project Gutenberga kao običnu tekstnu datoteku, zajedno sa zaglavljem i podnožjem s napomenama o licenci i spremamo u mapu `data`.
+
+```{r}
+#| eval: false
+# Preuzimanje Grimmovih bajki kao tekstne datoteke
+download.file(
+  "https://www.gutenberg.org/cache/epub/2591/pg2591.txt",
+  destfile = "data/Grimms_Fairy_Tales.txt",
+  mode = "wb"
+)
+```
+
 ```{r}
 # Učitavanje teksta (uz preskakanje znakova NUL)
 grimm_lines <- readLines(
@@ -410,7 +422,7 @@ Gutendex je otvoreno programsko sučelje koje vraća podatke o knjigama s Projec
 # Zahtjev za podatke o Grimmovim bajkama
 odgovor_gutendex <- request("https://gutendex.com/books") |>
   req_url_path_append("2591") |>
-  req_user_agent("Analiza teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u") |>
   req_perform()
 
 # Spremanje odgovora u datoteku
@@ -452,7 +464,7 @@ Parametre zahtjeva zadajemo funkcijom `req_url_query()`. Sučelje Gutendex ima, 
 # Pretraživanje knjiga braće Grimm na engleskom
 odgovor_pretraga <- request("https://gutendex.com/books") |>
   req_url_query(search = "grimm", languages = "en") |>
-  req_user_agent("Udzbenik Analiza teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u") |>
   req_perform()
 
 # Spremanje odgovora u datoteku
@@ -496,7 +508,7 @@ Sada imamo sve što nam treba da preuzmemo tekst knjige. Na dobivenu adresu šal
 #| eval: false
 # Preuzimanje teksta knjige s dobivene adrese
 tekst_knjige <- request(adresa_teksta) |>
-  req_user_agent("Analiza teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u") |>
   req_perform() |>
   resp_body_string()
 

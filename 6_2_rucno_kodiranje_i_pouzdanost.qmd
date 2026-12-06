@@ -39,7 +39,9 @@ download.file(
   "data/measuring_hate_speech.parquet",
   mode = "wb"
 )
+```
 
+```{r}
 # Obilježja koja su koderi procjenjivali
 mhs_items <- c("sentiment", "respect", "insult", "humiliate", "status", "dehumanize", "violence", "genocide", "attack_defend", "hatespeech")
 

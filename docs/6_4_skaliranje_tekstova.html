@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Skaliranje tekstova svakom tekstu pridružuje položaj na ljestvici, primjerice od lijeve do desne političke opcije. U ovom poglavlju na govorima država u Općoj skupštini Ujedinjenih naroda uspoređujemo nadziranu metodu Wordscores, nenadziranu metodu Wordfish i korespondencijsku analizu te provjeravamo mjere li one ono što mislimo da mjere.">
+
+<title>20&nbsp; Skaliranje tekstova – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" rel="next">
+<link href="./6_3_nadzirano_strojno_ucenje.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html">MJERENJE POMOĆU TEKSTA</a></li><li class="breadcrumb-item"><a href="./6_4_skaliranje_tekstova.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html">MJERENJE POMOĆU TEKSTA</a></li><li class="breadcrumb-item"><a href="./6_4_skaliranje_tekstova.html"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></h1>
+                  <div>
+        <div class="description">
+          Skaliranje tekstova svakom tekstu pridružuje položaj na ljestvici, primjerice od lijeve do desne političke opcije. U ovom poglavlju na govorima država u Općoj skupštini Ujedinjenih naroda uspoređujemo nadziranu metodu Wordscores, nenadziranu metodu Wordfish i korespondencijsku analizu te provjeravamo mjere li one ono što mislimo da mjere.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#wordscores" id="toc-wordscores" class="nav-link active" data-scroll-target="#wordscores"><span class="header-section-number">20.1</span> Wordscores</a></li>
+  <li><a href="#wordfish" id="toc-wordfish" class="nav-link" data-scroll-target="#wordfish"><span class="header-section-number">20.2</span> Wordfish</a></li>
+  <li><a href="#korespondencijska-analiza" id="toc-korespondencijska-analiza" class="nav-link" data-scroll-target="#korespondencijska-analiza"><span class="header-section-number">20.3</span> Korespondencijska analiza</a></li>
+  <li><a href="#validacija" id="toc-validacija" class="nav-link" data-scroll-target="#validacija"><span class="header-section-number">20.4</span> Validacija</a></li>
+  <li><a href="#promjene-kroz-vrijeme" id="toc-promjene-kroz-vrijeme" class="nav-link" data-scroll-target="#promjene-kroz-vrijeme"><span class="header-section-number">20.5</span> Promjene kroz vrijeme</a></li>
+  <li><a href="#ograničenja" id="toc-ograničenja" class="nav-link" data-scroll-target="#ograničenja"><span class="header-section-number">20.6</span> Ograničenja</a></li>
+  <li><a href="#literatura" id="toc-literatura" class="nav-link" data-scroll-target="#literatura">Literatura</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U prethodnim poglavljima tekstove smo razvrstavali u kategorije, tražili u njima teme i mjerili njihovu sličnost. U ovom se poglavlju bavimo drukčijim pitanjem. Zanima nas gdje se tekst, a time i njegov autor, nalazi na nekoj ljestvici. Takav se postupak naziva <strong>skaliranje tekstova</strong> (engl. <em>text scaling</em>). Rezultat skaliranja nije kategorija ni skup tema, nego broj, odnosno položaj na kontinuiranoj dimenziji. Najpoznatiji primjer je ljestvica od lijeve do desne političke opcije, ali dimenzija može biti i stav prema Europskoj uniji, prema imigraciji ili, kao u ovom poglavlju, prema Zapadu.</p>
+<p>Skaliranje se razvilo u političkoj znanosti, gdje su položaji stranaka i drugih aktera dugo mjereni ručnim kodiranjem programa i anketama među stručnjacima. Pritom se riječi u tekstu tretiraju kao podaci iz kojih se položaj autora može procijeniti računalno. Polazna je pretpostavka jednostavna. Akteri na različitim položajima sustavno koriste različite riječi pa se iz učestalosti riječi može zaključiti o položaju. Metode skaliranja razlikuju se po tome koliko o položajima znamo unaprijed. U ovom poglavlju obrađujemo tri metode:</p>
+<ol type="1">
+<li><p><strong>Wordscores</strong> je nadzirana metoda. Za neke tekstove unaprijed znamo položaje, a metoda iz njih računa položaj svake riječi i zatim procjenjuje položaje ostalih tekstova.</p></li>
+<li><p><strong>Wordfish</strong> je nenadzirana metoda. Položaje ne zadajemo, nego ih statistički model sam procjenjuje iz razlika u učestalosti riječi.</p></li>
+<li><p><strong>Korespondencijska analiza</strong> (engl. <em>correspondence analysis</em>) također je nenadzirana, ali odjednom pronalazi više dimenzija pa pokazuje i ima li u tekstovima više od jedne važne razlike.</p></li>
+</ol>
+<p>Za rad koristimo paket <code>quanteda</code> za pripremu teksta, paket <code>quanteda.textmodels</code> za modele skaliranja i paket <code>quanteda.textplots</code> za neke grafove. Paket <code>dataverse</code> koristimo samo za preuzimanje podataka, pa ga ne moramo učitavati, ali mora biti instaliran.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: govori u Općoj skupštini Ujedinjenih naroda">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: govori u Općoj skupštini Ujedinjenih naroda
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Na početku svakog zasjedanja Opće skupštine Ujedinjenih naroda, obično u rujnu, održava se Opća rasprava u kojoj svaka država članica drži govor. Govor obično drži šef države ili vlade, ministar vanjskih poslova ili veleposlanik pri UN-u. Država u govoru sama bira o čemu će govoriti i koliko će pažnje posvetiti pojedinim temama. Zato govori pokazuju i stavove država o svjetskoj politici i važnost koju pojedinim pitanjima pridaju.</p>
+<p>Govore su prikupili Baturo, Dasandi i Mikhaylov (2017) u korpusu UN General Debate Corpus koji je kasnije proširen na sve govore od 1946. godine naovamo. Govori se drže na različitim jezicima, ali ih službe UN-a prevode na sve službene jezike pa su u korpusu svi govori na engleskom. To nam omogućuje da govore svih država analiziramo zajedno.</p>
+<p>Da bismo mogli provjeriti rezultate skaliranja, potrebna nam je i neovisna mjera položaja država. Koristimo procjene položaja iz glasanja u Općoj skupštini koje su izradili Bailey, Strezhnev i Voeten (2017). Procjene se temelje na tome kako države glasaju o rezolucijama, a smještaju ih na jednu dimenziju. Više vrijednosti znače glasanje bliže SAD-u i zapadnim demokracijama, a niže glasanje bliže većini zemalja u razvoju. Takve se procjene nazivaju <strong>idealne točke</strong> (engl. <em>ideal points</em>). Važno je imati na umu da govor i glasanje nisu isto ponašanje. Glasanje je izravno povezano s donošenjem rezolucija i pod utjecajem je pritisaka drugih država, primjerice zbog razvojne pomoći ili pripadnosti blokovima, a govor u Općoj raspravi nije. Zato ne očekujemo potpuno slaganje, nego provjeravamo mjere li govori barem približno istu dimenziju.</p>
+<p>Oba skupa podataka objavljena su na portalu Harvard Dataverse. Govori se ne mogu preuzeti kodom jer autori prije preuzimanja traže da korisnik ispuni kratak obrazac. Zato ih preuzimamo u pregledniku:</p>
+<ol type="1">
+<li><p>Na stranici <a href="https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/0TJX8Y">UN General Debate Corpus</a> označimo datoteke <code>UNGDC_1946-2025.tar.gz</code> i <code>README.txt</code>, kliknemo <em>Download</em> i ispunimo obrazac.</p></li>
+<li><p>Datoteke spremimo u mapu <code>data/ungdc</code>. Ako ih preglednik preuzme kao zip arhivu, najprije je raspakiramo.</p></li>
+<li><p>Arhivu s govorima raspakiramo u R-u.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">untar</span>(<span class="st">"data/ungdc/UNGDC_1946-2025.tar.gz"</span>, <span class="at">exdir =</span> <span class="st">"data/ungdc"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Nakon toga u mapi <code>data/ungdc/TXT</code> imamo po jednu podmapu za svako zasjedanje, a u njoj po jednu datoteku za svaki govor. Naziv datoteke sadrži troslovnu oznaku države, broj zasjedanja i godinu, primjerice <code>USA_78_2023.txt</code>.</p>
+<p>Položaje država iz glasanja možemo preuzeti kodom, paketom <code>dataverse</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dataverse)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">Sys.setenv</span>(<span class="at">DATAVERSE_SERVER =</span> <span class="st">"dataverse.harvard.edu"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">writeBin</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">get_file_by_name</span>(<span class="st">"IdealpointestimatesFP_2026FP.csv"</span>, <span class="st">"hdl:1902.1/12379"</span>),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/ungdc/IdealpointestimatesFP_2026FP.csv"</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Govore učitavamo u podatkovni okvir s jednim retkom za svaki govor. Funkcija <code>list.files()</code> pronalazi sve datoteke u podmapama, a uzorak u argumentu <code>pattern</code> zadržava samo datoteke čiji naziv ima oblik oznake države, broja zasjedanja i godine. Tako izostavljamo pomoćne datoteke koje arhiva može sadržavati i govore Europske unije koja nije država članica. Iz naziva datoteke funkcijom <code>separate_wider_delim()</code> izdvajamo oznaku države, zasjedanje i godinu, a funkcijom <code>read_file()</code> učitavamo tekst. Zakrivljene apostrofe zamjenjujemo ravnima kako bi se, primjerice, <em>Russia’s</em> i <em>Russia’s</em> tretirali kao ista riječ.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Popis datoteka s govorima</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>speech_files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/ungdc/TXT"</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">pattern =</span> <span class="st">"^[A-Z]{3}_[0-9]+_[0-9]{4}</span><span class="sc">\\</span><span class="st">.txt$"</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">recursive =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">full.names =</span> <span class="cn">TRUE</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje govora</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>speeches <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">file =</span> speech_files) <span class="sc">|&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">name =</span> <span class="fu">str_remove</span>(<span class="fu">basename</span>(file), <span class="st">"</span><span class="sc">\\</span><span class="st">.txt$"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">separate_wider_delim</span>(name, <span class="at">delim =</span> <span class="st">"_"</span>, <span class="at">names =</span> <span class="fu">c</span>(<span class="st">"iso3c"</span>, <span class="st">"session"</span>, <span class="st">"year"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">session =</span> <span class="fu">as.integer</span>(session),</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">year =</span> <span class="fu">as.integer</span>(year),</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">map_chr</span>(file, read_file),</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_replace_all</span>(text, <span class="st">"[‘’]"</span>, <span class="st">"'"</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>file)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(speeches)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 1
+      n
+  &lt;int&gt;
+1 11127</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji država iz glasanja</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>ideal_points <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/ungdc/IdealpointestimatesFP_2026FP.csv"</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_col_types =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">name_repair =</span> <span class="st">"unique_quiet"</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(iso3c, <span class="at">country =</span> Countryname, year, <span class="at">ideal =</span> IdealPointFP)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>ideal_points <span class="sc">|&gt;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2023</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(ideal) <span class="sc">|&gt;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, (<span class="fu">n</span>() <span class="sc">-</span> <span class="dv">2</span>)<span class="sc">:</span><span class="fu">n</span>()))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 4
+  iso3c country         year ideal
+  &lt;chr&gt; &lt;chr&gt;          &lt;dbl&gt; &lt;dbl&gt;
+1 SYR   Syria           2023 -1.94
+2 NIC   Nicaragua       2023 -1.56
+3 IRN   Iran            2023 -1.52
+4 GBR   United Kingdom  2023  1.77
+5 ISR   Israel          2023  2.00
+6 USA   United States   2023  2.29</code></pre>
+</div>
+</div>
+<p>Učitali smo 11 127 govora iz svih zasjedanja od 1946. do 2025. godine. U podatkovnom okviru s položajima svaka država ima jedan redak za svaku godinu. Ispis pokazuje da su 2023. godine najbliže SAD-u glasali Izrael i Ujedinjeno Kraljevstvo, a najdalje Sirija, Nikaragva i Iran.</p>
+<p>Koristimo govore iz razdoblja od 2009. do 2023. godine. Govori iz 2024. i 2025. godine nisu iz službenih prijepisa UN-a. Dio govora iz 2024. strojno je preveden, a svi govori iz 2025. dobiveni su automatskim prijepisom zvučnog zapisa pa nisu sasvim usporedivi s ranijima. Govorima dodajemo položaje iz glasanja iste godine. Nekoliko govornika, poput Palestine i Svete Stolice, nema pravo glasa u Općoj skupštini pa za njih položaja iz glasanja nema.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Govori od 2009. do 2023. s položajima iz glasanja</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>speeches <span class="ot">&lt;-</span> speeches <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">&gt;=</span> <span class="dv">2009</span>, year <span class="sc">&lt;=</span> <span class="dv">2023</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(ideal_points, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"iso3c"</span>, <span class="st">"year"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">doc_id =</span> <span class="fu">paste</span>(iso3c, year, <span class="at">sep =</span> <span class="st">"_"</span>))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(speeches, <span class="at">has_ideal =</span> <span class="sc">!</span><span class="fu">is.na</span>(ideal))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  has_ideal     n
+  &lt;lgl&gt;     &lt;int&gt;
+1 FALSE        32
+2 TRUE       2859</code></pre>
+</div>
+</div>
+<p>Sve metode u ovom poglavlju polaze od matrice dokumenata i riječi kakvu smo upoznali u ranijim poglavljima. Govore pretvaramo u korpus, dijelimo na riječi, uklanjamo interpunkciju, brojeve i zaustavne riječi te sva slova pretvaramo u mala. Funkcijom <code>tokens_keep()</code> s regularnim izrazom <code>^\\p{L}</code> zadržavamo samo riječi koje počinju slovom, a čime uklanjamo preostale znakove poput oznake za stupanj. Iz matrice uklanjamo riječi koje se pojavljuju u manje od deset govora. Takve su riječi uglavnom imena osoba, mjesta i institucija koje o položaju države govore malo, a mogu jako utjecati na rezultat.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica dokumenata i riječi</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>un_dfm <span class="ot">&lt;-</span> speeches <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">corpus</span>(<span class="at">docid_field =</span> <span class="st">"doc_id"</span>, <span class="at">text_field =</span> <span class="st">"text"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens</span>(<span class="at">remove_punct =</span> <span class="cn">TRUE</span>, <span class="at">remove_numbers =</span> <span class="cn">TRUE</span>, <span class="at">remove_symbols =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens_tolower</span>() <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens_remove</span>(<span class="fu">stopwords</span>(<span class="st">"en"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens_keep</span>(<span class="st">"^</span><span class="sc">\\</span><span class="st">p{L}"</span>, <span class="at">valuetype =</span> <span class="st">"regex"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dfm</span>() <span class="sc">|&gt;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dfm_trim</span>(<span class="at">min_docfreq =</span> <span class="dv">10</span>)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>un_dfm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Document-feature matrix of: 2,891 documents, 11,916 features (94.77% sparse) and 5 docvars.
+          features
+docs       first like congratulate excellency mr treki election president
+  AFG_2009     3    1            1          1  1     1        3         2
+  AGO_2009     2    6            1          0  4     1        1         1
+  ALB_2009     2    2            0          0  2     1        0         1
+  AND_2009     2    1            0          0  1     0        0         0
+  ARE_2009     0    1            0          1  1     0        0         2
+  ARG_2009     3    8            0          0  0     0        0         9
+          features
+docs       general assembly
+  AFG_2009       2        1
+  AGO_2009       4        3
+  ALB_2009       3        4
+  AND_2009       5        4
+  ARE_2009       2        2
+  ARG_2009       6        7
+[ reached max_ndoc ... 2,885 more documents, reached max_nfeat ... 11,906 more features ]</code></pre>
+</div>
+</div>
+<p>Matrica ima 2891 govor i 11 916 različitih riječi. Pojedinačni govori su razmjerno kratki, a većina riječi u većini govora se ne pojavljuje pa je gotovo 95 % ćelija matrice jednako nuli. Varijable iz podatkovnog okvira, poput oznake države, godine i položaja iz glasanja ostaju uz svaki dokument i možemo ih koristiti za izdvajanje dijelova matrice.</p>
+</div>
+</div>
+</div>
+<section id="wordscores" class="level2" data-number="20.1">
+<h2 data-number="20.1" class="anchored" data-anchor-id="wordscores"><span class="header-section-number">20.1</span> Wordscores</h2>
+<p>Wordscores polazi od dvije vrste tekstova. <strong>Referentni tekstovi</strong> (engl. <em>reference texts</em>) su tekstovi čije položaje unaprijed znamo ili ih možemo pouzdano pretpostaviti. <strong>Virgin tekstovi</strong> (engl. <em>virgin texts</em>) su tekstovi čije položaje želimo procijeniti, a o njima znamo samo koje riječi sadrže. Postupak ima tri koraka, uz jedan neobavezni:</p>
+<ol type="1">
+<li><p>Odaberemo referentne tekstove i zadamo im položaje.</p></li>
+<li><p>Za svaku riječ iz referentnih tekstova izračunamo <strong>rezultat riječi</strong> (engl. <em>word score</em>). To je prosjek položaja referentnih tekstova, ponderiran time koliko je riječ relativno česta u kojem tekstu. Riječ koja se pojavljuje gotovo samo u tekstu s položajem +1 dobiva rezultat blizu +1, a riječ koja je podjednako česta u svim tekstovima dobiva rezultat blizu sredine.</p></li>
+<li><p>Položaj svakog virgin teksta izračunamo kao prosjek rezultata njegovih riječi, ponderiran njihovom relativnom učestalošću u tom tekstu.</p></li>
+<li><p>Procijenjene položaje po potrebi preračunamo na ljestvicu referentnih tekstova.</p></li>
+</ol>
+<p>Metoda je razvijena na izbornim programima, a referentnim tekstovima zadani su položaji stranaka iz stručnih procjena za prethodne izbore. Mi postupamo slično. Kao referentne tekstove koristimo govore iz 2022. godine, a njihove položaje preuzimamo iz glasanja u 2022. godini. Govore iz 2023. godine tretiramo kao virgin tekstove i procjenjujemo njihove položaje samo iz riječi. Na kraju procjene uspoređujemo s položajima iz glasanja u 2023. koje model nije vidio. To je sličan postupak kao u nadziranom strojnom učenju gdje model provjeravamo na podacima iz kojih nije učio.</p>
+<p>Funkcija <code>dfm_subset()</code> izdvaja dio matrice prema varijablama korpusa. Funkcija <code>textmodel_wordscores()</code> računa rezultate riječi iz referentnih tekstova, a argument <code>y</code> sadrži njihove položaje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Referentni tekstovi, govori iz 2022. s položajima iz glasanja</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>reference_dfm <span class="ot">&lt;-</span> <span class="fu">dfm_subset</span>(un_dfm, year <span class="sc">==</span> <span class="dv">2022</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(ideal))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Virgin tekstovi, govori iz 2023.</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>virgin_dfm <span class="ot">&lt;-</span> <span class="fu">dfm_subset</span>(un_dfm, year <span class="sc">==</span> <span class="dv">2023</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Rezultati riječi</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>wordscores_model <span class="ot">&lt;-</span> <span class="fu">textmodel_wordscores</span>(reference_dfm, <span class="at">y =</span> <span class="fu">docvars</span>(reference_dfm, <span class="st">"ideal"</span>))</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s najnižim i najvišim rezultatom među riječima koje se pojavljuju u barem 30 govora</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>frequent_words <span class="ot">&lt;-</span> <span class="fu">featnames</span>(<span class="fu">dfm_trim</span>(reference_dfm, <span class="at">min_docfreq =</span> <span class="dv">30</span>))</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>word_scores <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">word =</span> <span class="fu">names</span>(<span class="fu">coef</span>(wordscores_model)), <span class="at">score =</span> <span class="fu">coef</span>(wordscores_model)) <span class="sc">|&gt;</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word <span class="sc">%in%</span> frequent_words)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>word_scores <span class="sc">|&gt;</span> <span class="fu">slice_min</span>(score, <span class="at">n =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span> <span class="fu">pull</span>(word)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "unilateral"   "affairs"      "cuba"         "terrorism"    "palestinian" 
+ [6] "embargo"      "purposes"     "constructive" "china"        "demands"     
+[11] "resolving"    "abdulla"      "shahid"       "excellency"   "wealth"      </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>word_scores <span class="sc">|&gt;</span> <span class="fu">slice_max</span>(score, <span class="at">n =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span> <span class="fu">pull</span>(word)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "russia's"     "ukrainian"    "russia"       "aggression"   "european"    
+ [6] "russian"      "invasion"     "grain"        "ukraine"      "europe"      
+[11] "rules-based"  "duty"         "twenty-first" "war"          "defend"      </code></pre>
+</div>
+</div>
+<p>Rezultati riječi već pokazuju kakvu je ljestvicu Wordscores naučio. Riječi s najnižim rezultatom, tipične za države koje glasaju najdalje od Zapada, govore o jednostranim mjerama (<em>unilateral</em>), embargu, Kubi, Palestini i terorizmu te o poštovanju svrha Povelje UN-a. Među njima su i <em>abdulla</em>, <em>shahid</em> i <em>excellency</em> jer su te države u govoru obično svečano zahvaljivale prethodnom predsjedniku Opće skupštine Abdulli Shahidu. To nije stav, nego stil govora, ali i on razlikuje države. Riječi s najvišim rezultatom gotovo sve se odnose na rat u Ukrajini, poput <em>russia</em>, <em>aggression</em>, <em>invasion</em> i <em>grain</em>, uz <em>european</em> i <em>rules-based</em>, izraz za međunarodni poredak temeljen na pravilima koji koriste zapadne države. Ljestvica dakle u 2022. godini u velikoj mjeri razlikuje države prema tome govore li o ruskoj agresiji na Ukrajinu.</p>
+<p>Položaje virgin tekstova računa funkcija <code>predict()</code>. Argumentom <code>rescaling</code> zadajemo hoćemo li položaje preračunati na ljestvicu referentnih tekstova. Najprije pogledajmo položaje bez preračunavanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji govora iz 2023. bez preračunavanja</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>wordscores_raw <span class="ot">&lt;-</span> <span class="fu">predict</span>(wordscores_model, <span class="at">newdata =</span> virgin_dfm, <span class="at">rescaling =</span> <span class="st">"none"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: 1881 features in newdata not used in prediction.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(wordscores_raw)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
+-0.12923 -0.06027 -0.02933 -0.01922  0.02291  0.14391 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji referentnih tekstova</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">docvars</span>(reference_dfm, <span class="st">"ideal"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
+-1.91656 -0.54451 -0.25386 -0.01367  0.73626  2.24396 </code></pre>
+</div>
+</div>
+<p>Funkcija <code>predict()</code> javlja upozorenje da se 1881 riječ iz govora iz 2023. ne pojavljuje u referentnim tekstovima. Takve riječi nemaju rezultat pa se pri izračunu položaja jednostavno zanemaruju. Zato se preporuča da referentni tekstovi sadrže što više različitih riječi.</p>
+<p>Procijenjeni položaji govora iz 2023. kreću se od -0,13 do 0,14, dok se položaji referentnih tekstova kreću od -1,92 do 2,24.</p>
+<p>Procijenjeni položaji su sabijeni u uskom rasponu oko sredine. To je poznato svojstvo metode. Većina riječi pojavljuje se u svim tekstovima, pa njihovi rezultati leže blizu sredine i povlače položaj svakog teksta prema sredini. Zato su procijenjeni položaji na mnogo užoj ljestvici od referentnih. Zato je poželjno preračunavanje kojim se položaji virgin tekstova rastegnu tako da imaju jednako raspršenje kao položaji referentnih tekstova, a pritom zadrže svoju sredinu. To preračunavanje nazivamo LBG i zadajemo ga argumentom <code>rescaling = "lbg"</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji govora iz 2023. s preračunavanjem LBG</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>wordscores_2023 <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">doc_id =</span> <span class="fu">docnames</span>(virgin_dfm),</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">iso3c =</span> <span class="fu">docvars</span>(virgin_dfm, <span class="st">"iso3c"</span>),</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">wordscores =</span> <span class="fu">as.numeric</span>(<span class="fu">predict</span>(wordscores_model, <span class="at">newdata =</span> virgin_dfm, <span class="at">rescaling =</span> <span class="st">"lbg"</span>)),</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">ideal =</span> <span class="fu">docvars</span>(virgin_dfm, <span class="st">"ideal"</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: 1881 features in newdata not used in prediction.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(wordscores_2023<span class="sc">$</span>wordscores)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
+-1.49545 -0.57009 -0.15492 -0.01922  0.54615  2.16972 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Slaganje s položajima iz glasanja u 2023.</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cor</span>(wordscores_2023<span class="sc">$</span>wordscores, wordscores_2023<span class="sc">$</span>ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.8402878</code></pre>
+</div>
+</div>
+<p>Nakon preračunavanja položaji se kreću od -1,50 do 2,17, slično kao položaji referentnih tekstova. Korelacija procijenjenih položaja s položajima iz glasanja u 2023. godini iznosi 0,84. Samo iz riječi u govorima Wordscores je dakle prilično dobro procijenio kako su države glasale, iako model glasanje u 2023. nije vidio.</p>
+<p>Preračunavanje je linearno pa ne mijenja poredak država ni korelaciju s drugim mjerama. Mijenja samo ljestvicu tako da se procjene mogu izravno usporediti s položajima referentnih tekstova. Usporedbu najbolje pokazuje graf.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Usporedba položaja iz govora i iz glasanja</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>labelled <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"USA"</span>, <span class="st">"GBR"</span>, <span class="st">"ISR"</span>, <span class="st">"UKR"</span>, <span class="st">"HUN"</span>, <span class="st">"RUS"</span>, <span class="st">"CHN"</span>, <span class="st">"IRN"</span>, <span class="st">"PRK"</span>, <span class="st">"CUB"</span>, <span class="st">"NIC"</span>, <span class="st">"SYR"</span>, <span class="st">"BRA"</span>, <span class="st">"IND"</span>, <span class="st">"TUR"</span>, <span class="st">"HRV"</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>wordscores_2023 <span class="sc">|&gt;</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(ideal)) <span class="sc">|&gt;</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> ideal, <span class="at">y =</span> wordscores)) <span class="sc">+</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"grey60"</span>) <span class="sc">+</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> <span class="fu">filter</span>(wordscores_2023, iso3c <span class="sc">%in%</span> labelled),</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">aes</span>(<span class="at">label =</span> iso3c),</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">vjust =</span> <span class="sc">-</span><span class="fl">0.7</span>, <span class="at">size =</span> <span class="dv">3</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Položaj iz glasanja (2023.)"</span>, <span class="at">y =</span> <span class="st">"Položaj iz govora, Wordscores (2023.)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>`geom_smooth()` using formula = 'y ~ x'</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_4_skaliranje_tekstova_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Većina država nalazi se blizu pravca, ali neka odstupanja su zanimljiva. SAD, Ujedinjeno Kraljevstvo i Izrael u govorima su znatno manje „zapadni” nego u glasanju. Jedan od razloga može biti sabijanje procjena prema sredini koje preračunavanje ne ispravlja potpuno na krajevima ljestvice. Drugi može biti to što ove države u govorima ne koriste nužno riječi koje su tipične za većinu zapadnih država, primjerice o Europi. Ukrajina i Mađarska su, naprotiv, u govorima „zapadnije” nego u glasanju, vjerojatno zato što obje mnogo govore o ratu u Ukrajini. Rusija je u govoru blizu sredine, iako glasa daleko od Zapada. Ruski govor također mnogo govori o ratu, Ukrajini i Zapadu pa koristi mnoge iste riječi kao govori zapadnih država, ali s drukčijim značenjem. Hrvatska je, kao i većina članica Europske unije, i u govoru i u glasanju na zapadnoj strani ljestvice.</p>
+</section>
+<section id="wordfish" class="level2" data-number="20.2">
+<h2 data-number="20.2" class="anchored" data-anchor-id="wordfish"><span class="header-section-number">20.2</span> Wordfish</h2>
+<p>Wordscores ovisi o referentnim tekstovima. Istraživači se mogu razilaziti oko toga koji tekstovi najbolje predstavljaju krajeve ljestvice i koje im položaje treba zadati, a rezultat jako ovisi o tom izboru. Osim toga, Wordscores nije prikladan za praćenje promjena kroz vrijeme jer referentni tekstovi iz jednog razdoblja ne moraju odgovarati drugom. Slapin i Proksch zato su razvili Wordfish, model koji položaje procjenjuje bez referentnih tekstova.</p>
+<p>Wordfish pretpostavlja da broj pojavljivanja svake riječi u svakom tekstu slijedi Poissonovu raspodjelu. Očekivani broj pojavljivanja riječi <em>j</em> u tekstu <em>i</em> ovisi o četiri parametra.</p>
+<p><span class="math inline">\(\lambda_{ij} = \exp(\alpha_i + \psi_j + \beta_j \theta_i)\)</span></p>
+<p>Parametar <span class="math inline">\(\alpha_i\)</span> je <strong>fiksni učinak teksta</strong> koji uzima u obzir da su neki tekstovi jednostavno dulji od drugih. Parametar <span class="math inline">\(\psi_j\)</span> je <strong>fiksni učinak riječi</strong> koji uzima u obzir da su neke riječi općenito češće od drugih. Parametar <span class="math inline">\(\theta_i\)</span> je <strong>položaj teksta</strong> koji nas zanima. Parametar <span class="math inline">\(\beta_j\)</span> je <strong>težina riječi</strong> koja pokazuje koliko riječ razlikuje tekstove na različitim položajima. Riječ s pozitivnom težinom češća je u tekstovima s višim položajem, a riječ s negativnom težinom u tekstovima s nižim položajem. Model sve parametre procjenjuje istodobno tražeći dimenziju koja najbolje objašnjava razlike u učestalosti riječi među tekstovima.</p>
+<p>Takav model ne zna ništa o tome što dimenzija znači. Zato je ljestvica određena samo do na sredinu, raspršenje i smjer. Wordfish zato položaje tekstova postavlja tako da im je prosjek 0, a standardna devijacija 1. Smjer ljestvice moramo odrediti sami. Pritom se dimenzija dobivena isključivo iz podataka ne može protumačiti bez neke pretpostavke o tome što ona predstavlja.</p>
+<p>Ključna je pretpostavka modela da se tekstovi razlikuju prvenstveno po položaju na dimenziji koja nas zanima. Ta je pretpostavka opravdana kad su tekstovi sveobuhvatne izjave o stavovima, kakvi su izborni programi, a za uže dimenzije je potrebno analizirati samo dijelove tekstova o određenoj temi. I Wordscores i Wordfish ovise o pretpostavci da ideologija prevladava u jeziku teksta. Kad akteri ne izražavaju svoje stavove nego govore o nečem drugom, metode ih smještaju na neku drugu, neideološku dimenziju.</p>
+<p>Wordfish primjenjujemo na govore iz 2023. godine. Dodatno uklanjamo riječi koje se pojavljuju u manje od deset posto tih govora. Wordfish je vrlo osjetljiv na rijetke riječi jer riječ koju koristi samo jedna ili dvije države može dobiti vrlo veliku težinu i jako utjecati na njihov položaj. Argumentom <code>dir</code> određujemo smjer ljestvice. Zadajemo dva dokumenta, a model ljestvicu okreće tako da prvi ima niži položaj od drugog. Zasad smo odabrali SAD i Kubu, tako da bi viši položaj, ako dimenzija odgovara glasanju, značio položaj bliži Sjedinjenim Državama.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Govori iz 2023. bez rijetkih riječi</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>dfm_2023 <span class="ot">&lt;-</span> virgin_dfm <span class="sc">|&gt;</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dfm_trim</span>(<span class="at">min_docfreq =</span> <span class="fl">0.1</span>, <span class="at">docfreq_type =</span> <span class="st">"prop"</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Wordfish</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>wordfish_model <span class="ot">&lt;-</span> <span class="fu">textmodel_wordfish</span>(</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  dfm_2023,</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">dir =</span> <span class="fu">c</span>(<span class="fu">match</span>(<span class="st">"CUB_2023"</span>, <span class="fu">docnames</span>(dfm_2023)), <span class="fu">match</span>(<span class="st">"USA_2023"</span>, <span class="fu">docnames</span>(dfm_2023)))</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji govora uz standardne pogreške</span></span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>wordfish_2023 <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">doc_id =</span> <span class="fu">docnames</span>(dfm_2023),</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">wordfish =</span> wordfish_model<span class="sc">$</span>theta,</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">se =</span> wordfish_model<span class="sc">$</span>se.theta</span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb29-17"><a href="#cb29-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-18"><a href="#cb29-18" aria-hidden="true" tabindex="-1"></a>wordfish_2023 <span class="sc">|&gt;</span> <span class="fu">slice_min</span>(wordfish, <span class="at">n =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 3
+  doc_id   wordfish     se
+  &lt;chr&gt;       &lt;dbl&gt;  &lt;dbl&gt;
+1 FJI_2023    -2.04 0.102 
+2 SYC_2023    -1.93 0.102 
+3 TON_2023    -1.88 0.0785
+4 PNG_2023    -1.79 0.0626
+5 VUT_2023    -1.78 0.0816
+6 SLB_2023    -1.64 0.0842
+7 TUV_2023    -1.63 0.0871
+8 BWA_2023    -1.54 0.113 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>wordfish_2023 <span class="sc">|&gt;</span> <span class="fu">slice_max</span>(wordfish, <span class="at">n =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 3
+  doc_id   wordfish     se
+  &lt;chr&gt;       &lt;dbl&gt;  &lt;dbl&gt;
+1 ISR_2023     2.80 0.0815
+2 SLV_2023     2.33 0.106 
+3 HUN_2023     2.30 0.124 
+4 UKR_2023     2.29 0.112 
+5 PSE_2023     2.14 0.0994
+6 IRN_2023     2.11 0.0850
+7 EST_2023     1.90 0.100 
+8 NIC_2023     1.81 0.109 </code></pre>
+</div>
+</div>
+<p>Rezultat nije ono što smo očekivali. Na jednom kraju ljestvice su male otočne države Tihog i Indijskog oceana, poput Fidžija, Sejšela, Tonge i Vanuatua, a na drugom Izrael, Salvador, Mađarska, Ukrajina, Palestina, Iran, Estonija i Nikaragva. Na istom kraju ljestvice tako su se našle države koje u glasanju zauzimaju suprotne položaje. Standardne pogreške su male, oko 0,1, pa razlike među državama nisu slučajne. Model je pronašao neku stvarnu i jasnu dimenziju, ali očito ne odnos prema Zapadu.</p>
+<p>Što ta dimenzija mjeri najbolje pokazuju težine riječi. Za to je najbolje koristiti graf na kojem je za svaku riječ na vodoravnoj osi težina, a na okomitoj osi fiksni učinak. Takav graf obično ima oblik Eiffelova tornja. Česte riječi, s velikim fiksnim učinkom, nalaze se pri vrhu i imaju težinu blizu nule jer ih koriste svi. Rjeđe riječi nalaze se pri dnu i imaju veće pozitivne ili negativne težine jer ih koriste samo neki. Graf crta funkcija <code>textplot_scale1d()</code> s argumentom <code>margin = "features"</code>, a argumentom <code>highlighted</code> ističemo odabrane riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Eiffelov toranj riječi</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">textplot_scale1d</span>(</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  wordfish_model,</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">margin =</span> <span class="st">"features"</span>,</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">highlighted =</span> <span class="fu">c</span>(</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"russia"</span>, <span class="st">"aggression"</span>, <span class="st">"war"</span>, <span class="st">"stop"</span>, <span class="st">"people"</span>, <span class="st">"israel"</span>,</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"sdgs"</span>, <span class="st">"implementation"</span>, <span class="st">"ocean"</span>, <span class="st">"climate"</span>, <span class="st">"financing"</span>, <span class="st">"resilience"</span></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_4_skaliranje_tekstova_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s najmanjom i najvećom težinom</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>wordfish_words <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">word =</span> wordfish_model<span class="sc">$</span>features, <span class="at">beta =</span> wordfish_model<span class="sc">$</span>beta)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>wordfish_words <span class="sc">|&gt;</span> <span class="fu">slice_min</span>(beta, <span class="at">n =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span> <span class="fu">pull</span>(word)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "ocean"          "pacific"        "blue"           "conservation"  
+ [5] "bold"           "advisory"       "index"          "livelihoods"   
+ [9] "marine"         "sdg"            "adverse"        "biological"    
+[13] "review"         "c"              "transformative"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>wordfish_words <span class="sc">|&gt;</span> <span class="fu">slice_max</span>(beta, <span class="at">n =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span> <span class="fu">pull</span>(word)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "israel"     "iran"       "everything" "gave"       "russia"    
+ [6] "stop"       "money"      "happening"  "occupation" "thing"     
+[11] "anyone"     "attack"     "west"       "europe"     "defence"   </code></pre>
+</div>
+</div>
+<p>Riječi s najmanjom težinom su <em>ocean</em>, <em>pacific</em>, <em>blue</em>, <em>conservation</em>, <em>marine</em>, <em>sdg</em> i <em>livelihoods</em>. To je jezik zaštite oceana, klimatskih promjena i ciljeva održivog razvoja, tipičan za male otočne države. Riječi s najvećom težinom su imena država u sukobima, poput <em>israel</em>, <em>iran</em> i <em>russia</em>, riječi o sukobu, poput <em>attack</em>, <em>occupation</em> i <em>defence</em>, ali i riječi govornog jezika, poput <em>everything</em>, <em>thing</em>, <em>stop</em> i <em>anyone</em>. Wordfish je dakle pronašao razliku između dva tipa govora. Jedni govore o razvoju i klimi jezikom međunarodnih dokumenata, a drugi o sukobima, prijetnjama i nepravdi, i to izravnijim, govornim jezikom. Takvu razliku ima smisla mjeriti, ali to nije dimenzija iz glasanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Slaganje s položajima iz glasanja i s procjenama Wordscoresa</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>comparison_2023 <span class="ot">&lt;-</span> wordscores_2023 <span class="sc">|&gt;</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(wordfish_2023, <span class="at">by =</span> <span class="st">"doc_id"</span>)</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>comparison_2023 <span class="sc">|&gt;</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">wordfish_ideal =</span> <span class="fu">cor</span>(wordfish, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>),</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">wordfish_wordscores =</span> <span class="fu">cor</span>(wordfish, wordscores)</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 2
+  wordfish_ideal wordfish_wordscores
+           &lt;dbl&gt;               &lt;dbl&gt;
+1          0.219               0.449</code></pre>
+</div>
+</div>
+<p>Korelacija položaja iz Wordfisha s položajima iz glasanja iznosi samo 0,22, a s položajima iz Wordscoresa 0,45. Kad akteri u tekstovima ne izražavaju prvenstveno ideološke stavove, nenadzirane metode pronalaze neku drugu, neideološku dimenziju. Govori u Općoj raspravi nisu sveobuhvatne izjave o stavovima, nego svaka država bira teme koje su joj važne pa najveća razlika među govorima postaje razlika u temama.</p>
+</section>
+<section id="korespondencijska-analiza" class="level2" data-number="20.3">
+<h2 data-number="20.3" class="anchored" data-anchor-id="korespondencijska-analiza"><span class="header-section-number">20.3</span> Korespondencijska analiza</h2>
+<p>Wordfish pronalazi samo jednu dimenziju, onu koja najbolje objašnjava razlike u riječima. Ako u govorima postoji više važnih razlika korisno je pogledati više dimenzija odjednom. To omogućuje <strong>korespondencijska analiza</strong>, opisna metoda koja tablicu učestalosti, poput naše matrice dokumenata i riječi, sažima u nekoliko dimenzija. Prva dimenzija objašnjava najveći dio razlika među tekstovima, druga najveći dio preostalih razlika i tako dalje. Baturo, Dasandi i Mikhaylov koristili su je upravo da bi iz govora u Općoj raspravi procijenili položaje država na više dimenzija. Funkcija <code>textmodel_ca()</code> računa korespondencijsku analizu, a argumentom <code>nd</code> zadajemo broj dimenzija. Koordinate tekstova nalaze se u elementu <code>rowcoord</code>, a koordinate riječi u elementu <code>colcoord</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Korespondencijska analiza s tri dimenzije</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>ca_model <span class="ot">&lt;-</span> <span class="fu">textmodel_ca</span>(dfm_2023, <span class="at">nd =</span> <span class="dv">3</span>)</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Koordinate govora</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>ca_2023 <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">doc_id =</span> <span class="fu">docnames</span>(dfm_2023),</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">ca1 =</span> ca_model<span class="sc">$</span>rowcoord[, <span class="dv">1</span>],</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">ca2 =</span> ca_model<span class="sc">$</span>rowcoord[, <span class="dv">2</span>],</span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">ca3 =</span> ca_model<span class="sc">$</span>rowcoord[, <span class="dv">3</span>]</span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Slaganje dimenzija s glasanjem i s Wordfishom</span></span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a>comparison_2023 <span class="ot">&lt;-</span> comparison_2023 <span class="sc">|&gt;</span></span>
+<span id="cb40-14"><a href="#cb40-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(ca_2023, <span class="at">by =</span> <span class="st">"doc_id"</span>)</span>
+<span id="cb40-15"><a href="#cb40-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-16"><a href="#cb40-16" aria-hidden="true" tabindex="-1"></a>comparison_2023 <span class="sc">|&gt;</span></span>
+<span id="cb40-17"><a href="#cb40-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(ca1, ca2, ca3), <span class="fu">list</span>(</span>
+<span id="cb40-18"><a href="#cb40-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">ideal =</span> \(x) <span class="fu">cor</span>(x, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>),</span>
+<span id="cb40-19"><a href="#cb40-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">wordfish =</span> \(x) <span class="fu">cor</span>(x, wordfish)</span>
+<span id="cb40-20"><a href="#cb40-20" aria-hidden="true" tabindex="-1"></a>  )))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 6
+  ca1_ideal ca1_wordfish ca2_ideal ca2_wordfish ca3_ideal ca3_wordfish
+      &lt;dbl&gt;        &lt;dbl&gt;     &lt;dbl&gt;        &lt;dbl&gt;     &lt;dbl&gt;        &lt;dbl&gt;
+1    -0.271       -0.996     0.588      -0.0340    -0.392      -0.0285</code></pre>
+</div>
+</div>
+<p>Prva dimenzija korespondencijske analize gotovo je ista kao Wordfish, s korelacijom od -0,996 (predznak je proizvoljan). Obje metode dakle pronalaze istu najveću razliku među govorima. Druga dimenzija, međutim, s položajima iz glasanja korelira 0,59, mnogo više od prve. Razlika koju smo tražili postoji u govorima, ali nije najveća razlika, nego tek druga po veličini.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi na krajevima druge dimenzije</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>ca_words <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">word =</span> <span class="fu">rownames</span>(ca_model<span class="sc">$</span>colcoord), <span class="at">ca2 =</span> ca_model<span class="sc">$</span>colcoord[, <span class="dv">2</span>])</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>ca_words <span class="sc">|&gt;</span> <span class="fu">slice_min</span>(ca2, <span class="at">n =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span> <span class="fu">pull</span>(word)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "brotherly"     "jerusalem"     "arab"          "syria"        
+ [5] "kingdom"       "occupation"    "terrorist"     "repercussions"
+ [9] "yemen"         "legitimate"    "palestinian"   "earthquake"   
+[13] "legitimacy"    "resolutions"   "sudan"        </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>ca_words <span class="sc">|&gt;</span> <span class="fu">slice_max</span>(ca2, <span class="at">n =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span> <span class="fu">pull</span>(word)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "feel"     "pacific"  "answer"   "ocean"    "islands"  "russia's"
+ [7] "sure"     "think"    "came"     "seas"     "oceans"   "island"  
+[13] "earlier"  "russia"   "none"    </code></pre>
+</div>
+</div>
+<p>Na negativnom kraju druge dimenzije su riječi tipične za govore arapskih država i država Bliskog istoka, poput <em>brotherly</em>, <em>jerusalem</em>, <em>arab</em>, <em>syria</em>, <em>occupation</em> i <em>palestinian</em>. Na pozitivnom kraju su riječi malih otočnih država, poput <em>pacific</em>, <em>ocean</em> i <em>islands</em>, ali i riječi <em>russia’s</em> i <em>russia</em> kojima se služe zapadne države te riječi govornog jezika. Druga dimenzija dakle djelomično razlikuje Bliski istok od Zapada pa zato korelira s glasanjem, ali i ona je pomiješana s regionalnim temama.</p>
+</section>
+<section id="validacija" class="level2" data-number="20.4">
+<h2 data-number="20.4" class="anchored" data-anchor-id="validacija"><span class="header-section-number">20.4</span> Validacija</h2>
+<p>Sada možemo usporediti sve tri metode. Rezultati nadziranih metoda mogu se izravno provjeriti usporedbom s ljudskim procjenama, a da validacija nenadziranih metoda traži više vrsta dokaza, od usporedbe s vanjskim mjerama do pregleda samih riječi i tekstova. Mi smo koristili obje vrste dokaza. Korelacija s položajima iz glasanja je vanjska mjera, a riječi na krajevima ljestvice pokazuju što ljestvica mjeri.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Korelacije triju metoda s položajima iz glasanja</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>comparison_2023 <span class="sc">|&gt;</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Wordscores =</span> <span class="fu">cor</span>(wordscores, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>),</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Wordfish =</span> <span class="fu">cor</span>(wordfish, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>),</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">CA, 1. dimenzija</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">cor</span>(ca1, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>),</span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">CA, 2. dimenzija</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">cor</span>(ca2, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>)</span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">everything</span>(), <span class="at">names_to =</span> <span class="st">"method"</span>, <span class="at">values_to =</span> <span class="st">"r"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb46-10"><a href="#cb46-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> r, <span class="at">y =</span> <span class="fu">fct_reorder</span>(method, <span class="fu">abs</span>(r)))) <span class="sc">+</span></span>
+<span id="cb46-11"><a href="#cb46-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb46-12"><a href="#cb46-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb46-13"><a href="#cb46-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Korelacija s položajem iz glasanja"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_4_skaliranje_tekstova_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Graf sažima glavni nalaz poglavlja. Wordscores, kojem smo referentnim položajima zadali dimenziju koju tražimo, najbolje se slaže s glasanjem. Druga dimenzija korespondencijske analize također se razmjerno dobro slaže, a Wordfish i prva dimenzija korespondencijske analize slabo. Da smo koristili samo Wordfish i rezultat proglasili mjerom odnosa prema Zapadu, zaključci bi bili pogrešni. Pregled riječi pritom je bio jednako važan kao korelacije jer je pokazao što su nenadzirane metode zapravo izmjerile. Validacija nije samo provjera, nego i način da se otkrije što metoda mjeri.</p>
+</section>
+<section id="promjene-kroz-vrijeme" class="level2" data-number="20.5">
+<h2 data-number="20.5" class="anchored" data-anchor-id="promjene-kroz-vrijeme"><span class="header-section-number">20.5</span> Promjene kroz vrijeme</h2>
+<p>Položaje država možemo pratiti i kroz vrijeme. Kako Wordscores nije prikladan za izravne usporedbe kroz dulje razdoblje, postupak iz prethodnih odjeljaka ponavljamo za svaku godinu posebno. Za svaku godinu od 2010. do 2023. kao referentne tekstove koristimo govore iz prethodne godine s položajima iz glasanja te godine, a procjenjujemo govore iz te godine. Tako referentni tekstovi uvijek potječu iz bliskog razdoblja. Postupak zapisujemo kao funkciju i primjenjujemo je na svaku godinu funkcijom <code>map()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Wordscores za jednu godinu s referentnim tekstovima iz prethodne godine</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>wordscores_year <span class="ot">&lt;-</span> <span class="cf">function</span>(y) {</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  reference <span class="ot">&lt;-</span> <span class="fu">dfm_subset</span>(un_dfm, year <span class="sc">==</span> y <span class="sc">-</span> <span class="dv">1</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(ideal))</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  virgin <span class="ot">&lt;-</span> <span class="fu">dfm_subset</span>(un_dfm, year <span class="sc">==</span> y)</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  model <span class="ot">&lt;-</span> <span class="fu">textmodel_wordscores</span>(reference, <span class="at">y =</span> <span class="fu">docvars</span>(reference, <span class="st">"ideal"</span>))</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">year =</span> y,</span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">iso3c =</span> <span class="fu">docvars</span>(virgin, <span class="st">"iso3c"</span>),</span>
+<span id="cb47-9"><a href="#cb47-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">wordscores =</span> <span class="fu">as.numeric</span>(<span class="fu">suppressWarnings</span>(<span class="fu">predict</span>(model, <span class="at">newdata =</span> virgin, <span class="at">rescaling =</span> <span class="st">"lbg"</span>))),</span>
+<span id="cb47-10"><a href="#cb47-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">ideal =</span> <span class="fu">docvars</span>(virgin, <span class="st">"ideal"</span>)</span>
+<span id="cb47-11"><a href="#cb47-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb47-12"><a href="#cb47-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb47-13"><a href="#cb47-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-14"><a href="#cb47-14" aria-hidden="true" tabindex="-1"></a>wordscores_time <span class="ot">&lt;-</span> <span class="fu">map</span>(<span class="dv">2010</span><span class="sc">:</span><span class="dv">2023</span>, wordscores_year) <span class="sc">|&gt;</span></span>
+<span id="cb47-15"><a href="#cb47-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span>
+<span id="cb47-16"><a href="#cb47-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-17"><a href="#cb47-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Korelacija s položajima iz glasanja po godinama</span></span>
+<span id="cb47-18"><a href="#cb47-18" aria-hidden="true" tabindex="-1"></a>wordscores_time <span class="sc">|&gt;</span></span>
+<span id="cb47-19"><a href="#cb47-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year) <span class="sc">|&gt;</span></span>
+<span id="cb47-20"><a href="#cb47-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">r =</span> <span class="fu">cor</span>(wordscores, ideal, <span class="at">use =</span> <span class="st">"complete.obs"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb47-21"><a href="#cb47-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">14</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 14 × 2
+    year     r
+   &lt;int&gt; &lt;dbl&gt;
+ 1  2010 0.851
+ 2  2011 0.843
+ 3  2012 0.858
+ 4  2013 0.854
+ 5  2014 0.871
+ 6  2015 0.840
+ 7  2016 0.838
+ 8  2017 0.782
+ 9  2018 0.858
+10  2019 0.824
+11  2020 0.834
+12  2021 0.831
+13  2022 0.835
+14  2023 0.840</code></pre>
+</div>
+</div>
+<p>Korelacija s položajima iz glasanja u svim je godinama između 0,78 i 0,87. Wordscores dakle i iz godine u godinu daje procjene koje su prilično slične glasanju. Najniža je 2017. godine. Upozorenje o riječima kojih nema u referentnim tekstovima koje bi se pojavilo za svaku godinu, ovdje smo isključili funkcijom <code>suppressWarnings()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji odabranih država kroz vrijeme</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>wordscores_time <span class="sc">|&gt;</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(iso3c <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"USA"</span>, <span class="st">"BRA"</span>, <span class="st">"RUS"</span>, <span class="st">"HUN"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="fu">c</span>(wordscores, ideal), <span class="at">names_to =</span> <span class="st">"measure"</span>, <span class="at">values_to =</span> <span class="st">"position"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">measure =</span> <span class="fu">if_else</span>(measure <span class="sc">==</span> <span class="st">"ideal"</span>, <span class="st">"Glasanje"</span>, <span class="st">"Govor (Wordscores)"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> year, <span class="at">y =</span> position, <span class="at">colour =</span> measure)) <span class="sc">+</span></span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> iso3c) <span class="sc">+</span></span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey50"</span>, <span class="st">"#8B475D"</span>)) <span class="sc">+</span></span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Položaj"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb49-12"><a href="#cb49-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_4_skaliranje_tekstova_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Graf pokazuje i sličnosti i razlike između govora i glasanja. Brazil se u glasanju približio Zapadu 2019. i 2020. godine, za vlade predsjednika Bolsonara, a u govoru 2020. godine. Nakon promjene vlasti glasanje mu se 2023. godine ponovno udaljilo od Zapada, a govor tek malo. Rusija u govorima ostaje blizu sredine ljestvice, iako joj se položaj u glasanju nakon napada na Ukrajinu 2022. godine naglo udaljio od Zapada. SAD u govorima su svake godine znatno bliže sredini nego u glasanju, a položaj im se iz godine u godinu jako mijenja. Najniži je 2017. godine, u prvom govoru predsjednika Trumpa. Godišnje promjene u govorima ipak treba tumačiti oprezno. Svaka godina ima drukčije referentne tekstove i teme, a jedan govor jedne države mali je uzorak riječi, pa dio promjena odražava samo temu tog govora.</p>
+</section>
+<section id="ograničenja" class="level2" data-number="20.6">
+<h2 data-number="20.6" class="anchored" data-anchor-id="ograničenja"><span class="header-section-number">20.6</span> Ograničenja</h2>
+<p>Skaliranje tekstova obećava mnogo jer položaje aktera mjeri izravno iz onoga što sami govore i pišu, bez anketa i ručnog kodiranja. Ovo je poglavlje, međutim, pokazalo da rezultat ovisi o pretpostavkama koje tekstovi ne moraju ispunjavati.</p>
+<p>Najvažnija je pretpostavka da se tekstovi razlikuju prvenstveno po dimenziji koja nas zanima. Govori u Općoj raspravi to ne ispunjavaju. Države u njima govore o vrlo različitim temama, ovisno o svom položaju u svijetu pa najveća razlika u riječima nije razlika u stavovima prema Zapadu, nego razlika u temama i načinu govora. Nenadzirane metode pronašle su tu razliku, a ne onu koju smo tražili. Wordscores je dao bolje rezultate, ali samo zato što smo mu referentnim položajima rekli koju dimenziju tražimo.</p>
+<p>Druga je pretpostavka da riječi imaju isto značenje u svim tekstovima i kroz cijelo razdoblje. Riječ <em>sanctions</em> ima drukčije značenje kad je izgovori država koja sankcije uvodi i država protiv koje su uvedene, a model to ne razlikuje. Teme se mijenjaju i iz godine u godinu pa riječi koje su jedne godine razlikovale države, primjerice o ratu u Ukrajini, druge godine možda nisu postojale.</p>
+<p>Treće, skaliranje vreću riječi tretira kao jedini izvor informacija. Redoslijed riječi, negacija i ironija se gube, a država koja osuđuje agresiju i država koja agresiju opravdava mogu koristiti iste riječi.</p>
+<p>Na kraju, i vanjska mjera kojom smo provjeravali rezultate nije savršena. Glasanje i govor dva su različita oblika ponašanja pa razlike među njima ne znače nužno da je skaliranje pogriješilo. Za sociologiju upravo te razlike mogu biti zanimljive jer pokazuju kad države jedno govore, a drugo rade.</p>
+</section>
+<section id="literatura" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="literatura">Literatura</h2>
+<p>Bailey, M. A., Strezhnev, A. i Voeten, E. (2017). Estimating dynamic state preferences from United Nations voting data. <em>Journal of Conflict Resolution, 61</em>(2), 430–456.</p>
+<p>Baturo, A., Dasandi, N. i Mikhaylov, S. J. (2017). Understanding state preferences with text as data: Introducing the UN General Debate corpus. <em>Research &amp; Politics, 4</em>(2).</p>
+<p>Grimmer, J. i Stewart, B. M. (2013). Text as data: The promise and pitfalls of automatic content analysis methods for political texts. <em>Political Analysis, 21</em>(3), 267–297.</p>
+<p>Jankin, S., Baturo, A. i Dasandi, N. (2025). Words to unite nations: The complete United Nations General Debate Corpus, 1946–present. <em>Journal of Peace Research, 62</em>(4), 1339–1351.</p>
+<p>Laver, M., Benoit, K. i Garry, J. (2003). Extracting policy positions from political texts using words as data. <em>American Political Science Review, 97</em>(2), 311–331.</p>
+<p>Slapin, J. B. i Proksch, S.-O. (2008). A scaling model for estimating time-series party positions from texts. <em>American Journal of Political Science, 52</em>(3), 705–722.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./6_3_nadzirano_strojno_ucenje.html" class="pagination-link" aria-label="Nadzirano strojno učenje">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="pagination-link" aria-label="Vektorske reprezentacije riječi i dokumenata">
+        <span class="nav-page-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

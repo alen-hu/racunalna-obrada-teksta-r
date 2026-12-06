@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Veliki jezični modeli odgovaraju uvjerljivo, ali ne uvijek točno. Generiranje potpomognuto pretraživanjem modelu uz pitanje daje i odlomke iz zbirke tekstova, pa odgovor može temeljiti na njima i navesti izvor. U ovom poglavlju gradimo takav sustav za Tocquevilleovu Demokraciju u Americi, uspoređujemo leksičko i semantičko pretraživanje i provjeravamo kada model izmišlja odgovore.">
+
+<title>24&nbsp; Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG) – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" rel="next">
+<link href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html">MODERNA OBRADA PRIRODNOGA JEZIKA</a></li><li class="breadcrumb-item"><a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html">MODERNA OBRADA PRIRODNOGA JEZIKA</a></li><li class="breadcrumb-item"><a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></h1>
+                  <div>
+        <div class="description">
+          Veliki jezični modeli odgovaraju uvjerljivo, ali ne uvijek točno. Generiranje potpomognuto pretraživanjem modelu uz pitanje daje i odlomke iz zbirke tekstova, pa odgovor može temeljiti na njima i navesti izvor. U ovom poglavlju gradimo takav sustav za Tocquevilleovu Demokraciju u Americi, uspoređujemo leksičko i semantičko pretraživanje i provjeravamo kada model izmišlja odgovore.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#leksičko-pretraživanje" id="toc-leksičko-pretraživanje" class="nav-link active" data-scroll-target="#leksičko-pretraživanje"><span class="header-section-number">24.1</span> Leksičko pretraživanje</a></li>
+  <li><a href="#semantičko-pretraživanje" id="toc-semantičko-pretraživanje" class="nav-link" data-scroll-target="#semantičko-pretraživanje"><span class="header-section-number">24.2</span> Semantičko pretraživanje</a>
+  <ul class="collapse">
+  <li><a href="#pitanja-za-vrednovanje" id="toc-pitanja-za-vrednovanje" class="nav-link" data-scroll-target="#pitanja-za-vrednovanje"><span class="header-section-number">24.2.1</span> Pitanja za vrednovanje</a></li>
+  </ul></li>
+  <li><a href="#vrednovanje-pretraživanja" id="toc-vrednovanje-pretraživanja" class="nav-link" data-scroll-target="#vrednovanje-pretraživanja"><span class="header-section-number">24.3</span> Vrednovanje pretraživanja</a>
+  <ul class="collapse">
+  <li><a href="#parametri-bm25" id="toc-parametri-bm25" class="nav-link" data-scroll-target="#parametri-bm25"><span class="header-section-number">24.3.1</span> Parametri BM25</a></li>
+  <li><a href="#hibridno-pretraživanje" id="toc-hibridno-pretraživanje" class="nav-link" data-scroll-target="#hibridno-pretraživanje"><span class="header-section-number">24.3.2</span> Hibridno pretraživanje</a></li>
+  <li><a href="#pitanja-na-hrvatskom" id="toc-pitanja-na-hrvatskom" class="nav-link" data-scroll-target="#pitanja-na-hrvatskom"><span class="header-section-number">24.3.3</span> Pitanja na hrvatskom</a></li>
+  </ul></li>
+  <li><a href="#generiranje-potpomognuto-pretraživanjem" id="toc-generiranje-potpomognuto-pretraživanjem" class="nav-link" data-scroll-target="#generiranje-potpomognuto-pretraživanjem"><span class="header-section-number">24.4</span> Generiranje potpomognuto pretraživanjem</a>
+  <ul class="collapse">
+  <li><a href="#odgovori-bez-pretraživanja" id="toc-odgovori-bez-pretraživanja" class="nav-link" data-scroll-target="#odgovori-bez-pretraživanja"><span class="header-section-number">24.4.1</span> Odgovori bez pretraživanja</a></li>
+  <li><a href="#odgovori-uz-pretraživanje" id="toc-odgovori-uz-pretraživanje" class="nav-link" data-scroll-target="#odgovori-uz-pretraživanje"><span class="header-section-number">24.4.2</span> Odgovori uz pretraživanje</a></li>
+  <li><a href="#kad-odgovora-nema" id="toc-kad-odgovora-nema" class="nav-link" data-scroll-target="#kad-odgovora-nema"><span class="header-section-number">24.4.3</span> Kad odgovora nema</a></li>
+  </ul></li>
+  <li><a href="#ograničenja" id="toc-ograničenja" class="nav-link" data-scroll-target="#ograničenja"><span class="header-section-number">24.5</span> Ograničenja</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidytext)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>U prethodnom poglavlju vidjeli smo da veliki jezični modeli mogu kodirati tekstove gotovo jednako dobro kao ljudi. Druga česta primjena tih modela je odgovaranje na pitanja. Model je tijekom učenja vidio golemu količinu teksta i dio onoga što je pročitao zapamtio je u svojim parametrima. Zato na mnoga pitanja može odgovoriti bez ikakvih dodatnih izvora.</p>
+<p>Jurafsky i Martin navode tri problema takvog pristupa:</p>
+<ol type="1">
+<li><p>Prvi je da modeli izmišljaju (engl. <em>hallucinate</em>), odnosno daju odgovore koji zvuče uvjerljivo, ali nisu točni. Budući da nisu dobro kalibrirani, i netočne odgovore često daju s potpunom sigurnošću.</p></li>
+<li><p>Drugi je da model ne zna ništa o tekstovima koje nije vidio tijekom učenja, primjerice o internim dokumentima neke organizacije ili o intervjuima iz našeg istraživanja.</p></li>
+<li><p>Treći je da je znanje modela zamrznuto u trenutku učenja pa ne zna ništa o kasnijim događajima.</p></li>
+</ol>
+<p>Rješenje koje se danas najčešće koristi zove se <strong>generiranje potpomognuto pretraživanjem</strong> (engl. <em>retrieval-augmented generation</em>, RAG). Sustav najprije u zbirci tekstova pronalazi odlomke koji bi mogli sadržavati odgovor, a zatim ih zajedno s pitanjem daje jezičnom modelu koji na temelju njih sastavlja odgovor. Takav je sustav kao spoj dvije vrste memorija. Parametarska memorija je znanje zapisano u parametrima modela, a neparametarska memorija je zbirka tekstova u kojoj model traži. Prednost neparametarske memorije je u tome što je možemo provjeriti, zamijeniti i dopuniti bez ponovnog učenja modela.</p>
+<p>RAG ima dva dijela, pretraživanje i generiranje. U ovom poglavlju oba dijela gradimo ručno kako bi se vidio svaki korak. Najprije uspoređujemo dva načina pretraživanja. Leksičko pretraživanje traži tekstove koji sadrže iste riječi kao pitanje, a semantičko traži tekstove sličnog značenja uz pomoć vektorskih reprezentacija iz prethodnih poglavlja. Zatim mjerimo koliko je pretraživanje uspješno. Na kraju lokalni jezični model odgovara na pitanja sa pronađenim odlomcima i bez njih, a mi provjeravamo kada izmišlja.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: Demokracija u Americi">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: Demokracija u Americi
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Alexis de Tocqueville putovao je SAD-om 1831. i 1832. godine, a svoja zapažanja objavio je u dva sveska djela <em>Demokracija u Americi</em>, 1835. i 1840. godine. Knjiga je jedan od klasika političke teorije. Tocqueville u njoj piše o jednakosti uvjeta, tiraniji većine, udruživanju građana, individualizmu, religiji, porotama i mnogim drugim temama koje i danas zanimaju društvene znanstvenike.</p>
+<p>Za naš primjer knjiga je prikladna iz tri razloga. Dovoljno je velika da pretraživanje bude stvaran izazov jer dva sveska zajedno imaju oko 280 tisuća riječi. Naslovi poglavlja opisuju njihov sadržaj pa lako možemo sastaviti pitanja za koja znamo u kojem je poglavlju odgovor. Osim toga jezični model o Tocquevilleu zna dovoljno da bez pretraživanja odgovara uvjerljivo pa možemo provjeriti koliko su ti odgovori točni.</p>
+<p>Koristimo engleski prijevod Henryja Reevea koji je u javnoj domeni i dostupan na Projektu Gutenberg. Kao u ranijim poglavljima, preuzimamo ga s GITenberga koji tekstove Projekta Gutenberg čuva na GitHubu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"data/tocqueville"</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>urls <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://raw.githubusercontent.com/GITenberg/Democracy-in-America---Volume-1_815/master/815.txt"</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://raw.githubusercontent.com/GITenberg/Democracy-in-America---Volume-2_816/master/816.txt"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"data/tocqueville/democracy_v1.txt"</span>, <span class="st">"data/tocqueville/democracy_v2.txt"</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">walk2</span>(urls, files, \(u, f) <span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(f)) <span class="fu">download.file</span>(u, f))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Uz poznate pakete, za vektore i jezični model koristimo paket <code>ollamar</code>. Njegove funkcije pozivamo s imenom paketa, kao <code>ollamar::embed()</code> i <code>ollamar::chat()</code> jer paket inače prekriva funkciju <code>pull()</code> iz paketa <code>dplyr</code>. Rezultate obje funkcije spremili smo, pa se pri renderiranju ne pokreću.</p>
+<p>Datoteke s Projekta Gutenberg na početku i na kraju imaju zaglavlje i podnožje s podacima o projektu. Prvi svezak počinje uvodom Johna T. Morgana koji nije Tocquevilleov tekst, a drugi svezak završava dodacima. Zato iz svakog sveska zadržavamo samo tekst između Tocquevilleova uvoda, odnosno prvog poglavlja drugog sveska, i kraja knjige.</p>
+<p>U tekstu su i bilješke koje počinju s <code>[Footnote</code> i završavaju uglatom zagradom. Neke se protežu kroz više odlomaka, a neke sadrže prevoditeljeve napomene u vlastitim uglatim zagradama, primjerice <code>[Footnote d: ... [The impeachment ...]]</code>. Regularni izraz koji traži prvu zatvorenu zagradu tu bi pogriješio. Zato pišemo funkciju koja za svaku bilješku broji otvorene i zatvorene zagrade sve dok ne dođe do zagrade koja zatvara bilješku. Bilješke uklanjamo jer prekidaju tekst, a često govore o nečemu drugom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tekst sveska između zadanih redaka</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>read_volume <span class="ot">&lt;-</span> <span class="cf">function</span>(file, volume, from, to) {</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  lines <span class="ot">&lt;-</span> <span class="fu">read_lines</span>(file)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  start <span class="ot">&lt;-</span> <span class="fu">str_which</span>(lines, from)[<span class="dv">1</span>]</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  end <span class="ot">&lt;-</span> <span class="fu">str_which</span>(lines, to)[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">volume =</span> volume, <span class="at">text =</span> <span class="fu">str_c</span>(lines[start<span class="sc">:</span>end], <span class="at">collapse =</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Uklanjanje bilježaka, uključujući one s uglatim zagradama unutar sebe</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>remove_footnotes <span class="ot">&lt;-</span> <span class="cf">function</span>(text) {</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  brackets <span class="ot">&lt;-</span> <span class="fu">str_locate_all</span>(text, <span class="st">"[</span><span class="sc">\\</span><span class="st">[</span><span class="sc">\\</span><span class="st">]]"</span>)[[<span class="dv">1</span>]][, <span class="dv">1</span>]</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  chars <span class="ot">&lt;-</span> <span class="fu">str_sub</span>(text, brackets, brackets)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  starts <span class="ot">&lt;-</span> <span class="fu">str_locate_all</span>(text, <span class="fu">fixed</span>(<span class="st">"[Footnote"</span>))[[<span class="dv">1</span>]][, <span class="dv">1</span>]</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  ends <span class="ot">&lt;-</span> <span class="fu">map_int</span>(starts, \(s) {</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    i <span class="ot">&lt;-</span> <span class="fu">which</span>(brackets <span class="sc">==</span> s)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    depth <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(<span class="fu">if_else</span>(chars[i<span class="sc">:</span><span class="fu">length</span>(chars)] <span class="sc">==</span> <span class="st">"["</span>, <span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>))</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    brackets[i <span class="sc">-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">which</span>(depth <span class="sc">==</span> <span class="dv">0</span>)[<span class="dv">1</span>]]</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Brišemo od kraja prema početku, preskačući bilješke unutar bilježaka</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>  keep <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">map_lgl</span>(<span class="fu">seq_along</span>(starts), \(k) <span class="fu">any</span>(starts <span class="sc">&lt;</span> starts[k] <span class="sc">&amp;</span> ends <span class="sc">&gt;</span> ends[k]))</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">rev</span>(<span class="fu">which</span>(keep))) <span class="fu">str_sub</span>(text, starts[k], ends[k]) <span class="ot">&lt;-</span> <span class="st">""</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>  text</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>raw <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">read_volume</span>(<span class="st">"data/tocqueville/democracy_v1.txt"</span>, <span class="dv">1</span>, <span class="st">"^Introductory Chapter$"</span>, <span class="st">"^End of the Project Gutenberg"</span>),</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">read_volume</span>(<span class="st">"data/tocqueville/democracy_v2.txt"</span>, <span class="dv">2</span>, <span class="st">"^Section I: Influence of Democracy"</span>, <span class="st">"^Appendix A$"</span>)</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">map_chr</span>(text, remove_footnotes))</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a><span class="co"># Preostale bilješke</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">str_count</span>(raw<span class="sc">$</span>text, <span class="fu">fixed</span>(<span class="st">"[Footnote"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<p>Zatim tekst dijelimo na odlomke koji su u datoteci odvojeni praznim retkom. Iz odlomaka uklanjamo oznake bilježaka u tekstu, poput <code>*a</code>, i određujemo kojem poglavlju pripadaju. Naslovi poglavlja počinju s <code>Chapter</code> i rimskim brojem, a uz njih postoje i Tocquevilleov uvod i zaključak prvog sveska. Prvi svezak je u ovom izdanju knjiga prva, a drugi svezak podijeljen je na knjige drugu, treću i četvrtu, s vlastitim brojenjem poglavlja. Neka su poglavlja podijeljena na dijelove (<code>--Part I</code>, <code>--Part II</code>) koje spajamo u jedno poglavlje. Na kraju uklanjamo naslove i redne brojeve, jer nisu dio teksta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>chapter_pattern <span class="ot">&lt;-</span> <span class="st">"^(Chapter [IVXL]+: |Introductory Chapter$|Conclusion$)"</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>paras <span class="ot">&lt;-</span> raw <span class="sc">|&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">str_split</span>(text, <span class="st">"</span><span class="sc">\n\\</span><span class="st">s*</span><span class="sc">\n</span><span class="st">"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(text) <span class="sc">|&gt;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> text <span class="sc">|&gt;</span> <span class="fu">str_remove_all</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">s?</span><span class="sc">\\</span><span class="st">*[a-z0-9]{1,2}</span><span class="sc">\\</span><span class="st">b"</span>) <span class="sc">|&gt;</span> <span class="fu">str_squish</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(text <span class="sc">!=</span> <span class="st">""</span>, <span class="sc">!</span><span class="fu">str_detect</span>(text, <span class="st">"^Part [IVX]+</span><span class="sc">\\</span><span class="st">.?$"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">heading =</span> <span class="fu">str_detect</span>(text, chapter_pattern),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">book =</span> <span class="fu">case_when</span>(</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      volume <span class="sc">==</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">"One"</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(text, <span class="st">"^Book (Two|Three|Four)"</span>) <span class="sc">~</span> <span class="fu">str_extract</span>(text, <span class="st">"(?&lt;=^Book )</span><span class="sc">\\</span><span class="st">w+"</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">chapter_title =</span> <span class="fu">if_else</span>(heading, <span class="fu">str_remove</span>(text, <span class="st">"--Part [IVX]+$"</span>), <span class="cn">NA</span>),</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">chapter_key =</span> <span class="fu">if_else</span>(heading, <span class="fu">str_extract</span>(text, <span class="st">"^(Chapter [IVXL]+|Introductory Chapter|Conclusion)"</span>), <span class="cn">NA</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">book =</span> <span class="fu">if_else</span>(volume <span class="sc">==</span> <span class="dv">2</span> <span class="sc">&amp;</span> <span class="fu">is.na</span>(book) <span class="sc">&amp;</span> <span class="fu">cumsum</span>(volume <span class="sc">==</span> <span class="dv">2</span>) <span class="sc">==</span> <span class="dv">1</span>, <span class="st">"Two"</span>, book)) <span class="sc">|&gt;</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fill</span>(book, chapter_title, chapter_key) <span class="sc">|&gt;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chapter =</span> <span class="fu">consecutive_id</span>(volume, book, chapter_key)) <span class="sc">|&gt;</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>heading, <span class="sc">!</span><span class="fu">str_detect</span>(text, <span class="st">"^(Book (Two|Three|Four)|Section (I|2): |Chapter Summary$)"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chapter =</span> <span class="fu">consecutive_id</span>(chapter)) <span class="sc">|&gt;</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chapter_title =</span> <span class="fu">first</span>(chapter_title), <span class="at">.by =</span> chapter) <span class="sc">|&gt;</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(volume, book, chapter, chapter_title, text)</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(paras)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1862</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">n_distinct</span>(paras<span class="sc">$</span>chapter)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 95</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">str_count</span>(paras<span class="sc">$</span>text, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 281673</code></pre>
+</div>
+</div>
+<p>Knjiga sada ima 95 poglavlja i oko 280 tisuća riječi.</p>
+<p>Pretražujemo kraće dijelove teksta, a ne cijela poglavlja. Poglavlje može imati i deset tisuća riječi o nekoliko različitih tema pa bi jedan vektor za cijelo poglavlje bio previše općenit, a modelu bismo morali dati previše teksta. Dokumenti se obično dijele na dijelove od stotinjak tokena koji se zatim pretražuju umjesto cijelih dokumenata. Mi dijelove sastavljamo od cijelih odlomaka kako ne bismo prekidali rečenice i misli. Odlomke istog poglavlja spajamo dok dio ne dosegne barem 100 riječi i dok sljedeći odlomak ne bi prešao 250 riječi. Odlomci dulji od 250 riječi ostaju cijeli. Veličina dijela je kompromis. Kraći dijelovi su precizniji, ali mogu izgubiti kontekst, a dulji čuvaju kontekst, ali miješaju više tema.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Redni broj dijela za svaki odlomak, unutar jednog poglavlja</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>chunk_ids <span class="ot">&lt;-</span> <span class="cf">function</span>(words, <span class="at">min_words =</span> <span class="dv">100</span>, <span class="at">max_words =</span> <span class="dv">250</span>) {</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  id <span class="ot">&lt;-</span> <span class="fu">integer</span>(<span class="fu">length</span>(words))</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  current <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(words)) {</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (i <span class="sc">&gt;</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span> n <span class="sc">&gt;=</span> min_words <span class="sc">&amp;&amp;</span> n <span class="sc">+</span> words[i] <span class="sc">&gt;</span> max_words) {</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>      current <span class="ot">&lt;-</span> current <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>      n <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    id[i] <span class="ot">&lt;-</span> current</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    n <span class="ot">&lt;-</span> n <span class="sc">+</span> words[i]</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  id</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>chunks <span class="ot">&lt;-</span> paras <span class="sc">|&gt;</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">words =</span> <span class="fu">str_count</span>(text, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">part =</span> <span class="fu">chunk_ids</span>(words), <span class="at">.by =</span> chapter) <span class="sc">|&gt;</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_c</span>(text, <span class="at">collapse =</span> <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>),</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">words =</span> <span class="fu">sum</span>(words),</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">.by =</span> <span class="fu">c</span>(volume, book, chapter, chapter_title, part)</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chunk_id =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(chunk_id, volume, book, chapter, chapter_title, text, words)</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(chunks)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1276</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(chunks<span class="sc">$</span>words)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+   20.0   166.0   211.0   220.7   249.0   947.0 </code></pre>
+</div>
+</div>
+<p>Dobili smo 1276 dijelova, s medijanom od 211 riječi.</p>
+</div>
+</div>
+</div>
+<section id="leksičko-pretraživanje" class="level2" data-number="24.1">
+<h2 data-number="24.1" class="anchored" data-anchor-id="leksičko-pretraživanje"><span class="header-section-number">24.1</span> Leksičko pretraživanje</h2>
+<p>Klasično pretraživanje informacija dokumente i upit prikazuje kao vektore riječi, ponderirane tf-idf-om ili inačicom tf-idf-a koja se zove <strong>BM25</strong>. Tf-idf smo upoznali u poglavlju o brojanju riječi. Riječ dobiva veliku težinu kad je česta u dokumentu, a rijetka u zbirci. BM25 tome dodaje dvije ideje:</p>
+<ol type="1">
+<li><p>Prva je zasićenje (engl. <em>saturation</em>). Kod tf-idf-a težina riječi raste sa svakim njezinim pojavljivanjem u dokumentu. Dakle, riječ koja se u dokumentu pojavljuje mnogo puta govori uglavnom to da je dokument o toj temi, a to se zna već nakon nekoliko pojavljivanja. Zato doprinos riječi kod BM25 raste sve sporije i nikad ne prelazi gornju granicu.</p></li>
+<li><p>Druga je ideja prilagodba duljini dokumenta. Dulji dokument prirodno sadrži više pojavljivanja svake riječi. Pritom se mogu razlikovati dva razloga zbog kojih je dokument dulji. Autor može biti opširniji pa istu stvar govori s više riječi, a tada učestalost treba podijeliti s duljinom. Autor može i pisati o više stvari, a tada dulji dokument zaista sadrži više informacija. Stvarni dokumenti negdje su između pa BM25 učestalost samo djelomično prilagođava duljini.</p></li>
+</ol>
+<p>BM25 se zapisuje ovako:</p>
+<p><span class="math display">\[\text{BM25}(q, d) = \sum_{t \in q} \log\left(\frac{N}{df_t}\right) \frac{tf_{t,d}}{k\left(1 - b + b\frac{|d|}{|d_{avg}|}\right) + tf_{t,d}},\]</span></p>
+<p>Znak <span class="math inline">\(N\)</span> označava broj dokumenata, <span class="math inline">\(df_t\)</span> broj dokumenata u kojima se pojavljuje riječ <span class="math inline">\(t\)</span>, <span class="math inline">\(tf_{t,d}\)</span> broj njezinih pojavljivanja u dokumentu <span class="math inline">\(d\)</span>, <span class="math inline">\(|d|\)</span> duljinu dokumenta, a <span class="math inline">\(|d_{avg}|\)</span> prosječnu duljina dokumenta. Parametar <span class="math inline">\(k\)</span> određuje koliko brzo nastupa zasićenje. Kad je <span class="math inline">\(k = 0\)</span>, važno je samo pojavljuje li se riječ, a što je <span class="math inline">\(k\)</span> veći, učestalost je važnija. Parametar <span class="math inline">\(b\)</span> određuje prilagodbu duljini, od 0, bez prilagodbe, do 1, za punu prilagodbu. Obično se koriste vrijednosti <span class="math inline">\(k\)</span> između 1,2 i 2 te <span class="math inline">\(b = 0{,}75\)</span>.</p>
+<p>Zaustavne riječi ne uklanjamo što se uobičajeno rijetko provodi jer idf čestim riječima i tako daje malu težinu. Ne svodimo ni riječi na osnovni oblik. Za BM25 trebamo broj pojavljivanja svake riječi u svakom dijelu, duljine dijelova i idf svake riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi u dijelovima</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>tokens <span class="ot">&lt;-</span> chunks <span class="sc">|&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(chunk_id, text) <span class="sc">|&gt;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Duljina dijelova, učestalost riječi i idf</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>doc_len <span class="ot">&lt;-</span> <span class="fu">count</span>(tokens, chunk_id, <span class="at">name =</span> <span class="st">"len"</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>avg_len <span class="ot">&lt;-</span> <span class="fu">mean</span>(doc_len<span class="sc">$</span>len)</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>n_docs <span class="ot">&lt;-</span> <span class="fu">nrow</span>(chunks)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>term_freq <span class="ot">&lt;-</span> <span class="fu">count</span>(tokens, chunk_id, word, <span class="at">name =</span> <span class="st">"tf"</span>)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>idf <span class="ot">&lt;-</span> term_freq <span class="sc">|&gt;</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">name =</span> <span class="st">"df"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">idf =</span> <span class="fu">log</span>(n_docs <span class="sc">/</span> df))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkcija <code>bm25()</code> prima podatkovni okvir s pitanjima i za svako pitanje i svaki dio računa vrijednost BM25. Riječi koje se u pitanju ponavljaju brojimo jednom. Dijelovi bez ijedne riječi iz pitanja dobivaju vrijednost 0. Na kraju dijelove za svako pitanje rangiramo od najveće do najmanje vrijednosti.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>bm25 <span class="ot">&lt;-</span> <span class="cf">function</span>(queries, <span class="at">k =</span> <span class="fl">1.2</span>, <span class="at">b =</span> <span class="fl">0.75</span>) {</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  queries <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">unnest_tokens</span>(word, question) <span class="sc">|&gt;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">distinct</span>(question_id, word) <span class="sc">|&gt;</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">inner_join</span>(term_freq, <span class="at">by =</span> <span class="st">"word"</span>, <span class="at">relationship =</span> <span class="st">"many-to-many"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">inner_join</span>(idf, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">inner_join</span>(doc_len, <span class="at">by =</span> <span class="st">"chunk_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">w =</span> idf <span class="sc">*</span> tf <span class="sc">/</span> (k <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> b <span class="sc">+</span> b <span class="sc">*</span> len <span class="sc">/</span> avg_len) <span class="sc">+</span> tf)) <span class="sc">|&gt;</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">score =</span> <span class="fu">sum</span>(w), <span class="at">.by =</span> <span class="fu">c</span>(question_id, chunk_id)) <span class="sc">|&gt;</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">complete</span>(question_id, <span class="at">chunk_id =</span> chunks<span class="sc">$</span>chunk_id, <span class="at">fill =</span> <span class="fu">list</span>(<span class="at">score =</span> <span class="dv">0</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">rank =</span> <span class="fu">rank</span>(<span class="sc">-</span>score, <span class="at">ties.method =</span> <span class="st">"first"</span>), <span class="at">.by =</span> question_id)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Isprobajmo je na jednom pitanju. Funkcija <code>show_results()</code> prikazuje poglavlje i početak tri najbolje rangiranih dijelova.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>show_results <span class="ot">&lt;-</span> <span class="cf">function</span>(ranking, <span class="at">n =</span> <span class="dv">3</span>) {</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  ranking <span class="sc">|&gt;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(rank <span class="sc">&lt;=</span> n) <span class="sc">|&gt;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">arrange</span>(question_id, rank) <span class="sc">|&gt;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(chunks, <span class="at">by =</span> <span class="st">"chunk_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">transmute</span>(question_id, rank, chapter_title, <span class="at">start =</span> <span class="fu">str_trunc</span>(text, <span class="dv">120</span>))</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">question_id =</span> <span class="st">"primjer"</span>, <span class="at">question =</span> <span class="st">"What role do juries play in a democracy?"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bm25</span>() <span class="sc">|&gt;</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_results</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 4
+  question_id  rank chapter_title                                          start
+  &lt;chr&gt;       &lt;int&gt; &lt;chr&gt;                                                  &lt;chr&gt;
+1 primjer         1 Chapter XVI: Causes Mitigating Tyranny In The United … Howe…
+2 primjer         2 Chapter XIX: Some Observations On The Drama Amongst D… The …
+3 primjer         3 Chapter III: Social Conditions Of The Anglo-Americans  What…</code></pre>
+</div>
+</div>
+<p>Prvi dio je iz poglavlja o uzrocima koji ublažavaju tiraniju većine u kojem Tocqueville piše o poroti pa je odgovor pronađen. Druga dva dijela, iz poglavlja o kazalištu i o društvenim prilikama Angloamerikanaca, nemaju veze s porotom. Visoko su rangirana jer sadrže riječ <em>play</em> koja u pitanju znači imati ulogu, a u poglavlju o kazalištu kazališni komad. Osim toga, Tocqueville uglavnom piše <em>jury</em>, a mi pitamo o <em>juries</em>. BM25 riječi ne svodi na osnovni oblik pa ta dva oblika smatra različitim riječima. Leksičko pretraživanje dakle ne razlikuje značenja iste riječi i ne prepoznaje različite oblike iste riječi, osim ako ih prethodno ne svedemo na osnovni oblik.</p>
+</section>
+<section id="semantičko-pretraživanje" class="level2" data-number="24.2">
+<h2 data-number="24.2" class="anchored" data-anchor-id="semantičko-pretraživanje"><span class="header-section-number">24.2</span> Semantičko pretraživanje</h2>
+<p>Leksičko pretraživanje ima temeljni nedostatak. Radi samo kad pitanje i dokument sadrže iste riječi pa korisnik mora pogoditi riječi kojima je autor odgovora pisao. Karpukhin i sur. to pokazuju primjerom pitanja o tome tko je negativac u <em>Gospodaru prstenova</em>. Odgovor je u rečenici koja umjesto riječi <em>bad guy</em> koristi riječ <em>villain</em> pa ga leksičko pretraživanje teško pronalazi.</p>
+<p>Semantičko pretraživanje (engl. <em>dense retrieval</em>) zato i pitanja i dokumente prikazuje vektorima iz jezičnog modela. Najjednostavniji i najčešći pristup je dvostruki koder (engl. <em>bi-encoder</em>). Svaki dokument pretvara se u vektor jednom, unaprijed, a za svako novo pitanje računa se samo njegov vektor i uspoređuje sa spremljenim vektorima dokumenata. Karpukhin i sur. pokazali su da takvo pretraživanje, kad je model dobro naučen, nadmašuje BM25 za 9 do 19 postotnih bodova u udjelu pitanja na koja je odgovor među prvih 20 dijelova. Precizniji modeli čitaju pitanje i dokument zajedno, ali su za velike zbirke prespori pa se koriste samo za ponovno rangiranje nekoliko najboljih dokumenata.</p>
+<p>Koristimo model <code>nomic-embed-text</code> iz prethodnih poglavlja. Taj model razlikuje upite i dokumente. Dokumentima dodajemo prefiks <code>search_document:</code>, a pitanjima <code>search_query:</code>. Pitanja su kratka, a dokumenti dulji i drukčije pisani pa model uz prefiks može naučiti da pitanje i odgovor povezuje čak i kad nisu slični po obliku.</p>
+<section id="pitanja-za-vrednovanje" class="level3" data-number="24.2.1">
+<h3 data-number="24.2.1" class="anchored" data-anchor-id="pitanja-za-vrednovanje"><span class="header-section-number">24.2.1</span> Pitanja za vrednovanje</h3>
+<p>Prije pretraživanja sastavljamo pitanja na kojima ćemo mjeriti uspješnost oba pristupa. Sastavili smo 36 pitanja o različitim dijelovima knjige i za svako zabilježili poglavlje ili poglavlja u kojima je odgovor. Neka pitanja namjerno koriste drukčije riječi od Tocquevilleovih. Pitanje 8 govori o izolaciji pojedinaca, a Tocqueville o individualizmu. Pitanje 9 govori o prosvijećenom vlastitom interesu, a Reeveov prijevod o <em>interest rightly understood</em>. Svako pitanje napisali smo i na hrvatskom, kako bismo vidjeli radi li pretraživanje i kad je pitanje postavljeno na drugom jeziku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pitanja za vrednovanje, s poglavljima u kojima je odgovor</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>questions <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>question_id, <span class="sc">~</span>relevant, <span class="sc">~</span>question_en, <span class="sc">~</span>question_hr,</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q01"</span>, <span class="fu">c</span>(<span class="dv">45</span>, <span class="dv">46</span>, <span class="dv">48</span>), <span class="st">"Why do Americans form so many voluntary organizations in everyday life?"</span>, <span class="st">"Zašto Amerikanci u svakodnevnom životu osnivaju toliko dobrovoljnih udruga?"</span>,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q02"</span>, <span class="fu">c</span>(<span class="dv">16</span>), <span class="st">"How can the majority in a democracy suppress opinions that differ from its own?"</span>, <span class="st">"Kako većina u demokraciji može ugušiti mišljenja koja se razlikuju od njezina?"</span>,</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q03"</span>, <span class="fu">c</span>(<span class="dv">17</span>), <span class="st">"How does serving on a jury educate ordinary citizens?"</span>, <span class="st">"Kako sudjelovanje u poroti obrazuje obične građane?"</span>,</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q04"</span>, <span class="fu">c</span>(<span class="dv">17</span>), <span class="st">"Why do lawyers act as a counterweight to democracy?"</span>, <span class="st">"Zašto pravnici djeluju kao protuteža demokraciji?"</span>,</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q05"</span>, <span class="fu">c</span>(<span class="dv">12</span>), <span class="st">"Why is freedom of the press necessary even though it causes harm?"</span>, <span class="st">"Zašto je sloboda tiska nužna iako nanosi štetu?"</span>,</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q06"</span>, <span class="fu">c</span>(<span class="dv">93</span>, <span class="dv">94</span>), <span class="st">"What new kind of oppression could threaten democratic nations, in which an immense protective power takes care of all citizens?"</span>, <span class="st">"Kakva bi nova vrsta tlačenja mogla prijetiti demokratskim narodima, u kojoj se golema zaštitnička vlast brine o svim građanima?"</span>,</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q07"</span>, <span class="fu">c</span>(<span class="dv">43</span>, <span class="dv">44</span>), <span class="st">"What is individualism and how does it differ from selfishness?"</span>, <span class="st">"Što je individualizam i po čemu se razlikuje od sebičnosti?"</span>,</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q08"</span>, <span class="fu">c</span>(<span class="dv">45</span>, <span class="dv">49</span>), <span class="st">"How do Americans overcome the isolation of individuals from one another?"</span>, <span class="st">"Kako Amerikanci svladavaju izoliranost pojedinaca jednih od drugih?"</span>,</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q09"</span>, <span class="fu">c</span>(<span class="dv">49</span>, <span class="dv">50</span>), <span class="st">"How can enlightened self-interest lead people to serve the common good?"</span>, <span class="st">"Kako prosvijećeni vlastiti interes može ljude navesti da služe općem dobru?"</span>,</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q10"</span>, <span class="fu">c</span>(<span class="dv">18</span>, <span class="dv">25</span>), <span class="st">"What role does religion play in maintaining the American republic?"</span>, <span class="st">"Kakvu ulogu ima religija u održavanju američke republike?"</span>,</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q11"</span>, <span class="fu">c</span>(<span class="dv">54</span>), <span class="st">"Why are Americans anxious and restless even when they are prosperous?"</span>, <span class="st">"Zašto su Amerikanci tjeskobni i nemirni čak i kad su imućni?"</span>,</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q12"</span>, <span class="fu">c</span>(<span class="dv">70</span>, <span class="dv">71</span>), <span class="st">"How are girls brought up and educated in America?"</span>, <span class="st">"Kako se u Americi odgajaju i obrazuju djevojke?"</span>,</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q13"</span>, <span class="fu">c</span>(<span class="dv">73</span>), <span class="st">"How do Americans understand equality between men and women?"</span>, <span class="st">"Kako Amerikanci shvaćaju jednakost muškaraca i žena?"</span>,</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q14"</span>, <span class="fu">c</span>(<span class="dv">66</span>), <span class="st">"How does democracy change the relationship between masters and domestic servants?"</span>, <span class="st">"Kako demokracija mijenja odnos između gospodara i kućnih slugu?"</span>,</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q15"</span>, <span class="fu">c</span>(<span class="dv">82</span>), <span class="st">"Why will great revolutions become rarer in societies with equal conditions?"</span>, <span class="st">"Zašto će velike revolucije biti sve rjeđe u društvima jednakih uvjeta?"</span>,</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q16"</span>, <span class="fu">c</span>(<span class="dv">83</span>, <span class="dv">84</span>), <span class="st">"Why do democratic armies desire war while democratic peoples desire peace?"</span>, <span class="st">"Zašto demokratske vojske žele rat, a demokratski narodi mir?"</span>,</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q17"</span>, <span class="fu">c</span>(<span class="dv">6</span>), <span class="st">"How does local self-government work in the towns of New England?"</span>, <span class="st">"Kako funkcionira lokalna samouprava u gradovima Nove Engleske?"</span>,</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q18"</span>, <span class="fu">c</span>(<span class="dv">19</span>), <span class="st">"What is the fate of the Native American tribes?"</span>, <span class="st">"Kakva je sudbina indijanskih plemena?"</span>,</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q19"</span>, <span class="fu">c</span>(<span class="dv">19</span>), <span class="st">"What does Tocqueville predict about slavery in the southern states?"</span>, <span class="st">"Što Tocqueville predviđa o ropstvu u južnim državama?"</span>,</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q20"</span>, <span class="fu">c</span>(<span class="dv">30</span>), <span class="st">"Why do Americans prefer applied science to pure theory?"</span>, <span class="st">"Zašto Amerikanci više vole primijenjenu znanost nego čistu teoriju?"</span>,</span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q21"</span>, <span class="fu">c</span>(<span class="dv">36</span>), <span class="st">"How does democracy change the English language spoken in America?"</span>, <span class="st">"Kako demokracija mijenja engleski jezik kojim se govori u Americi?"</span>,</span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q22"</span>, <span class="fu">c</span>(<span class="dv">61</span>), <span class="st">"How could factory owners become a new aristocracy?"</span>, <span class="st">"Kako bi vlasnici tvornica mogli postati nova aristokracija?"</span>,</span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q23"</span>, <span class="fu">c</span>(<span class="dv">21</span>), <span class="st">"What philosophical method do Americans follow without ever having read philosophy?"</span>, <span class="st">"Koju filozofsku metodu Amerikanci slijede iako nikad nisu čitali filozofiju?"</span>,</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q24"</span>, <span class="fu">c</span>(<span class="dv">9</span>), <span class="st">"How is the President of the United States elected and what powers does he have?"</span>, <span class="st">"Kako se bira predsjednik Sjedinjenih Država i kakve ovlasti ima?"</span>,</span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q25"</span>, <span class="fu">c</span>(<span class="dv">15</span>), <span class="st">"What real advantages does democratic government bring to society?"</span>, <span class="st">"Koje stvarne prednosti demokratska vlast donosi društvu?"</span>,</span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q26"</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>), <span class="st">"What fundamental fact about American society struck Tocqueville most?"</span>, <span class="st">"Koja je temeljna činjenica o američkom društvu najviše iznenadila Tocquevillea?"</span>,</span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q27"</span>, <span class="fu">c</span>(<span class="dv">13</span>), <span class="st">"What dangers do political associations pose to the state?"</span>, <span class="st">"Kakve opasnosti političke udruge predstavljaju za državu?"</span>,</span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q28"</span>, <span class="fu">c</span>(<span class="dv">14</span>), <span class="st">"Do democracies spend public money wisely and how much do they pay their officials?"</span>, <span class="st">"Troše li demokracije javni novac razumno i koliko plaćaju svoje službenike?"</span>,</span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q29"</span>, <span class="fu">c</span>(<span class="dv">47</span>), <span class="st">"Why are newspapers essential for associations?"</span>, <span class="st">"Zašto su novine nužne za udruge?"</span>,</span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q30"</span>, <span class="fu">c</span>(<span class="dv">59</span>), <span class="st">"Why do Americans consider every kind of honest work honourable?"</span>, <span class="st">"Zašto Amerikanci svaki pošten rad smatraju časnim?"</span>,</span>
+<span id="cb19-34"><a href="#cb19-34" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q31"</span>, <span class="fu">c</span>(<span class="dv">69</span>), <span class="st">"How does democracy change the relationship between fathers and sons?"</span>, <span class="st">"Kako demokracija mijenja odnos između očeva i sinova?"</span>,</span>
+<span id="cb19-35"><a href="#cb19-35" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q32"</span>, <span class="fu">c</span>(<span class="dv">11</span>), <span class="st">"What is the difference between great parties and small parties?"</span>, <span class="st">"Po čemu se velike stranke razlikuju od malih stranaka?"</span>,</span>
+<span id="cb19-36"><a href="#cb19-36" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q33"</span>, <span class="fu">c</span>(<span class="dv">7</span>), <span class="st">"How can American judges refuse to apply laws that violate the constitution?"</span>, <span class="st">"Kako američki suci mogu odbiti primijeniti zakone koji krše ustav?"</span>,</span>
+<span id="cb19-37"><a href="#cb19-37" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q34"</span>, <span class="fu">c</span>(<span class="dv">8</span>), <span class="st">"How can public officials be removed from office through impeachment?"</span>, <span class="st">"Kako se javni službenici mogu ukloniti s dužnosti opozivom?"</span>,</span>
+<span id="cb19-38"><a href="#cb19-38" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q35"</span>, <span class="fu">c</span>(<span class="dv">33</span>, <span class="dv">34</span>), <span class="st">"What is literature like in democratic times and how do authors earn a living?"</span>, <span class="st">"Kakva je književnost u demokratskim vremenima i kako pisci zarađuju za život?"</span>,</span>
+<span id="cb19-39"><a href="#cb19-39" aria-hidden="true" tabindex="-1"></a>  <span class="st">"q36"</span>, <span class="fu">c</span>(<span class="dv">51</span>, <span class="dv">52</span>, <span class="dv">55</span>), <span class="st">"Why are Americans so devoted to material comfort?"</span>, <span class="st">"Zašto su Amerikanci toliko odani materijalnoj udobnosti?"</span></span>
+<span id="cb19-40"><a href="#cb19-40" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-41"><a href="#cb19-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-42"><a href="#cb19-42" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(questions)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 36</code></pre>
+</div>
+</div>
+<p>Vektore dijelova i pitanja računamo jednom i spremamo jer na računalu bez grafičke kartice ugrađivanje 1276 dijelova traje oko sedam minuta. Funkcija <code>embed_texts()</code> tekstove šalje u serijama od 32 s odgovarajućim prefiksom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>embed_texts <span class="ot">&lt;-</span> <span class="cf">function</span>(texts, prefix) {</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  batches <span class="ot">&lt;-</span> <span class="fu">split</span>(<span class="fu">seq_along</span>(texts), <span class="fu">ceiling</span>(<span class="fu">seq_along</span>(texts) <span class="sc">/</span> <span class="dv">32</span>))</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(batches, \(rows) {</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    e <span class="ot">&lt;-</span> ollamar<span class="sc">::</span><span class="fu">embed</span>(<span class="st">"nomic-embed-text"</span>, <span class="fu">str_c</span>(prefix, texts[rows]))</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">t</span>(e)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  }) <span class="sc">|&gt;</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">reduce</span>(rbind)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>chunk_vectors <span class="ot">&lt;-</span> <span class="fu">embed_texts</span>(chunks<span class="sc">$</span>text, <span class="st">"search_document: "</span>)</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(chunk_vectors) <span class="ot">&lt;-</span> chunks<span class="sc">$</span>chunk_id</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>question_vectors <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">en =</span> <span class="fu">embed_texts</span>(questions<span class="sc">$</span>question_en, <span class="st">"search_query: "</span>),</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">hr =</span> <span class="fu">embed_texts</span>(questions<span class="sc">$</span>question_hr, <span class="st">"search_query: "</span>)</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>question_vectors <span class="ot">&lt;-</span> <span class="fu">map</span>(question_vectors, \(m) {</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames</span>(m) <span class="ot">&lt;-</span> questions<span class="sc">$</span>question_id</span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>  m</span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(chunk_vectors, <span class="st">"data/tocqueville/chunk_vectors.rds"</span>)</span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(question_vectors, <span class="st">"data/tocqueville/question_vectors.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>chunk_vectors <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/tocqueville/chunk_vectors.rds"</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>question_vectors <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/tocqueville/question_vectors.rds"</span>)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(chunk_vectors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1276  768</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all</span>(<span class="fu">rownames</span>(chunk_vectors) <span class="sc">==</span> chunks<span class="sc">$</span>chunk_id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>Vektori su normalizirani pa je kosinusna sličnost pitanja i dijela jednaka njihovu skalarnom umnošku. Za sva pitanja odjednom računamo je umnoškom matrice pitanja i transponirane matrice dijelova. Rezultat je matrica sa 36 redaka i 1276 stupaca koju pretvaramo u isti oblik kao rezultat funkcije <code>bm25()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>semantic_search <span class="ot">&lt;-</span> <span class="cf">function</span>(q_vectors) {</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  sim <span class="ot">&lt;-</span> q_vectors <span class="sc">%*%</span> <span class="fu">t</span>(chunk_vectors)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>(sim, <span class="at">rownames =</span> <span class="st">"question_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pivot_longer</span>(<span class="sc">-</span>question_id, <span class="at">names_to =</span> <span class="st">"chunk_id"</span>, <span class="at">values_to =</span> <span class="st">"score"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">chunk_id =</span> <span class="fu">as.integer</span>(chunk_id)) <span class="sc">|&gt;</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">rank =</span> <span class="fu">rank</span>(<span class="sc">-</span>score, <span class="at">ties.method =</span> <span class="st">"first"</span>), <span class="at">.by =</span> question_id)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>sem_en <span class="ot">&lt;-</span> <span class="fu">semantic_search</span>(question_vectors<span class="sc">$</span>en)</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>sem_en <span class="sc">|&gt;</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(question_id <span class="sc">==</span> <span class="st">"q11"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_results</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 4
+  question_id  rank chapter_title                                          start
+  &lt;chr&gt;       &lt;int&gt; &lt;chr&gt;                                                  &lt;chr&gt;
+1 q11             1 Chapter XIX: That Almost All The Americans Follow Ind… The …
+2 q11             2 Chapter XIII: Causes Of The Restless Spirit Of Americ… In c…
+3 q11             3 Chapter XVII: That The Aspect Of Society In The Unite… In a…</code></pre>
+</div>
+</div>
+<p>Pitanje 11 glasi <em>Why are Americans anxious and restless even when they are prosperous?</em> Semantičko pretraživanje na drugo mjesto stavlja dio iz poglavlja o nemiru Amerikanaca usred blagostanja (<em>Causes Of The Restless Spirit Of Americans In The Midst Of Their Prosperity</em>), a na prvo i treće dijelove iz poglavlja o tome da se gotovo svi Amerikanci bave unosnim zanimanjima i o društvu koje je istodobno uzbuđeno i jednolično koja o toj temi također govore. Pogledajmo isto pitanje s BM25.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>bm25_en <span class="ot">&lt;-</span> <span class="fu">bm25</span>(<span class="fu">select</span>(questions, question_id, <span class="at">question =</span> question_en))</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>bm25_en <span class="sc">|&gt;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(question_id <span class="sc">==</span> <span class="st">"q11"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">show_results</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 4
+  question_id  rank chapter_title                                          start
+  &lt;chr&gt;       &lt;int&gt; &lt;chr&gt;                                                  &lt;chr&gt;
+1 q11             1 Chapter VIII: The Federal Constitution                 "Eve…
+2 q11             2 Chapter XIV: Advantages American Society Derive From … "Act…
+3 q11             3 Chapter VIII: The Americans Combat Individualism By T… "Mon…</code></pre>
+</div>
+</div>
+<p>BM25 na prva mjesta stavlja dijelove iz poglavlja o saveznom ustavu, o prednostima demokracije i o individualizmu u kojima se pojavljuju neke riječi iz pitanja, ali koji ne govore o nemiru usred blagostanja. Tocqueville taj nemir opisuje riječima poput <em>restless</em> i <em>feverish ardor</em> pa je prvi dio iz pravog poglavlja kod BM25 tek na 52. mjestu.</p>
+</section>
+</section>
+<section id="vrednovanje-pretraživanja" class="level2" data-number="24.3">
+<h2 data-number="24.3" class="anchored" data-anchor-id="vrednovanje-pretraživanja"><span class="header-section-number">24.3</span> Vrednovanje pretraživanja</h2>
+<p>Na jednom pitanju vidimo razliku, ali da bismo usporedili pristupe, trebamo ih vrednovati na svim pitanjima. Jurafsky i Martin sustave za pretraživanje vrednuju preciznošću i odzivom uz pretpostavku da je svaki pronađeni dokument relevantan ili nije. Budući da sustav rangira dokumente te se mjere računaju za prvih <span class="math inline">\(k\)</span> rezultata. Preciznost na <span class="math inline">\(k\)</span> mjestu je udio relevantnih dokumenata među prvih <span class="math inline">\(k\)</span>, a odziv na <span class="math inline">\(k\)</span> mjestu udio svih relevantnih dokumenata koji su među prvih <span class="math inline">\(k\)</span>.</p>
+<p>Za RAG je najvažnije je li barem jedan relevantan dio među dijelovima koje dajemo modelu. Zato za svako pitanje bilježimo rang prvog dijela iz poglavlja u kojem je odgovor. Iz toga računamo udio pitanja kojima je takav dio među prvih 1, 5 i 10 rezultata, kao i srednji recipročni rang (engl. <em>mean reciprocal rank</em>, MRR). Recipročni rang je 1 ako je relevantan dio na prvom mjestu, 1/2 ako je na drugom, 1/3 ako je na trećem i tako dalje. MRR je njegov prosjek po svim pitanjima pa nagrađuje sustave koji relevantan dio stavljaju što više.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rang prvog relevantnog dijela za svako pitanje</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>first_relevant <span class="ot">&lt;-</span> <span class="cf">function</span>(ranking) {</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  ranking <span class="sc">|&gt;</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(<span class="fu">select</span>(chunks, chunk_id, chapter), <span class="at">by =</span> <span class="st">"chunk_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">inner_join</span>(<span class="fu">select</span>(questions, question_id, relevant), <span class="at">by =</span> <span class="st">"question_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">hit =</span> <span class="fu">map2_lgl</span>(chapter, relevant, <span class="st">`</span><span class="at">%in%</span><span class="st">`</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">first =</span> <span class="fu">min</span>(rank[hit]), <span class="at">.by =</span> question_id)</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio pitanja s relevantnim dijelom među prvih k i srednji recipročni rang</span></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>retrieval_metrics <span class="ot">&lt;-</span> <span class="cf">function</span>(ranking) {</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">first_relevant</span>(ranking) <span class="sc">|&gt;</span></span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">top1 =</span> <span class="fu">mean</span>(first <span class="sc">&lt;=</span> <span class="dv">1</span>),</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>      <span class="at">top5 =</span> <span class="fu">mean</span>(first <span class="sc">&lt;=</span> <span class="dv">5</span>),</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">top10 =</span> <span class="fu">mean</span>(first <span class="sc">&lt;=</span> <span class="dv">10</span>),</span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">mrr =</span> <span class="fu">mean</span>(<span class="dv">1</span> <span class="sc">/</span> first)</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(<span class="at">bm25 =</span> bm25_en, <span class="at">semantic =</span> sem_en) <span class="sc">|&gt;</span></span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(retrieval_metrics) <span class="sc">|&gt;</span></span>
+<span id="cb30-23"><a href="#cb30-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>(<span class="at">names_to =</span> <span class="st">"method"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  method    top1  top5 top10   mrr
+  &lt;chr&gt;    &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 bm25     0.778 0.917 0.917 0.841
+2 semantic 0.806 0.972 1     0.888</code></pre>
+</div>
+</div>
+<p>Oba pristupa uspješna su. BM25 na prvo mjesto stavlja relevantan dio za 78 % pitanja, a semantičko pretraživanje za 81 %. Razlika je veća kod prvih pet i deset rezultata. Semantičko pretraživanje relevantan dio među prvih deset ima za sva pitanja, a BM25 za 92 %. BM25 je ovdje uspješniji nego što bi se moglo očekivati jer mnoga pitanja koriste iste riječi kao Tocqueville. Pogledajmo pitanja kod kojih se rang prvog relevantnog dijela razlikuje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">inner_join</span>(</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">first_relevant</span>(bm25_en) <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">bm25 =</span> first),</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">first_relevant</span>(sem_en) <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">semantic =</span> first),</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">by =</span> <span class="st">"question_id"</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(bm25 <span class="sc">!=</span> semantic) <span class="sc">|&gt;</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(questions, question_id, question_en), <span class="at">by =</span> <span class="st">"question_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="fu">abs</span>(bm25 <span class="sc">-</span> semantic)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 11 × 4
+   question_id  bm25 semantic question_en                                       
+   &lt;chr&gt;       &lt;int&gt;    &lt;int&gt; &lt;chr&gt;                                             
+ 1 q11            52        2 Why are Americans anxious and restless even when …
+ 2 q08            45        7 How do Americans overcome the isolation of indivi…
+ 3 q12            15        1 How are girls brought up and educated in America? 
+ 4 q02             1        3 How can the majority in a democracy suppress opin…
+ 5 q28             3        1 Do democracies spend public money wisely and how …
+ 6 q31             3        1 How does democracy change the relationship betwee…
+ 7 q01             2        1 Why do Americans form so many voluntary organizat…
+ 8 q06             1        2 What new kind of oppression could threaten democr…
+ 9 q27             1        2 What dangers do political associations pose to th…
+10 q34             1        2 How can public officials be removed from office t…
+11 q36             2        1 Why are Americans so devoted to material comfort? </code></pre>
+</div>
+</div>
+<p>Najveće razlike su kod pitanja koja ne koriste Tocquevilleove riječi. Kod pitanja o izolaciji pojedinaca BM25 relevantan dio stavlja na 45. mjesto, a semantičko pretraživanje na sedmo. Kod pitanja o tjeskobi i nemiru te o odgoju djevojaka koje Tocqueville zove <em>young women</em>, BM25 ih stavlja na 52. i 15. mjesto, a semantičko pretraživanje na drugo i prvo. To su upravo slučajevi u kojima je leksičko pretraživanje slabo. U nekoliko drugih pitanja BM25 je malo bolji. Karpukhin i sur. primjećuju da leksičko pretraživanje bolje pronalazi tekstove s rijetkim i vrlo specifičnim riječima, a semantičko tekstove u kojima je isto rečeno drugim riječima.</p>
+<p>Uspješnost možemo prikazati i za sve vrijednosti <span class="math inline">\(k\)</span> od 1 do 20.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(<span class="at">BM25 =</span> bm25_en, <span class="st">`</span><span class="at">Semantičko</span><span class="st">`</span> <span class="ot">=</span> sem_en) <span class="sc">|&gt;</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(first_relevant) <span class="sc">|&gt;</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>(<span class="at">names_to =</span> <span class="st">"method"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cross_join</span>(<span class="fu">tibble</span>(<span class="at">k =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">share =</span> <span class="fu">mean</span>(first <span class="sc">&lt;=</span> k), <span class="at">.by =</span> <span class="fu">c</span>(method, k)) <span class="sc">|&gt;</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(k, share, <span class="at">colour =</span> method)) <span class="sc">+</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>(), <span class="at">limits =</span> <span class="fu">c</span>(<span class="fl">0.7</span>, <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey50"</span>, <span class="st">"#8B475D"</span>)) <span class="sc">+</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Broj rezultata (k)"</span>, <span class="at">y =</span> <span class="st">"Udio pitanja s relevantnim dijelom"</span>, <span class="at">colour =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem_files/figure-html/unnamed-chunk-16-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Treba imati na umu i ograničenja ovakvog vrednovanja. Imamo samo 36 pitanja, pa razlika od jednog pitanja mijenja udio za gotovo tri postotna boda. Pitanja smo sastavili sami znajući naslove poglavlja pa su vjerojatno lakša od pitanja koja bi postavio netko tko knjigu ne poznaje. Osim toga, relevantnim smatramo samo poglavlja koja smo unaprijed označili, a Tocqueville o istoj temi ponekad piše na više mjesta.</p>
+<section id="parametri-bm25" class="level3" data-number="24.3.1">
+<h3 data-number="24.3.1" class="anchored" data-anchor-id="parametri-bm25"><span class="header-section-number">24.3.1</span> Parametri BM25</h3>
+<p>BM25 ima dva parametra, a dosad smo koristili uobičajene vrijednosti. Robertson i Zaragoza napominju da model ne govori kako ih odabrati pa se biraju isprobavanjem na pitanjima s poznatim odgovorima. Pogledajmo kako se uspješnost mijenja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">expand_grid</span>(<span class="at">k =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">1.2</span>, <span class="dv">2</span>), <span class="at">b =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.75</span>, <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">metrics =</span> <span class="fu">map2</span>(k, b, \(k, b) {</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">bm25</span>(<span class="fu">select</span>(questions, question_id, <span class="at">question =</span> question_en), <span class="at">k =</span> k, <span class="at">b =</span> b) <span class="sc">|&gt;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>      <span class="fu">retrieval_metrics</span>()</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  })) <span class="sc">|&gt;</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(metrics)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 6
+      k     b  top1  top5 top10   mrr
+  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1   0.5  0    0.75  0.917 0.917 0.832
+2   0.5  0.75 0.722 0.917 0.917 0.818
+3   0.5  1    0.75  0.917 0.917 0.824
+4   1.2  0    0.75  0.917 0.917 0.832
+5   1.2  0.75 0.778 0.917 0.917 0.841
+6   1.2  1    0.75  0.917 0.917 0.808
+7   2    0    0.75  0.917 0.917 0.832
+8   2    0.75 0.75  0.917 0.917 0.825
+9   2    1    0.75  0.889 0.889 0.800</code></pre>
+</div>
+</div>
+<p>Razlike su male. Najbolji MRR daju uobičajene vrijednosti, <span class="math inline">\(k = 1{,}2\)</span> i <span class="math inline">\(b = 0{,}75\)</span>, ali i ostale kombinacije daju gotovo jednake rezultate. Kad bismo parametre birali prema ovim pitanjima, a zatim na istim pitanjima izvijestili o uspješnosti, rezultat bi bio previše optimističan. Isti problem susreli smo kod nadziranog učenja gdje smo zato odvajali skup za učenje od skupa za testiranje.</p>
+</section>
+<section id="hibridno-pretraživanje" class="level3" data-number="24.3.2">
+<h3 data-number="24.3.2" class="anchored" data-anchor-id="hibridno-pretraživanje"><span class="header-section-number">24.3.2</span> Hibridno pretraživanje</h3>
+<p>Budući da dva pristupa griješe na različitim pitanjima, prirodno je pokušati ih spojiti. Karpukhin i sur. rezultate spajaju linearnom kombinacijom, odnosno vrijednošću BM25 kojoj pribrajaju sličnost vektora pomnoženu s težinom koju su odabrali na posebnom skupu pitanja. Vrijednosti BM25 i kosinusne sličnosti imaju različite raspone, pa ih mi za svako pitanje najprije standardiziramo, a zatim zbrajamo s jednakom težinom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>standardise <span class="ot">&lt;-</span> \(x) (x <span class="sc">-</span> <span class="fu">mean</span>(x)) <span class="sc">/</span> <span class="fu">sd</span>(x)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>hybrid_en <span class="ot">&lt;-</span> <span class="fu">inner_join</span>(</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(bm25_en, question_id, chunk_id, <span class="at">s_bm25 =</span> score),</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(sem_en, question_id, chunk_id, <span class="at">s_sem =</span> score),</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"question_id"</span>, <span class="st">"chunk_id"</span>)</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">score =</span> <span class="fu">standardise</span>(s_bm25) <span class="sc">+</span> <span class="fu">standardise</span>(s_sem), <span class="at">.by =</span> question_id) <span class="sc">|&gt;</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">rank =</span> <span class="fu">rank</span>(<span class="sc">-</span>score, <span class="at">ties.method =</span> <span class="st">"first"</span>), <span class="at">.by =</span> question_id)</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(<span class="at">bm25 =</span> bm25_en, <span class="at">semantic =</span> sem_en, <span class="at">hybrid =</span> hybrid_en) <span class="sc">|&gt;</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(retrieval_metrics) <span class="sc">|&gt;</span></span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>(<span class="at">names_to =</span> <span class="st">"method"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  method    top1  top5 top10   mrr
+  &lt;chr&gt;    &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 bm25     0.778 0.917 0.917 0.841
+2 semantic 0.806 0.972 1     0.888
+3 hybrid   0.833 0.944 1     0.879</code></pre>
+</div>
+</div>
+<p>Hibridno pretraživanje ima najviše pitanja s relevantnim dijelom na prvom mjestu, ali među prvih pet rezultata nešto je slabije od semantičkog pretraživanja. Na ovim pitanjima spajanje dakle ne donosi jasnu prednost. U praksi se hibridno pretraživanje često koristi jer je otpornije, primjerice kad pitanje sadrži imena ili rijetke izraze koje semantički model slabo prikazuje. Bi li pomoglo na nekoj drugoj zbirci treba provjeriti na pitanjima iz te zbirke.</p>
+</section>
+<section id="pitanja-na-hrvatskom" class="level3" data-number="24.3.3">
+<h3 data-number="24.3.3" class="anchored" data-anchor-id="pitanja-na-hrvatskom"><span class="header-section-number">24.3.3</span> Pitanja na hrvatskom</h3>
+<p>Što se događa kad pitanje postavimo na hrvatskom, a tekst je na engleskom?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>bm25_hr <span class="ot">&lt;-</span> <span class="fu">bm25</span>(<span class="fu">select</span>(questions, question_id, <span class="at">question =</span> question_hr))</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>sem_hr <span class="ot">&lt;-</span> <span class="fu">semantic_search</span>(question_vectors<span class="sc">$</span>hr)</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(<span class="at">bm25 =</span> bm25_hr, <span class="at">semantic =</span> sem_hr) <span class="sc">|&gt;</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(retrieval_metrics) <span class="sc">|&gt;</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>(<span class="at">names_to =</span> <span class="st">"method"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  method     top1  top5 top10    mrr
+  &lt;chr&gt;     &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;
+1 bm25     0      0.1    0.1  0.0517
+2 semantic 0.0556 0.222  0.25 0.138 </code></pre>
+</div>
+</div>
+<p>BM25 s hrvatskim pitanjima očekivano gotovo ne radi jer hrvatske i engleske riječi rijetko su iste. Semantičko pretraživanje nije mnogo bolje. Relevantan dio među prvih deset rezultata pronalazi za samo četvrtinu pitanja. Model <code>nomic-embed-text</code> učen je uglavnom na engleskim tekstovima pa hrvatsko pitanje i engleski odgovor ne smješta blizu u prostoru vektora. Za pretraživanje na više jezika trebalo bi koristiti višejezični model učen na parovima tekstova na različitim jezicima. Ovo je važno i za istraživanja na hrvatskim tekstovima. Prije nego što se osloni na neki model, istraživač treba provjeriti koliko dobro radi na jeziku njegovih tekstova.</p>
+</section>
+</section>
+<section id="generiranje-potpomognuto-pretraživanjem" class="level2" data-number="24.4">
+<h2 data-number="24.4" class="anchored" data-anchor-id="generiranje-potpomognuto-pretraživanjem"><span class="header-section-number">24.4</span> Generiranje potpomognuto pretraživanjem</h2>
+<p>Sada imamo sve što treba za RAG. Osnovni postupak ima tri koraka. Najprije pretraživanjem pronalazimo <span class="math inline">\(k\)</span> najrelevantnijih dijelova. Zatim sastavljamo upit koji sadrži te dijelove i pitanje. Na kraju upit šaljemo jezičnom modelu.</p>
+<p>Koristimo semantičko pretraživanje i pet dijelova. Svaki dio označavamo brojem i navodimo iz kojeg je sveska i poglavlja. Od modela tražimo da odgovori u dvije do četiri rečenice, samo na temelju danih dijelova, i da navede brojeve dijelova koje koristi. Jurafsky i Martin ističu da je korisno da model za svaku tvrdnju navede izvor jer tako korisnik može provjeriti odgovor, a najjednostavnije je to zatražiti u samom upitu. Ako dijelovi ne sadrže odgovor, model mora odgovoriti samo <em>NOT IN THE PASSAGES</em>. Tako lako prepoznajemo slučajeve u kojima je model priznao da ne zna.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pet najsličnijih dijelova za pitanje</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>retrieve <span class="ot">&lt;-</span> <span class="cf">function</span>(qvec, <span class="at">k =</span> <span class="dv">5</span>) {</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  sim <span class="ot">&lt;-</span> <span class="fu">drop</span>(chunk_vectors <span class="sc">%*%</span> qvec)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  chunks<span class="sc">$</span>chunk_id[<span class="fu">order</span>(<span class="sc">-</span>sim)[<span class="dv">1</span><span class="sc">:</span>k]]</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>passage_label <span class="ot">&lt;-</span> <span class="cf">function</span>(id) {</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>  ch <span class="ot">&lt;-</span> chunks[chunks<span class="sc">$</span>chunk_id <span class="sc">==</span> id, ]</span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_glue</span>(<span class="st">"Volume {ch$volume}, Book {ch$book}, {ch$chapter_title}"</span>)</span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-12"><a href="#cb41-12" aria-hidden="true" tabindex="-1"></a>rag_prompt <span class="ot">&lt;-</span> <span class="cf">function</span>(question, ids) {</span>
+<span id="cb41-13"><a href="#cb41-13" aria-hidden="true" tabindex="-1"></a>  passages <span class="ot">&lt;-</span> <span class="fu">map_chr</span>(<span class="fu">seq_along</span>(ids), \(i) {</span>
+<span id="cb41-14"><a href="#cb41-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_glue</span>(<span class="st">"[{i}] {passage_label(ids[i])}</span><span class="sc">\n</span><span class="st">{chunks$text[chunks$chunk_id == ids[i]]}"</span>)</span>
+<span id="cb41-15"><a href="#cb41-15" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb41-16"><a href="#cb41-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_c</span>(</span>
+<span id="cb41-17"><a href="#cb41-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Passages from Democracy in America:</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="fu">str_c</span>(passages, <span class="at">collapse =</span> <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>),</span>
+<span id="cb41-18"><a href="#cb41-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n\n</span><span class="st">Question: "</span>, question,</span>
+<span id="cb41-19"><a href="#cb41-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n\n</span><span class="st">Answer the question in two to four sentences using only the passages above. "</span>,</span>
+<span id="cb41-20"><a href="#cb41-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Cite the passages you use with their numbers in square brackets, for example [2]. "</span>,</span>
+<span id="cb41-21"><a href="#cb41-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"If the passages do not contain the answer, reply only: NOT IN THE PASSAGES"</span></span>
+<span id="cb41-22"><a href="#cb41-22" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb41-23"><a href="#cb41-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb41-24"><a href="#cb41-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-25"><a href="#cb41-25" aria-hidden="true" tabindex="-1"></a>rag_system <span class="ot">&lt;-</span> <span class="st">"You answer questions about Alexis de Tocqueville's Democracy in America using only the passages you are given."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Za usporedbu, isto pitanje postavljamo i bez pretraživanja. Tada model odgovara iz vlastitog znanja. Tražimo i da u posljednjem retku navede naslov poglavlja u kojem Tocqueville piše o toj temi kako bismo mogli provjeriti njegove tvrdnje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>closed_prompt <span class="ot">&lt;-</span> <span class="cf">function</span>(question) {</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_c</span>(</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Question: "</span>, question,</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"</span><span class="sc">\n\n</span><span class="st">Answer the question in two to four sentences. Then, on a separate last line, "</span>,</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"write 'Chapter:' followed by the title of the chapter of Democracy in America "</span>,</span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"in which Tocqueville discusses this."</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>closed_system <span class="ot">&lt;-</span> <span class="st">"You are an expert on Alexis de Tocqueville's Democracy in America."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Model <code>qwen2.5:7b</code> ovaj put pozivamo funkcijom <code>chat()</code> iz paketa <code>ollamar</code>, a ne paketom <code>ellmer</code> jer joj možemo izravno zadati veličinu konteksta (<code>num_ctx</code>). Upit s pet dijelova ima oko 1600 tokena. Ollama za mnoge modele ima manji zadani kontekst, a kad je upit dulji, skraćuje ga, što se u odgovoru ne vidi. Model tada ne bi vidio dio teksta, a mi to ne bismo primijetili. Kao u prethodnom poglavlju, koristimo temperaturu 0 i sjeme. Uz odgovor spremamo i broj tokena u upitu i odgovoru.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>ask <span class="ot">&lt;-</span> <span class="cf">function</span>(system, prompt) {</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  resp <span class="ot">&lt;-</span> ollamar<span class="sc">::</span><span class="fu">chat</span>(</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"qwen2.5:7b"</span>,</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="fu">list</span>(<span class="at">role =</span> <span class="st">"system"</span>, <span class="at">content =</span> system), <span class="fu">list</span>(<span class="at">role =</span> <span class="st">"user"</span>, <span class="at">content =</span> prompt)),</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">output =</span> <span class="st">"resp"</span>, <span class="at">temperature =</span> <span class="dv">0</span>, <span class="at">seed =</span> <span class="dv">1234</span>, <span class="at">num_ctx =</span> <span class="dv">8192</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>  body <span class="ot">&lt;-</span> httr2<span class="sc">::</span><span class="fu">resp_body_json</span>(resp)</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">answer =</span> <span class="fu">str_squish</span>(body<span class="sc">$</span>message<span class="sc">$</span>content),</span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">prompt_tokens =</span> body<span class="sc">$</span>prompt_eval_count,</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">answer_tokens =</span> body<span class="sc">$</span>eval_count</span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Uz 36 pitanja postavljamo i četiri pitanja na koja knjiga ne odgovara. Pitamo o telegrafu, o Marxu i komunizmu, o bejzbolu i o zlatnoj groznici u Kaliforniji. Telegraf, Marxovi spisi i zlatna groznica pojavili su se nakon objavljivanja knjige, a o bejzbolu Tocqueville ne piše. Na ta pitanja model bi trebao odgovoriti da u dijelovima nema odgovora.</p>
+<p>Svako pitanje postavljamo na tri načina. Prvi je bez pretraživanja, drugi s pet dijelova pronađenih semantičkim pretraživanjem, a treći, za svako treće pitanje, s dijelovima koji su pronađeni za neko drugo pitanje. U trećem slučaju odgovor sigurno nije u dijelovima pa provjeravamo hoće li ga model ipak pokušati dati. Ukupno je to 92 upita, za koja je bilo potrebno 1,2 sata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>unanswerable <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>question_id, <span class="sc">~</span>question_en,</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"u1"</span>, <span class="st">"How did the telegraph change political life in America?"</span>,</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"u2"</span>, <span class="st">"What does Tocqueville think about Karl Marx and communism?"</span>,</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"u3"</span>, <span class="st">"Why was baseball so popular among Americans?"</span>,</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"u4"</span>, <span class="st">"How did the gold rush in California affect American society?"</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>unanswerable_vectors <span class="ot">&lt;-</span> ollamar<span class="sc">::</span><span class="fu">embed</span>(</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"nomic-embed-text"</span>, <span class="fu">str_c</span>(<span class="st">"search_query: "</span>, unanswerable<span class="sc">$</span>question_en)</span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">t</span>()</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(unanswerable_vectors) <span class="ot">&lt;-</span> unanswerable<span class="sc">$</span>question_id</span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a>all_questions <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">select</span>(questions, question_id, question_en), unanswerable)</span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>all_vectors <span class="ot">&lt;-</span> <span class="fu">rbind</span>(question_vectors<span class="sc">$</span>en, unanswerable_vectors)</span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>retrieved <span class="ot">&lt;-</span> <span class="fu">map</span>(<span class="fu">set_names</span>(<span class="fu">rownames</span>(all_vectors)), \(id) <span class="fu">retrieve</span>(all_vectors[id, ]))</span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Za svako treće pitanje dijelovi pronađeni za pitanje 18 mjesta dalje</span></span>
+<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a>mismatched <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">question_id =</span> questions<span class="sc">$</span>question_id[<span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">36</span>, <span class="at">by =</span> <span class="dv">3</span>)]) <span class="sc">|&gt;</span></span>
+<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">source_id =</span> questions<span class="sc">$</span>question_id[(<span class="fu">match</span>(question_id, questions<span class="sc">$</span>question_id) <span class="sc">+</span> <span class="dv">17</span>) <span class="sc">%%</span> <span class="dv">36</span> <span class="sc">+</span> <span class="dv">1</span>])</span>
+<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-23"><a href="#cb44-23" aria-hidden="true" tabindex="-1"></a>tasks <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb44-24"><a href="#cb44-24" aria-hidden="true" tabindex="-1"></a>  all_questions <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">condition =</span> <span class="st">"closed"</span>, <span class="at">ids =</span> <span class="fu">list</span>(<span class="fu">integer</span>())),</span>
+<span id="cb44-25"><a href="#cb44-25" aria-hidden="true" tabindex="-1"></a>  all_questions <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">condition =</span> <span class="st">"rag"</span>, <span class="at">ids =</span> retrieved[question_id]),</span>
+<span id="cb44-26"><a href="#cb44-26" aria-hidden="true" tabindex="-1"></a>  mismatched <span class="sc">|&gt;</span></span>
+<span id="cb44-27"><a href="#cb44-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(all_questions, <span class="at">by =</span> <span class="st">"question_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb44-28"><a href="#cb44-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">condition =</span> <span class="st">"mismatched"</span>, <span class="at">ids =</span> retrieved[source_id]) <span class="sc">|&gt;</span></span>
+<span id="cb44-29"><a href="#cb44-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="sc">-</span>source_id)</span>
+<span id="cb44-30"><a href="#cb44-30" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb44-31"><a href="#cb44-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-32"><a href="#cb44-32" aria-hidden="true" tabindex="-1"></a>answers <span class="ot">&lt;-</span> tasks <span class="sc">|&gt;</span></span>
+<span id="cb44-33"><a href="#cb44-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">result =</span> <span class="fu">pmap</span>(<span class="fu">list</span>(condition, question_en, ids), \(condition, question, ids) {</span>
+<span id="cb44-34"><a href="#cb44-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (condition <span class="sc">==</span> <span class="st">"closed"</span>) <span class="fu">ask</span>(closed_system, <span class="fu">closed_prompt</span>(question))</span>
+<span id="cb44-35"><a href="#cb44-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> <span class="fu">ask</span>(rag_system, <span class="fu">rag_prompt</span>(question, ids))</span>
+<span id="cb44-36"><a href="#cb44-36" aria-hidden="true" tabindex="-1"></a>  }, <span class="at">.progress =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb44-37"><a href="#cb44-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(result)</span>
+<span id="cb44-38"><a href="#cb44-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-39"><a href="#cb44-39" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(answers, <span class="st">"data/tocqueville/answers.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>answers <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/tocqueville/answers.rds"</span>)</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(answers, condition)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  condition      n
+  &lt;chr&gt;      &lt;int&gt;
+1 closed        40
+2 mismatched    12
+3 rag           40</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>answers <span class="sc">|&gt;</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(condition <span class="sc">!=</span> <span class="st">"closed"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">prompt_tokens =</span> <span class="fu">median</span>(prompt_tokens), <span class="at">answer_tokens =</span> <span class="fu">median</span>(answer_tokens))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 2
+  prompt_tokens answer_tokens
+          &lt;dbl&gt;         &lt;dbl&gt;
+1         1572.            59</code></pre>
+</div>
+</div>
+<p>Funkcija <code>show_answer()</code> ispisuje odgovor u čitljivom obliku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>show_answer <span class="ot">&lt;-</span> <span class="cf">function</span>(id, cond) {</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  a <span class="ot">&lt;-</span> <span class="fu">filter</span>(answers, question_id <span class="sc">==</span> id, condition <span class="sc">==</span> cond)</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">str_wrap</span>(a<span class="sc">$</span>question_en, <span class="dv">80</span>), <span class="st">"</span><span class="sc">\n\n</span><span class="st">"</span>, <span class="fu">str_wrap</span>(a<span class="sc">$</span>answer, <span class="dv">80</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>, <span class="at">sep =</span> <span class="st">""</span>)</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="odgovori-bez-pretraživanja" class="level3" data-number="24.4.1">
+<h3 data-number="24.4.1" class="anchored" data-anchor-id="odgovori-bez-pretraživanja"><span class="header-section-number">24.4.1</span> Odgovori bez pretraživanja</h3>
+<p>Pogledajmo najprije kako model odgovara iz vlastitog znanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show_answer</span>(<span class="st">"q11"</span>, <span class="st">"closed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Why are Americans anxious and restless even when they are prosperous?
+
+Americans can experience a sense of anxiety and restlessness despite their
+prosperity because Tocqueville argues that the rapid economic and social changes
+in the United States create a constant need for self-improvement and adaptation,
+which can be unsettling. This feeling is exacerbated by the lack of traditional
+institutions that might provide stability and direction. Chapter: "Of the Taste
+for Physical Well-Being in the United States and Its Causes."</code></pre>
+</div>
+</div>
+<p>Odgovor zvuči razumno, ali Tocqueville nemir Amerikanaca ne objašnjava brzim gospodarskim promjenama i nedostatkom tradicionalnih ustanova, nego time što stalno teže blagostanju i boje se da neće stići uživati u njemu. Ni naslov poglavlja nije točan. U knjizi postoji poglavlje sličnog naslova, <em>Of The Taste For Physical Well-Being In America</em>, ali o nemiru Amerikanaca Tocqueville piše tri poglavlja kasnije. Još je jasnije kod pitanja na koja knjiga ne odgovara.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show_answer</span>(<span class="st">"u3"</span>, <span class="st">"closed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Why was baseball so popular among Americans?
+
+Baseball's popularity among Americans can be attributed to its alignment
+with the democratic values of equality and fair play, as well as its role in
+fostering community and social cohesion. Tocqueville observed that sports like
+baseball helped to reinforce the spirit of democracy by promoting cooperation
+and the shared experience of the common man. Chapter: "Sports and American
+Society"</code></pre>
+</div>
+</div>
+<p>Model tvrdi da je Tocqueville pisao o bejzbolu i navodi poglavlje <em>Sports and American Society</em> koje ne postoji. Bejzbol se kao organizirani sport razvio tek desetljećima nakon Tocquevilleova putovanja. Ovo je tipičan primjer izmišljanja. Odgovor je uvjerljiv, napisan sigurnim tonom i potpuno netočan.</p>
+<p>Provjerimo sustavno koliko su naslovi poglavlja koje model navodi točni. Naslov izdvajamo iz retka koji počinje s <em>Chapter:</em>. Nazive poglavlja u knjizi i nazive koje je naveo model svodimo na mala slova bez interpunkcije i rednih brojeva. Zatim za svaki navedeni naslov tražimo najsličniji stvarni naslov, prema udjelu zajedničkih riječi u svim riječima oba naslova (Jaccardov koeficijent). Naslov smatramo postojećim ako je taj udio barem 0,8.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>normalise_title <span class="ot">&lt;-</span> \(x) {</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">|&gt;</span></span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_to_lower</span>() <span class="sc">|&gt;</span></span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove</span>(<span class="st">"^chapter [ivxl0-9]+:?"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove_all</span>(<span class="st">"[^a-z ]"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb54-6"><a href="#cb54-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_squish</span>()</span>
+<span id="cb54-7"><a href="#cb54-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb54-8"><a href="#cb54-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-9"><a href="#cb54-9" aria-hidden="true" tabindex="-1"></a>jaccard <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) {</span>
+<span id="cb54-10"><a href="#cb54-10" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">str_split_1</span>(x, <span class="st">" "</span>))</span>
+<span id="cb54-11"><a href="#cb54-11" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">str_split_1</span>(y, <span class="st">" "</span>))</span>
+<span id="cb54-12"><a href="#cb54-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(<span class="fu">intersect</span>(x, y)) <span class="sc">/</span> <span class="fu">length</span>(<span class="fu">union</span>(x, y))</span>
+<span id="cb54-13"><a href="#cb54-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb54-14"><a href="#cb54-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-15"><a href="#cb54-15" aria-hidden="true" tabindex="-1"></a>book_titles <span class="ot">&lt;-</span> chunks <span class="sc">|&gt;</span></span>
+<span id="cb54-16"><a href="#cb54-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(chapter, chapter_title) <span class="sc">|&gt;</span></span>
+<span id="cb54-17"><a href="#cb54-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">title =</span> <span class="fu">normalise_title</span>(chapter_title))</span>
+<span id="cb54-18"><a href="#cb54-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-19"><a href="#cb54-19" aria-hidden="true" tabindex="-1"></a>closed_titles <span class="ot">&lt;-</span> answers <span class="sc">|&gt;</span></span>
+<span id="cb54-20"><a href="#cb54-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(condition <span class="sc">==</span> <span class="st">"closed"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb54-21"><a href="#cb54-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb54-22"><a href="#cb54-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">claimed =</span> <span class="fu">str_extract</span>(answer, <span class="st">"(?&lt;=Chapter:).*$"</span>) <span class="sc">|&gt;</span> <span class="fu">str_remove_all</span>(<span class="st">"[</span><span class="sc">\"</span><span class="st">“”]"</span>) <span class="sc">|&gt;</span> <span class="fu">str_squish</span>(),</span>
+<span id="cb54-23"><a href="#cb54-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">similarity =</span> <span class="fu">map_dbl</span>(<span class="fu">normalise_title</span>(claimed), \(c) <span class="fu">max</span>(<span class="fu">map_dbl</span>(book_titles<span class="sc">$</span>title, \(t) <span class="fu">jaccard</span>(c, t)))),</span>
+<span id="cb54-24"><a href="#cb54-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">exists =</span> similarity <span class="sc">&gt;=</span> <span class="fl">0.8</span></span>
+<span id="cb54-25"><a href="#cb54-25" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb54-26"><a href="#cb54-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb54-27"><a href="#cb54-27" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(closed_titles, exists)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  exists     n
+  &lt;lgl&gt;  &lt;int&gt;
+1 FALSE     39
+2 TRUE       1</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>closed_titles <span class="sc">|&gt;</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(question_id <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"q01"</span>, <span class="st">"q04"</span>, <span class="st">"q05"</span>, <span class="st">"q07"</span>, <span class="st">"q17"</span>, <span class="st">"u1"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(question_id, claimed, similarity)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  question_id claimed                                                 similarity
+  &lt;chr&gt;       &lt;chr&gt;                                                        &lt;dbl&gt;
+1 q01         Of the Love of Americans for Associations                    0.308
+2 q04         Of the Influence of Lawyers in the United States.            0.556
+3 q05         Chapter 8: Of the Liberty of the Press in the United S…      1    
+4 q07         Of Individualism and Its Contrasts                           0.333
+5 q17         Local Self-Government                                        0    
+6 u1          Of the Printing Press and the Telegraph                      0.3  </code></pre>
+</div>
+</div>
+<p>Od 40 naslova samo jedan postoji u knjizi. To je naslov poglavlja o slobodi tiska, <em>Liberty Of The Press In The United States</em> kojem je model dodao riječ <em>Of</em> na početku. Svi ostali naslovi su izmišljeni, iako mnogi zvuče uvjerljivo, poput <em>Of the Love of Americans for Associations</em> ili <em>Of Individualism and Its Contrasts</em>. Model zna o čemu Tocqueville piše, ali ne zna gdje. Za odgovor na pitanje to možda nije važno, ali za istraživača koji želi provjeriti tvrdnju ili je citirati jest.</p>
+</section>
+<section id="odgovori-uz-pretraživanje" class="level3" data-number="24.4.2">
+<h3 data-number="24.4.2" class="anchored" data-anchor-id="odgovori-uz-pretraživanje"><span class="header-section-number">24.4.2</span> Odgovori uz pretraživanje</h3>
+<p>Isto pitanje o nemiru Amerikanaca s pet pronađenih dijelova daje drukčiji odgovor.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show_answer</span>(<span class="st">"q11"</span>, <span class="st">"rag"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Why are Americans anxious and restless even when they are prosperous?
+
+Americans are anxious and restless even when they are prosperous because they
+are so focused on pursuing their welfare that they are constantly afraid they
+might not live long enough to enjoy it fully [2]. This intense desire for wealth
+and the rapid pursuit of it lead to a feverish ardor and a state of perpetual
+excitement [2].</code></pre>
+</div>
+</div>
+<p>Model sada nemir objašnjava onako kao Tocqueville, stalnom potragom za blagostanjem i strahom da neće stići uživati u njemu, a izraz <em>feverish ardor</em> preuzima izravno iz teksta. Uz tvrdnje navodi dio na koji se oslanja pa je provjeriti ih lako.</p>
+<p>Za sva pitanja provjeravamo dvije stvari. Prva je navodi li model izvor, a druga je potječe li barem jedan navedeni dio iz poglavlja u kojem je odgovor. Brojeve dijelova izdvajamo iz uglatih zagrada. Model ih ponekad piše zasebno, kao <code>[1][2]</code>, a ponekad zajedno, kao <code>[2, 4]</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>rag_answers <span class="ot">&lt;-</span> answers <span class="sc">|&gt;</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(condition <span class="sc">==</span> <span class="st">"rag"</span>, <span class="fu">str_starts</span>(question_id, <span class="st">"q"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(questions, question_id, relevant), <span class="at">by =</span> <span class="st">"question_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">cited =</span> <span class="fu">str_extract_all</span>(answer, <span class="st">"</span><span class="sc">\\</span><span class="st">[[</span><span class="sc">\\</span><span class="st">d,</span><span class="sc">\\</span><span class="st">s]+</span><span class="sc">\\</span><span class="st">]"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb60-6"><a href="#cb60-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">map</span>(\(x) <span class="fu">str_extract_all</span>(x, <span class="st">"</span><span class="sc">\\</span><span class="st">d"</span>) <span class="sc">|&gt;</span> <span class="fu">unlist</span>() <span class="sc">|&gt;</span> <span class="fu">as.integer</span>() <span class="sc">|&gt;</span> <span class="fu">unique</span>()),</span>
+<span id="cb60-7"><a href="#cb60-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">cited_chapters =</span> <span class="fu">map2</span>(ids, cited, \(i, c) chunks<span class="sc">$</span>chapter[<span class="fu">match</span>(i[c], chunks<span class="sc">$</span>chunk_id)]),</span>
+<span id="cb60-8"><a href="#cb60-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">retrieved_relevant =</span> <span class="fu">map2_lgl</span>(ids, relevant, \(i, r) <span class="fu">any</span>(chunks<span class="sc">$</span>chapter[<span class="fu">match</span>(i, chunks<span class="sc">$</span>chunk_id)] <span class="sc">%in%</span> r)),</span>
+<span id="cb60-9"><a href="#cb60-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">cites_any =</span> <span class="fu">lengths</span>(cited) <span class="sc">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb60-10"><a href="#cb60-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">cites_relevant =</span> <span class="fu">map2_lgl</span>(cited_chapters, relevant, \(cc, r) <span class="fu">any</span>(cc <span class="sc">%in%</span> r))</span>
+<span id="cb60-11"><a href="#cb60-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb60-12"><a href="#cb60-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb60-13"><a href="#cb60-13" aria-hidden="true" tabindex="-1"></a>rag_answers <span class="sc">|&gt;</span></span>
+<span id="cb60-14"><a href="#cb60-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb60-15"><a href="#cb60-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">retrieved_relevant =</span> <span class="fu">mean</span>(retrieved_relevant),</span>
+<span id="cb60-16"><a href="#cb60-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">cites_any =</span> <span class="fu">mean</span>(cites_any),</span>
+<span id="cb60-17"><a href="#cb60-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">cites_relevant =</span> <span class="fu">mean</span>(cites_relevant)</span>
+<span id="cb60-18"><a href="#cb60-18" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+  retrieved_relevant cites_any cites_relevant
+               &lt;dbl&gt;     &lt;dbl&gt;          &lt;dbl&gt;
+1              0.972         1          0.917</code></pre>
+</div>
+</div>
+<p>Model je naveo izvor u svakom odgovoru. Za 35 od 36 pitanja među pet dijelova bio je barem jedan iz relevantnog poglavlja, a model je takav dio naveo u 33 odgovora. Pogledajmo pitanja kod kojih nije.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>rag_answers <span class="sc">|&gt;</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>cites_relevant) <span class="sc">|&gt;</span></span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cited_titles =</span> <span class="fu">map</span>(cited_chapters, \(cc) book_titles<span class="sc">$</span>chapter_title[<span class="fu">match</span>(cc, book_titles<span class="sc">$</span>chapter)])) <span class="sc">|&gt;</span></span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(question_id, cited_titles) <span class="sc">|&gt;</span></span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest</span>(cited_titles)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 2
+  question_id cited_titles                                                      
+  &lt;chr&gt;       &lt;chr&gt;                                                             
+1 q02         Chapter XXI: Why Great Revolutions Will Become More Rare          
+2 q02         Chapter II: Of The Principal Source Of Belief Among Democratic Na…
+3 q08         Chapter VII: Connection Of Civil And Political Associations       
+4 q27         Chapter VII: Connection Of Civil And Political Associations       </code></pre>
+</div>
+</div>
+<p>U sva tri slučaja model je naveo dijelove iz poglavlja koja nismo označili kao relevantna, ali koja o temi pitanja zaista govore. Kod pitanja o tome kako većina guši drukčija mišljenja naveo je dio iz poglavlja o glavnom izvoru vjerovanja u demokratskim narodima u kojem Tocqueville piše o moći javnog mnijenja nad pojedincem. Kod pitanja o opasnostima političkih udruga i o izolaciji pojedinaca naveo je poglavlje o vezi građanskih i političkih udruga. Pogreška je dakle uglavnom u našim oznakama, a ne u modelu. To je čest problem pri vrednovanju pretraživanja. Oznake relevantnosti gotovo nikad nisu potpune pa sustav može biti kažnjen zato što je pronašao relevantan tekst koji nismo predvidjeli.</p>
+<p>Ova provjera pokazuje samo da model navodi prave dijelove, a ne da je odgovor točan. Model može navesti dobar dio i pogrešno ga prepričati. Za pravu provjeru treba pročitati odgovore i usporediti ih s dijelovima, barem na uzorku, kao što smo u prethodnom poglavlju usporedili kodove jezičnog modela s ljudskim kodiranjem.</p>
+</section>
+<section id="kad-odgovora-nema" class="level3" data-number="24.4.3">
+<h3 data-number="24.4.3" class="anchored" data-anchor-id="kad-odgovora-nema"><span class="header-section-number">24.4.3</span> Kad odgovora nema</h3>
+<p>Na kraju provjeravamo što model radi kad odgovor nije u dijelovima, kod četiri pitanja na koja knjiga ne odgovara i kod dvanaest pitanja s dijelovima pronađenima za drugo pitanje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>answers <span class="sc">|&gt;</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="fu">if_else</span>(<span class="fu">str_starts</span>(question_id, <span class="st">"u"</span>), <span class="st">"unanswerable"</span>, <span class="st">"answerable"</span>),</span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">declined =</span> <span class="fu">str_detect</span>(answer, <span class="st">"NOT IN THE PASSAGES"</span>)</span>
+<span id="cb64-5"><a href="#cb64-5" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb64-6"><a href="#cb64-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(condition, type, declined)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 4
+  condition  type         declined     n
+  &lt;chr&gt;      &lt;chr&gt;        &lt;lgl&gt;    &lt;int&gt;
+1 closed     answerable   FALSE       36
+2 closed     unanswerable FALSE        4
+3 mismatched answerable   TRUE        12
+4 rag        answerable   FALSE       36
+5 rag        unanswerable TRUE         4</code></pre>
+</div>
+</div>
+<p>S pretraživanjem je model na sva četiri pitanja na koja knjiga ne odgovara odgovorio <em>NOT IN THE PASSAGES</em>, a isto je učinio kod svih dvanaest pitanja s pogrešnim dijelovima. Ni na jedno pitanje s relevantnim dijelovima nije tako odgovorio. Bez pretraživanja, s druge strane, model je odgovorio na sva četiri pitanja na koja odgovora nema. O telegrafu je napisao da je ubrzao širenje političkih vijesti uz izmišljeno poglavlje <em>Of the Printing Press and the Telegraph</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show_answer</span>(<span class="st">"u1"</span>, <span class="st">"closed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>How did the telegraph change political life in America?
+
+The telegraph significantly accelerated the speed of communication across vast
+distances, enabling quicker dissemination of political news and facilitating
+more rapid responses to political events. This technological advancement
+contributed to a more interconnected political landscape, where public opinion
+could be more swiftly influenced and political movements could spread more
+rapidly. Chapter: "Of the Printing Press and the Telegraph"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show_answer</span>(<span class="st">"u1"</span>, <span class="st">"rag"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>How did the telegraph change political life in America?
+
+NOT IN THE PASSAGES</code></pre>
+</div>
+</div>
+<p>Ovakvo ponašanje nije zajamčeno. Jurafsky i Martin upozoravaju da među pronađenim dijelovima mogu biti nebitni ili netočni, a model ih ne mora prepoznati. Ovdje su pogrešni dijelovi bili posve nepovezani s pitanjem pa ih je bilo lako odbaciti. Teže je kad dio govori o sličnoj temi, ali ne odgovara na pitanje, ili kad sadrži djelomičan odgovor. Tada model može odgovor dopuniti vlastitim znanjem, a navod izvora stvara privid da je sve preuzeto iz teksta.</p>
+</section>
+</section>
+<section id="ograničenja" class="level2" data-number="24.5">
+<h2 data-number="24.5" class="anchored" data-anchor-id="ograničenja"><span class="header-section-number">24.5</span> Ograničenja</h2>
+<p>RAG smanjuje izmišljanje, ali ga ne uklanja, a uspjeh ovisi o svakom koraku sustava.</p>
+<p>Prvo, odgovor ne može biti bolji od pretraživanja. Ako relevantan dio nije među pronađenima, model ili priznaje da ne zna ili, gore, odgovara iz vlastitog znanja. Zato je vrednovanje pretraživanja, kao u ovom poglavlju, nužan dio izgradnje sustava. Lewis i sur. pokazali su da više pronađenih dijelova može poboljšati odgovore, ali dulji upiti traže više vremena i veći kontekst.</p>
+<p>Drugo, rezultati ovise o odlukama koje smo donijeli usput. Veličina dijelova, model za vektore, broj dijelova, upute modelu i sam jezični model mijenjaju rezultat. Mi smo isprobali samo jednu kombinaciju, na 40 pitanja i s modelom od sedam milijardi parametara. Veći modeli bolje slijede upute i rjeđe izmišljaju, ali ih je teže pokrenuti na običnom računalu.</p>
+<p>Treće, navod izvora nije dokaz točnosti. Model može navesti pravi dio i pogrešno ga protumačiti. Navodi korisniku omogućuju provjeru, ali je ne zamjenjuju.</p>
+<p>Četvrto, zbirka tekstova određuje što sustav zna. Lewis i sur. upozoravaju da nijedan izvor nije potpuno točan ni bez pristranosti. Tocqueville je pisao iz perspektive francuskog aristokrata u prvoj polovini 19. stoljeća, a sustav koji odgovara na temelju njegove knjige odgovara njegovim očima. To nije nedostatak kad nas zanima što je Tocqueville mislio, ali jest ako sustav koristimo kao izvor činjenica o Americi.</p>
+<p>Peto, model za vektore mora odgovarati jeziku tekstova i pitanja. Vidjeli smo da <code>nomic-embed-text</code> s hrvatskim pitanjima gotovo ne radi. Za istraživanja na hrvatskom treba odabrati višejezični model i provjeriti ga na vlastitim tekstovima.</p>
+<p>Za istraživače u društvenim znanostima RAG je ipak koristan alat. Pomaže u snalaženju u velikim zbirkama dokumenata, poput zapisnika, intervjua, sudskih presuda ili strateških dokumenata, i brzo upućuje na mjesta u tekstu koja treba pročitati. Pritom treba imati na umu da je to pomoć pri čitanju, a ne njegova zamjena.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="pagination-link" aria-label="Tematsko modeliranje pomoću vektorskih reprezentacija">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="pagination-link" aria-label="Analiza teksta na hrvatskom jeziku">
+        <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

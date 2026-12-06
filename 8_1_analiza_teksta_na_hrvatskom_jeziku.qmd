@@ -654,8 +654,8 @@ read_crosentilex <- function(file, name) {
 }
 
 auto_lexicon <- inner_join(
-  read_crosentilex("data/crosentilex/crosentilex-positives.txt", "pos"),
-  read_crosentilex("data/crosentilex/crosentilex-negatives.txt", "neg"),
+  read_crosentilex("data/CROSENTILEX/crosentilex-positives.txt", "pos"),
+  read_crosentilex("data/CROSENTILEX/crosentilex-negatives.txt", "neg"),
   by = "lemma"
 )
 
@@ -673,7 +673,7 @@ Uz automatski dobivene popise, CroSentiLex sadrži i ručne oznake sentimenta za
 
 ```{r}
 gold_lexicon <- read_delim(
-  "data/crosentilex/gs-sentiment-annotations.txt", delim = " ",
+  "data/CROSENTILEX/gs-sentiment-annotations.txt", delim = " ",
   col_names = c("lemma", "label"), col_types = "cc", quote = ""
 ) |>
   mutate(lemma = str_remove(lemma, "^﻿"))

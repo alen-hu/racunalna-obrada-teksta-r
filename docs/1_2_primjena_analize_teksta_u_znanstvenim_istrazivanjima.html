@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Metode analize teksta najlakše je razumjeti kad ih vidimo na djelu, u istraživanju koje pomoću njih odgovara na stvarno sociološko pitanje. Jedno je takvo pitanje kako se mijenja ono što društvo misli i govori o imigraciji kad ga potresu izbjeglička kriza i teroristički napadi, a tragovi odgovora skriveni su u milijunima novinskih članaka, forumskih objava i podataka s društvenih mreža.">
+
+<title>3&nbsp; Primjena analize teksta u znanstvenim istraživanjima – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./2_1_znakovni_nizovi.html" rel="next">
+<link href="./1_1_tekst_kao_podatak.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./1_1_tekst_kao_podatak.html">UVOD U OBRADU PRIRODNOG JEZIKA</a></li><li class="breadcrumb-item"><a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./1_1_tekst_kao_podatak.html">UVOD U OBRADU PRIRODNOG JEZIKA</a></li><li class="breadcrumb-item"><a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></h1>
+                  <div>
+        <div class="description">
+          Metode analize teksta najlakše je razumjeti kad ih vidimo na djelu, u istraživanju koje pomoću njih odgovara na stvarno sociološko pitanje. Jedno je takvo pitanje kako se mijenja ono što društvo misli i govori o imigraciji kad ga potresu izbjeglička kriza i teroristički napadi, a tragovi odgovora skriveni su u milijunima novinskih članaka, forumskih objava i podataka s društvenih mreža.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#istraživačko-pitanje-i-društveni-kontekst" id="toc-istraživačko-pitanje-i-društveni-kontekst" class="nav-link active" data-scroll-target="#istraživačko-pitanje-i-društveni-kontekst"><span class="header-section-number">3.1</span> Istraživačko pitanje i društveni kontekst</a></li>
+  <li><a href="#teorijski-okvir" id="toc-teorijski-okvir" class="nav-link" data-scroll-target="#teorijski-okvir"><span class="header-section-number">3.2</span> Teorijski okvir</a>
+  <ul class="collapse">
+  <li><a href="#analitička-sociologija-i-sociologija-kulture" id="toc-analitička-sociologija-i-sociologija-kulture" class="nav-link" data-scroll-target="#analitička-sociologija-i-sociologija-kulture"><span class="header-section-number">3.2.1</span> Analitička sociologija i sociologija kulture</a></li>
+  <li><a href="#dva-puta-do-iste-promjene" id="toc-dva-puta-do-iste-promjene" class="nav-link" data-scroll-target="#dva-puta-do-iste-promjene"><span class="header-section-number">3.2.2</span> Dva puta do iste promjene</a></li>
+  <li><a href="#značenje-kao-mreža-odnosa" id="toc-značenje-kao-mreža-odnosa" class="nav-link" data-scroll-target="#značenje-kao-mreža-odnosa"><span class="header-section-number">3.2.3</span> Značenje kao mreža odnosa</a></li>
+  </ul></li>
+  <li><a href="#podaci" id="toc-podaci" class="nav-link" data-scroll-target="#podaci"><span class="header-section-number">3.3</span> Podaci</a></li>
+  <li><a href="#tematski-modeli-s-početnim-riječima" id="toc-tematski-modeli-s-početnim-riječima" class="nav-link" data-scroll-target="#tematski-modeli-s-početnim-riječima"><span class="header-section-number">3.4</span> Tematski modeli s početnim riječima</a></li>
+  <li><a href="#četiri-eseja" id="toc-četiri-eseja" class="nav-link" data-scroll-target="#četiri-eseja"><span class="header-section-number">3.5</span> Četiri eseja</a>
+  <ul class="collapse">
+  <li><a href="#prvi-esej-i-rasprava-na-forumu-nakon-terorističkih-napada" id="toc-prvi-esej-i-rasprava-na-forumu-nakon-terorističkih-napada" class="nav-link" data-scroll-target="#prvi-esej-i-rasprava-na-forumu-nakon-terorističkih-napada"><span class="header-section-number">3.5.1</span> Prvi esej i rasprava na forumu nakon terorističkih napada</a></li>
+  <li><a href="#drugi-esej-i-stavovi-građana-nakon-terorističkih-napada" id="toc-drugi-esej-i-stavovi-građana-nakon-terorističkih-napada" class="nav-link" data-scroll-target="#drugi-esej-i-stavovi-građana-nakon-terorističkih-napada"><span class="header-section-number">3.5.2</span> Drugi esej i stavovi građana nakon terorističkih napada</a></li>
+  <li><a href="#treći-esej-i-odnos-medija-i-foruma" id="toc-treći-esej-i-odnos-medija-i-foruma" class="nav-link" data-scroll-target="#treći-esej-i-odnos-medija-i-foruma"><span class="header-section-number">3.5.3</span> Treći esej i odnos medija i foruma</a></li>
+  <li><a href="#četvrti-esej-i-politika-svakodnevnih-interesa" id="toc-četvrti-esej-i-politika-svakodnevnih-interesa" class="nav-link" data-scroll-target="#četvrti-esej-i-politika-svakodnevnih-interesa"><span class="header-section-number">3.5.4</span> Četvrti esej i politika svakodnevnih interesa</a></li>
+  </ul></li>
+  <li><a href="#što-disertacija-govori-o-kulturnoj-promjeni" id="toc-što-disertacija-govori-o-kulturnoj-promjeni" class="nav-link" data-scroll-target="#što-disertacija-govori-o-kulturnoj-promjeni"><span class="header-section-number">3.6</span> Što disertacija govori o kulturnoj promjeni</a></li>
+  <li><a href="#što-možemo-naučiti-o-analizi-teksta" id="toc-što-možemo-naučiti-o-analizi-teksta" class="nav-link" data-scroll-target="#što-možemo-naučiti-o-analizi-teksta"><span class="header-section-number">3.7</span> Što možemo naučiti o analizi teksta</a></li>
+  <li><a href="#etička-pitanja" id="toc-etička-pitanja" class="nav-link" data-scroll-target="#etička-pitanja"><span class="header-section-number">3.8</span> Etička pitanja</a></li>
+  <li><a href="#zaključak" id="toc-zaključak" class="nav-link" data-scroll-target="#zaključak"><span class="header-section-number">3.9</span> Zaključak</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U prethodnom smo poglavlju govorili o tome što znači promatrati tekst kao podatak, kako računalo tekst pretvara u brojeve, koje zadatke istraživač pomoću teksta može obaviti i zašto rezultate uvijek treba provjeriti. Ti pojmovi mogu se činiti apstraktnima sve dok ne vidimo kako izgledaju u stvarnom istraživanju. Zato ćemo se u ovom poglavlju detaljnije zadržati na jednoj doktorskoj disertaciji iz sociologije koja na dobar način pokazuje kako se računalna analiza teksta može staviti u službu teorijskog pitanja, a ne obratno.</p>
+<p>Riječ je o disertaciji <em>Cultural change: Studying social interdependencies in public discourse with computational text analysis</em> koju je Anastasia Menshikova obranila na Institutu za analitičku sociologiju Sveučilišta u Linköpingu. Disertacija se sastoji od četiri zasebnih eseja. Svaki je esej autorica napisala u suradnji s drugim istraživačima, a uvodni dio povezuje ih u cjelinu tako što objašnjava teorijski okvir, podatke, metode i zajedničke zaključke. Sami eseji nisu dio javno dostupne verzije disertacije pa se u ovom poglavlju oslanjamo na ono što autorica o njima piše u uvodnom dijelu.</p>
+<p>Disertaciju ne proučavamo zato što bi bila jedini ili najbolji primjer primjene analize teksta, nego zato što se u njoj na jednom mjestu susreće gotovo sve o čemu ćemo u ovom u nastavku govoriti. U njoj se koriste pronađeni podaci iz više izvora, tekst se povezuje s anketnim podacima, primjenjuju se i rječnici i tematski modeli, a autorica otvoreno govori o etičkim i pravnim ograničenjima rada s takvim podacima. Važno je i to što disertacija ne prikazuje metodu radi metode, nego svaku metodu bira prema pitanju na koje želi odgovoriti.</p>
+<section id="istraživačko-pitanje-i-društveni-kontekst" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="istraživačko-pitanje-i-društveni-kontekst"><span class="header-section-number">3.1</span> Istraživačko pitanje i društveni kontekst</h2>
+<p>Disertacija se bavi <strong>kulturnom promjenom</strong>, odnosno pitanjem kako i zašto se mijenjaju značenja, tumačenja i stavovi koje ljudi dijele. Kulturu je teško izravno promatrati, ali ona se vidi u javnom govoru pa autorica kulturnu promjenu proučava preko <strong>javnog diskursa</strong>. Javni diskurs ovdje je skup priča i tumačenja koji se o nekoj temi pojavljuju u određenom društvu i razdoblju. On nije djelo jednog autora, nego kolektivna pojava koja nastaje kad mnogo ljudi o istoj temi govori, piše i jedni drugima odgovara.</p>
+<p>Tema na kojoj autorica to proučava je imigracija u Švedskoj i, šire, u Europi između 2008. i 2020. godine. To je razdoblje u kojem se švedsko društvo u kratkom vremenu snažno promijenilo. Udio stanovnika rođenih izvan Švedske porastao je s otprilike 19 % u 2010. na gotovo 26 % u 2020. godini, a samo je 2015. godine u zemlji zatraženo više od 155000 azila. U isto vrijeme protuimigracijski Švedski demokrati porasli su sa 5,7 % glasova na izborima 2010. na 17,5 % na izborima 2018. godine, a imigracija je postala jedno od najvažnijih političkih pitanja. Prije 2015. godine imigraciju je kao jedno od najvažnijih društvenih pitanja navodilo oko 18 % ispitanika, a između 2015. i 2019. godine njih više od 43 %. Švedska je pritom i dalje među europskim zemljama u kojima su stavovi prema imigrantima najpozitivniji, a njihovo pogoršanje 2016. godine bilo je tek privremeno.</p>
+<p>Uz izbjegličku krizu 2015. i 2016. godine, cijelo je desetljeće obilježio i niz džihadističkih terorističkih napada u Europi. Između 2010. i 2020. godine dogodila su se 133 takva napada u kojima je poginulo oko 400 ljudi, a među njima su i napadi u Parizu u studenom 2015., u Bruxellesu i Berlinu 2016. te u Manchesteru 2017. godine. Za istraživača su takvi događaji važni jer se dogode iznenada i izvana pa se mogu promatrati kao <strong>prirodni eksperimenti</strong>. Ako znamo kada se napad dogodio, možemo usporediti kako su ljudi govorili i što su mislili prije i poslije njega.</p>
+<p>Pitanje koje povezuje cijelu disertaciju glasi pod kojim uvjetima i kojim procesima dolazi do promjene u javnom diskursu. To nije pitanje o tome <em>koliko</em> se o imigraciji govori, nego o tome <em>zašto</em> se način govora mijenja i <em>tko</em> tu promjenu stvara. Upravo zato samo prebrojavanje riječi ne bi bilo dovoljno, a disertacija dobro pokazuje kako se do odgovora na takvo pitanje dolazi spajanjem teorije, različitih podataka i različitih metoda.</p>
+</section>
+<section id="teorijski-okvir" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="teorijski-okvir"><span class="header-section-number">3.2</span> Teorijski okvir</h2>
+<section id="analitička-sociologija-i-sociologija-kulture" class="level3" data-number="3.2.1">
+<h3 data-number="3.2.1" class="anchored" data-anchor-id="analitička-sociologija-i-sociologija-kulture"><span class="header-section-number">3.2.1</span> Analitička sociologija i sociologija kulture</h3>
+<p>Disertacija se oslanja na dvije sociološke tradicije. <strong>Analitička sociologija</strong> zanima se za mehanizme, odnosno za to kako postupci i međudjelovanje pojedinaca stvaraju pojave na razini cijelog društva. <strong>Sociologija kulture</strong> zanima se za značenja, odnosno za to kako ljudi tumače svijet oko sebe i kako se ta tumačenja razlikuju među skupinama. Autorica ih povezuje tako što kulturu promatra na dvije razine. <strong>Javna kultura</strong> postoji na razini društva i vidi se u medijima, javnim raspravama i zajedničkim značenjima, dok <strong>osobna kultura</strong> postoji na razini pojedinca i obuhvaća njegova uvjerenja, stavove i tumačenja. To je zapravo poznata razlika između makrorazine i mikrorazine, ali primijenjena na kulturu.</p>
+<p>Odnos tih dviju razina može se prikazati pomoću modela koji se u sociologiji naziva <strong>Colemanov brod</strong>. Prema tom modelu, promjenu na razini društva ne objašnjavamo izravno drugom pojavom na razini društva, nego preko pojedinaca. Kriza ili teroristički napad događaju se na makrorazini, a do pojedinca dolaze kao vijest, rasprava ili osobno iskustvo. Pojedinac na to može odgovoriti tako da promijeni ono što misli ili govori, ali i tako da se uključi u raspravu ili se iz nje povuče. Zbroj takvih pojedinačnih odgovora zatim stvara promjenu u javnom diskursu, koju opažamo kao makroishod.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+  A["Makrouvjeti&lt;br/&gt;kriza, napad, medijska pozornost"] -.-&gt;|"opažena povezanost"| D["Makroishod&lt;br/&gt;promjena javnog diskursa"]
+  A --&gt; B["Pojedinac&lt;br/&gt;izloženost događaju"]
+  B --&gt; C["Odgovor pojedinca&lt;br/&gt;promjena govora ili ulazak&lt;br/&gt;i izlazak iz rasprave"]
+  C --&gt; D
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Važno je i to da javni diskurs nije jedinstven prostor, nego se sastoji od više sfera koje su međusobno povezane. Autorica proučava četiri takve sfere, a to su veliki nacionalni mediji, korisnici internetskog foruma koji raspravljaju o imigraciji, politički angažirani korisnici Twittera, danas X-a, i ispitanici u reprezentativnim anketama. Postoje i druge sfere, poput političara, stranaka, društvenih pokreta i rubnih medija, ali one nisu predmet disertacije. Jedna sfera pritom može biti makrouvjet za drugu pa količina pozornosti koju mediji posvećuju imigraciji može, primjerice, oblikovati okruženje u kojem građani stvaraju i izražavaju svoje stavove.</p>
+</section>
+<section id="dva-puta-do-iste-promjene" class="level3" data-number="3.2.2">
+<h3 data-number="3.2.2" class="anchored" data-anchor-id="dva-puta-do-iste-promjene"><span class="header-section-number">3.2.2</span> Dva puta do iste promjene</h3>
+<p>Najvažnija teorijska ideja disertacije je da ista promjena na razini društva može nastati na dva različita načina. Zamislimo da nakon terorističkog napada na forumu poraste udio objava u kojima se imigracija povezuje sa sigurnošću. To se može dogoditi zato što su isti korisnici, koji su i prije pisali o imigraciji, počeli o njoj pisati drugačije, a takvu promjenu autorica naziva <strong>promjenom unutar pojedinca</strong>. Isti se rezultat ipak može dobiti i ako se korisnici uopće ne promijene, nego se u raspravu uključe novi korisnici koji su o imigraciji i prije razmišljali kao o pitanju sigurnosti, dok se dio dotadašnjih sudionika povuče. Tada govorimo o <strong>promjeni sastava</strong> sudionika rasprave.</p>
+<p>Ta razlika nije samo tehnička, nego ima teorijsku težinu. U sociologiji kulture dugo se raspravlja o tome je li kultura pojedinca fleksibilna ili stabilna. Prema jednom gledištu, ljudi lako mijenjaju svoja tumačenja i biraju ih iz kulturnog repertoara ovisno o situaciji, dok se prema drugom gledištu kultura usvaja rano u životu i kasnije se teško mijenja. Ankete o javnom mnijenju pritom pokazuju da se stavovi u društvu najčešće mijenjaju tako što starije generacije postupno zamjenjuju mlađe, a ne tako što pojedinci mijenjaju mišljenje. Na društvenim mrežama sličnu ulogu ima ulazak novih i odlazak starih korisnika, a disertacija promatra promjene koje se događaju u razdoblju od nekoliko tjedana. Ako želimo znati koje od tih dvaju objašnjenja vrijedi, moramo moći pratiti iste ljude kroz vrijeme, a za to su potrebni tekstovi za koje znamo tko ih je napisao.</p>
+<p>Autorica pritom razlikuje i dvije vrste kulture pojedinca. Deklarativna kultura obuhvaća ono što ljudi svjesno izriču, poput stavova i tumačenja koje navode u anketi ili pišu na forumu, dok nedeklarativna kultura obuhvaća automatske, često nesvjesne asocijacije i navike. Tekst i ankete bilježe samo deklarativnu kulturu pa se disertacija ograničava upravo na nju. Granica pritom nije oštra jer je i pisanje objave na forumu svojevrsno djelovanje, a ne samo izražavanje misli. Ovo je dobar podsjetnik na ono što smo rekli u prethodnom poglavlju, da značenje nije u samom tekstu. Tekst nam otkriva samo ono što su ljudi odlučili reći, i to na mjestu i na način koji su sami odabrali.</p>
+</section>
+<section id="značenje-kao-mreža-odnosa" class="level3" data-number="3.2.3">
+<h3 data-number="3.2.3" class="anchored" data-anchor-id="značenje-kao-mreža-odnosa"><span class="header-section-number">3.2.3</span> Značenje kao mreža odnosa</h3>
+<p>Druga važna teorijska ideja tiče se načina na koji autorica razumije značenje. Disertacija slijedi <strong>relacijski pristup</strong> prema kojem značenje nekog pojma nije u samom pojmu, nego u njegovim odnosima s drugim pojmovima. Pritom se razlikuju dvije razine. <strong>Tumačenje</strong> je veza između pojma koji nas zanima i neke druge kategorije, primjerice veza između imigracije i kriminala ili između imigracije i tržišta rada. <strong>Kulturno značenje</strong> je cijela mreža takvih tumačenja u kojoj su neka tumačenja središnja, a druga rubna. Značenje imigracije u nekoj skupini tako možemo zamisliti kao mrežu u kojoj se vidi koje se teme povezuju s imigracijom i koliko su te veze snažne.</p>
+<p>Ovakav pristup podsjeća na distribucijsku hipotezu iz prethodnog poglavlja prema kojoj se značenje riječi može doznati iz riječi koje je okružuju. Ovdje se ista ideja primjenjuje na višoj razini pa se ne gleda samo koje se riječi pojavljuju zajedno, nego koje se teme pojavljuju zajedno s imigracijom. Relacijski pristup omogućuje i usporedbu skupina jer različite skupine istom pojmu mogu pridavati različita značenja, a ta se razlika vidi u tome kako izgledaju njihove mreže.</p>
+<p>Iz relacijskog pristupa proizlazi i jedno od pitanja disertacije. Kad društvo potrese kriza, mogu se očekivati dva suprotna ishoda. Prema jednoj hipotezi kriza ruši ustaljene načine tumačenja pa svaka skupina razvija svoje tumačenje onoga što se dogodilo, a što dovodi do razilaženja značenja. Prema drugoj hipotezi nesigurnost tjera skupine da preuzimaju dijelove tuđih tumačenja pa se njihova značenja približavaju. Koja je od tih hipoteza točna može se provjeriti samo ako značenja možemo izmjeriti na isti način u različitim skupinama, a to je zadatak za analizu teksta.</p>
+</section>
+</section>
+<section id="podaci" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="podaci"><span class="header-section-number">3.3</span> Podaci</h2>
+<p>Kako bi proučila četiri sfere javnog diskursa, autorica je koristila pet velikih skupova podataka, od kojih su četiri tekstualna, a jedan anketni. Gotovo svi tekstualni podaci pripadaju onome što smo u prethodnom poglavlju nazvali <strong>pronađenim podacima</strong> jer nisu nastali za potrebe istraživanja, nego su ih istraživači zatekli u novinskim arhivima, na forumu i na društvenoj mreži.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 33%">
+<col style="width: 30%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Izvor</th>
+<th style="text-align: left;">Što sadrži</th>
+<th style="text-align: left;">Razdoblje</th>
+<th style="text-align: left;">Esej</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Švedske dnevne novine</td>
+<td style="text-align: left;">Naslovnice četiri najvećih dnevnih listova, gotovo 15 milijuna dokumenata</td>
+<td style="text-align: left;">2008.-2020.</td>
+<td style="text-align: left;">III</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Europske novine na Twitteru</td>
+<td style="text-align: left;">Objave službenih profila 41 novine iz 19 zemalja, 6,5 milijuna objava, većinom naslova</td>
+<td style="text-align: left;">2013.-2019.</td>
+<td style="text-align: left;">II</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Twitter #svpol</td>
+<td style="text-align: left;">11292 korisnika koji su sudjelovali u raspravama o švedskoj politici i 32955 profila koje prate</td>
+<td style="text-align: left;">2010.-2020.</td>
+<td style="text-align: left;">IV</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Forum Flashback</td>
+<td style="text-align: left;">Objave o imigraciji, 664000 objava u prvom eseju i 16 milijuna u trećem</td>
+<td style="text-align: left;">2008.-2020.</td>
+<td style="text-align: left;">I i III</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Europsko društveno istraživanje</td>
+<td style="text-align: left;">Tri vala ankete u 19 zemalja, 56144 ispitanika iz većinske populacije</td>
+<td style="text-align: left;">2013.-2020.</td>
+<td style="text-align: left;">II</td>
+</tr>
+</tbody>
+</table>
+<p>Prvi izvor čine <strong>švedske dnevne novine</strong> i to četiri najveća dnevna lista, <em>Aftonbladet</em>, <em>Dagens Nyheter</em>, <em>Expressen</em> i <em>Svenska Dagbladet</em>. Među njima su i ozbiljni dnevnici i tabloidi različitih političkih usmjerenja, a njihovu je građu digitalizirala švedska Nacionalna knjižnica. Autorica je koristila samo tekstove s naslovnica jer se na njima nalazi većina uredničkog sadržaja koji je važan za raspravu o imigraciji, a ta zbirka obuhvaća gotovo 15 milijuna dokumenata iz razdoblja od 2008. do 2020. godine. Novine su zaštićene autorskim pravom pa se cijeli tekstovi mogu analizirati samo u prostorijama knjižnice, dok se izvan nje smiju koristiti samo prethodno obrađeni podaci iz kojih se izvorni tekst ne može ponovno sastaviti. Ovo je dobar primjer zašto je u prethodnom poglavlju bilo važno razumjeti matricu dokumenata i pojmova jer je upravo takav prikaz, u kojem nema redoslijeda riječi, jedan od načina da se s tekstom radi bez otkrivanja izvornika.</p>
+<p>Drugi izvor nastao je zato što za usporedbu više zemalja nije postojala gotova zbirka novinskih tekstova. Kako bi izmjerila koliko su europski mediji pisali o imigraciji, autorica je prikupila objave sa <strong>službenih Twitter profila</strong> jednih do troje najvećih novina u svakoj od 19 europskih zemalja pri čemu je pazila da odabrane novine budu politički uravnotežene. Takve objave najčešće sadrže samo naslov članka pa se iz njih ne mogu izgraditi složene mjere, ali zato pokrivaju mnogo zemalja i dugo razdoblje. Budući da je ta zbirka višejezična, autorica je umjesto tematskog modela koristila rječnik, odnosno niz ključnih riječi za prepoznavanje objava o imigraciji koji je izradila zajedno s društvenim znanstvenicima kojima je jezik pojedine zemlje materinji. Takvo prikupljanje podataka danas se više ne može ponoviti jer je Twitter 2024. godine snažno ograničio pristup podacima za istraživače.</p>
+<p>Treći izvor također dolazi s Twittera, ali se ne odnosi na tekstove, nego na <strong>mrežu praćenja</strong>. Autorica je promatrala 11292 korisnika koji su između 2010. i 2020. godine sudjelovali u raspravama označenima oznakom #svpol, koja označava švedsku politiku, te profile koje su ti korisnici pratili. U analizu su ušla samo 32955 profila koje prati barem 50 korisnika iz uzorka. Ovi podaci pokazuju da se metode analize teksta mogu primijeniti i na podatke koji nisu tekst u uobičajenom smislu.</p>
+<p>Četvrti izvor je <strong>Flashback</strong>, najveći švedski internetski forum. Na njemu je registrirano oko 1,65 milijuna korisnika što odgovara otprilike šestini švedskog stanovništva, a forum barem jednom godišnje posjeti oko četvrtine švedskih korisnika interneta, što je više nego Reddit ili Twitter. Korisnici foruma moraju biti anonimni pa nije poznato koga točno predstavljaju, ali ankete o korištenju interneta pokazuju da ga češće posjećuju muškarci i stanovnici gradova. Forum ima glas okupljališta desnice, no rasprave u krajnje lijevim podforumima gotovo su jednako brojne kao one u krajnje desnim, a pravila moderiranja su blaga pa se sadržaj rijetko briše. To je za istraživača istodobno nedostatak i prednost jer forum ne predstavlja švedsko stanovništvo, ali omogućuje proučavanje rasprave u njezinu izvornom, neuređenom obliku. Najvažnije je ipak to što Flashback bilježi tko je i kada napisao koju objavu pa se isti korisnici mogu pratiti kroz vrijeme.</p>
+<p>Peti izvor nije tekstualan. <strong>Europsko društveno istraživanje</strong> je anketa koja se svake dvije godine provodi licem u lice na reprezentativnim uzorcima stanovnika starijih od 15 godina u mnogim europskim zemljama, a pitanja o imigraciji u njoj su od samog početka. Autorica je koristila tri vala ankete prikupljena između kolovoza 2013. i siječnja 2020. godine u 19 zemalja i to samo odgovore pripadnika većinske etničke skupine pa je uzorak obuhvatio 56144 ispitanika.</p>
+<p>Ovakav izbor podataka dobro pokazuje ono što smo u prethodnom poglavlju rekli o pronađenim podacima. Podaci s društvenih mreža detaljno bilježe što ljudi pišu i s kim su povezani, ali rijetko su reprezentativni i teško ih je uspoređivati među zemljama. Reprezentativne ankete, s druge strane, dobro mjere stavove cijelog stanovništva, ali ne bilježe kako ljudi stvarno govore. Autorica zato ne bira jedan izvor kao najbolji, nego svaki koristi za ono u čemu je dobar i otvoreno navodi na koje se društvene skupine njezini nalazi odnose. Nijedan skup podataka nije savršen, ali ako jasno opišemo njegova svojstva, možemo ga iskoristiti za odgovor na pitanje i istodobno reći dokle sežu naši zaključci.</p>
+</section>
+<section id="tematski-modeli-s-početnim-riječima" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="tematski-modeli-s-početnim-riječima"><span class="header-section-number">3.4</span> Tematski modeli s početnim riječima</h2>
+<p>Tri od četiriju eseja koriste istu metodu, <strong>tematski model s početnim riječima</strong> (eng. <em>seeded topic model</em>) pa je autorica naziva okosnicom svoje disertacije. Da bismo razumjeli zašto je odabrala baš tu metodu, vratimo se na kartu metoda iz prethodnog poglavlja.</p>
+<p>Na jednom kraju te karte nalaze se <strong>metode temeljene na rječnicima</strong> u kojima istraživač unaprijed sastavi popis riječi za svaku kategoriju i zatim broji koliko se tih riječi pojavljuje u tekstu. Takve su metode jednostavne i lako ih je objasniti, ali traže da popis riječi bude potpun, a istraživač rijetko može unaprijed predvidjeti sve riječi kojima ljudi govore o nekoj temi, osobito na forumu na kojem se piše kolokvijalno, sa žargonom i pogreškama. Na drugom kraju nalaze se <strong>nenadzirani tematski modeli</strong> od kojih je najpoznatiji LDA. Takav model ne zahtijeva unaprijed zadane kategorije, nego svaki dokument promatra kao vreću riječi u kojoj se miješa nekoliko tema, a svaku temu kao skup riječi koje se često pojavljuju zajedno. Istraživač mu zadaje samo broj tema, a model na temelju toga koje se riječi pojavljuju u istim dokumentima sam pronalazi teme i za svaki dokument procjenjuje koliko je u njemu prisutna koja tema. Problem je u tome što nitko ne jamči da će teme koje model pronađe odgovarati pojmovima koji zanimaju istraživača. Ako nas zanima povezuje li se imigracija s kulturom, sigurnošću ili gospodarstvom, model nam može ponuditi sasvim drugačiju podjelu koja je statistički opravdana, ali ne odgovara na naše pitanje.</p>
+<p>Tematski model s početnim riječima nalazi se između te dvije krajnosti. Istraživač za svaku temu koja ga zanima zada nekoliko <strong>početnih riječi</strong> (eng. <em>seed words</em>) koje modelu služe kao sidro oko kojeg će se tema oblikovati, a model zatim sam pronalazi ostale riječi koje se pojavljuju u istom kontekstu. Tako se teorijsko znanje unosi u model, ali se istraživač ne mora osloniti na krut i nepotpun popis riječi. Početne riječi mogu se zatim postupno dorađivati pa konačne teme ovise i o odlukama istraživača i o obrascima koje je model pronašao u tekstu. Autorica naglašava da takav pristup povećava i razumljivost i ponovljivost tema jer su teme djelomično određene unaprijed, a ipak proizlaze iz podataka.</p>
+<p>Generalno, nenadzirane metode odgovaraju induktivnom, a nadzirane deduktivnom istraživanju, ali i da se ta granica u praksi često briše. Tematski model s početnim riječima dobar je primjer upravo takvog brisanja granica jer u jednoj metodi spaja induktivnu i deduktivnu logiku. Istraživač unosi ono što zna iz teorije, a model mu pokazuje što u tekstu postoji osim toga. Kad istraživač zatim pogleda rezultate, doradi početne riječi i ponovno procijeni model, on se kreće naprijed i natrag između podataka i teorije što je bliže abduktivnoj logici.</p>
+<p>Autorica istu metodu koristi na tri različita načina, što pokazuje koliko je ona prilagodljiva. U prvom eseju njome mjeri koliko su u objavama na forumu prisutna unaprijed određena tumačenja imigracije. U trećem eseju njome otkriva i mjeri usporedive strukture značenja u dvje zbirkame tekstova koje su napisali vrlo različiti ljudi vrlo različitim rječnikom. U četvrtom eseju njome mjeri političke sklonosti korisnika i otkriva skupine svakodnevnih interesa među profilima koje korisnici prate. Jedna metoda tako služi i za mjerenje i za otkrivanje, odnosno za dva od tri istraživačkih zadataka o kojima smo govorili u prethodnom poglavlju.</p>
+</section>
+<section id="četiri-eseja" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="četiri-eseja"><span class="header-section-number">3.5</span> Četiri eseja</h2>
+<p>Svaki se esej bavi drugim dijelom istog pitanja. Prva dva eseja bave se kratkoročnim učincima terorističkih napada na forumu i u općoj populaciji, treći esej bavi se izbjegličkom krizom i odnosom medija i foruma, a četvrti povezanošću svakodnevnih interesa i političkih sklonosti. U nastavku ćemo za svaki esej pogledati pitanje, podatke, ulogu analize teksta i glavni nalaz.</p>
+<section id="prvi-esej-i-rasprava-na-forumu-nakon-terorističkih-napada" class="level3" data-number="3.5.1">
+<h3 data-number="3.5.1" class="anchored" data-anchor-id="prvi-esej-i-rasprava-na-forumu-nakon-terorističkih-napada"><span class="header-section-number">3.5.1</span> Prvi esej i rasprava na forumu nakon terorističkih napada</h3>
+<p>Prvi esej koji je autorica napisala zajedno s Miriam Hurtado Bodell, polazi od jednog nedostatka dosadašnjih istraživanja. Podaci s društvenih mreža često se koriste kao svojevrsni senzor koji pokazuje kako se javna rasprava mijenja nakon velikih događaja, ali rijetko tko pita <em>zašto</em> do te promjene dolazi. Esej zato provjerava koliko promjeni u raspravi doprinosi promjena unutar pojedinaca, a koliko promjena sastava sudionika.</p>
+<p>Autorice su analizirale 664000 objava o imigraciji na forumu Flashback iz razdoblja od 2010. do 2020. godine i promatrale 37 džihadističkih terorističkih napada u Švedskoj i Europi. Pomoću tematskog modela s početnim riječima izmjerile su koliko su u objavama prisutna tri tumačenja imigracije, i to imigracija kao pitanje kulture, kao pitanje sigurnosti i kao pitanje gospodarstva, a zatim su usporedile kako su ta tumačenja bila zastupljena prije i poslije napada. Budući da Flashback bilježi koji je korisnik napisao koju objavu, mogle su pratiti iste korisnike prije i poslije napada, ali i vidjeti tko se u raspravu uključio, a tko se iz nje povukao.</p>
+<p>Rezultati pokazuju da promjenu u raspravi objašnjavaju i jedan i drugi mehanizam, dakle i to <em>kako</em> korisnici govore o imigraciji i to <em>tko</em> o njoj govori. Promjena unutar pojedinaca ipak je mnogo važnija jer objašnjava gotovo 80 % promjene koja se opaža na razini cijele rasprave. Drugim riječima, korisnici foruma koji raspravljaju o imigraciji nakon napada doista mijenjaju način na koji o njoj pišu.</p>
+<p>Ovaj esej dobro pokazuje zašto je za neka pitanja nužno imati tekstove na razini pojedinca. Kad bismo imali samo ukupan udio pojedinih tumačenja u svim objavama, vidjeli bismo da se rasprava promijenila, ali ne bismo mogli reći je li se to dogodilo zato što su ljudi promijenili način govora ili zato što su se promijenili ljudi koji govore. Oba bi mehanizma ostavila isti trag u ukupnim brojevima pa ih je moguće razlikovati samo ako znamo tko je što napisao. Esej tako u praksi pokazuje kako izgleda Colemanov čamac jer se makrodogađaj, odnosno napad, povezuje s promjenom javnog diskursa preko postupaka pojedinaca.</p>
+</section>
+<section id="drugi-esej-i-stavovi-građana-nakon-terorističkih-napada" class="level3" data-number="3.5.2">
+<h3 data-number="3.5.2" class="anchored" data-anchor-id="drugi-esej-i-stavovi-građana-nakon-terorističkih-napada"><span class="header-section-number">3.5.2</span> Drugi esej i stavovi građana nakon terorističkih napada</h3>
+<p>Drugi esej koji je autorica napisala s Christianom Czymarom i Frankom van Tubergenom, prelazi s foruma na opću populaciju i sa Švedske na Europu. Dosadašnja istraživanja o tome kako terorizam utječe na stavove prema imigraciji dala su proturječne rezultate pa autori pretpostavljaju da te razlike može objasniti medijska pozornost. Ako su mediji prije napada mnogo pisali o imigraciji, napad bi mogao snažnije utjecati na stavove jer su ljudi već pripremljeni da ga povežu s imigracijom.</p>
+<p>Kako bi to provjerili, autori su istražili učinak 38 džihadističkih napada u 19 europskih zemalja između 2013. i 2019. godine. Koristili su pristup prirodnog eksperimenta na više mjesta što znači da su za svaki napad usporedili odgovore ispitanika Europskog društvenog istraživanja koji su anketirani neposredno prije napada s odgovorima onih koji su anketirani neposredno poslije njega. Budući da trenutak anketiranja ne ovisi o napadu, te se dvije skupine ispitanika ne bi trebale sustavno razlikovati ni po čemu osim po tome jesu li napad već doživjele. Medijsku pozornost izmjerili su pomoću 6,5 milijuna objava s Twitter profila najvećih novina u tim zemljama, a pri čemu su rječnikom prepoznali objave o imigraciji i tako procijenili koliko se o imigraciji pisalo prije svakog napada.</p>
+<p>Rezultati su iznenadili i same autore. Teroristički napadi imali su vrlo malen prosječni učinak na stavove prema imigraciji, a za gotovo sve zemlje i gotovo sve napade učinak nije ni postojao. Suprotno očekivanjima, napadi nisu utjecali na stavove ni onda kad su mediji prije napada pojačano pisali o imigraciji, a iznimku je činio tek manji broj napada s malo žrtava.</p>
+<p>U ovom eseju analiza teksta nema glavnu ulogu, ali je nezamjenjiva jer bez nje ne bi bilo moguće izmjeriti medijsko okruženje u 19 zemalja i na mnogo jezika. Esej je dobar primjer onoga što autorica smatra jednom od najvažnijih poruka disertacije, a to je da tekstualne digitalne tragove treba povezivati s tradicionalnim izvorima podataka poput anketa. Esej je i dobar primjer jednostavne mjere jer brojanje objava koje sadrže ključne riječi nije složena metoda, ali je bila dovoljna za pitanje koliko se o nekoj temi piše. To je u skladu s načelom iz prethodnog poglavlja da najbolja metoda ovisi o zadatku i da jednostavniji model katkad daje korisnije rezultate.</p>
+</section>
+<section id="treći-esej-i-odnos-medija-i-foruma" class="level3" data-number="3.5.3">
+<h3 data-number="3.5.3" class="anchored" data-anchor-id="treći-esej-i-odnos-medija-i-foruma"><span class="header-section-number">3.5.3</span> Treći esej i odnos medija i foruma</h3>
+<p>Treći esej koji je autorica napisala s Miriam Hurtado Bodell, Månsom Magnussonom i Marcom Keuschniggom, vraća se Švedskoj i pitanju odnosa među sferama javnog diskursa. Polazi od toga da različite skupine istu stvarnost mogu tumačiti različito, ali da u sociologiji ne postoji dogovor o tome kako takve razlike sustavno mjeriti na velikim količinama podataka. Esej zato značenje imigracije shvaća kao mrežu povezanih tumačenja i pita je li izbjeglička kriza 2015. i 2016. godine značenja u novinama i na forumu približila ili udaljila.</p>
+<p>Za to su autori trebali usporediti dvije vrlo različite zbirke tekstova, s jedne strane naslovnice četiri najvećih švedskih novina, a s druge strane 16 milijuna objava s Flashbacka iz razdoblja od 2008. do 2020. godine. Novinari i korisnici foruma pišu o istim temama posve različitim jezikom pa bi tematski model procijenjen zasebno na svakoj zbirci vjerojatno dao teme koje se ne mogu izravno uspoređivati. Autori su zato tematski model s početnim riječima procijenili na objedinjenoj zbirci u kojoj su zajedno i novinski i forumski tekstovi. Na taj su način u obje zbirke mogli prepoznati dokumente koji govore o imigraciji i u njima izmjeriti ista tumačenja, čak i kad su ona izražena različitim riječima. Iz tih su tumačenja zatim za svaku sferu i svako razdoblje izgradili mrežu značenja, a mreže su međusobno usporedili.</p>
+<p>Rezultati djelomično potvrđuju obje hipoteze o kojima smo govorili u teorijskom dijelu, ali u različitim razdobljima. Tijekom izbjegličke krize mreže značenja u novinama i na forumu postale su sličnije, a što potvrđuje hipotezu o približavanju. Do približavanja pritom nije došlo zato što bi se jedna sfera prilagodila drugoj, nego zato što su se i novinari i korisnici foruma pomaknuli jedni prema drugima, i to ponajprije u rubnim tumačenjima, dok su središnja tumačenja ostala uglavnom ista. Kad je kriza prošla, značenja su se ponovno razišla, i to više nego što su se razlikovala prije krize. Kriza je, dakle, javni diskurs kratkoročno uskladila, a dugoročno ga podijelila.</p>
+<p>Ovaj esej najbolje pokazuje metodološki doprinos disertacije. Relacijski pristup značenju dugo je bio prije svega teorijska ideja, a ovdje je pretvoren u mjeru koja se može primijeniti na desetke milijuna tekstova. Esej pokazuje i koliko je važno pažljivo izgraditi korpus jer bi usporedba dviju sfera bila nemoguća da su modeli procijenjeni zasebno. Mrežni prikaz, osim toga, ne pokazuje samo da su se značenja približila, nego i kako se to dogodilo jer otkriva koja su tumačenja promijenila svoj položaj u mreži.</p>
+</section>
+<section id="četvrti-esej-i-politika-svakodnevnih-interesa" class="level3" data-number="3.5.4">
+<h3 data-number="3.5.4" class="anchored" data-anchor-id="četvrti-esej-i-politika-svakodnevnih-interesa"><span class="header-section-number">3.5.4</span> Četvrti esej i politika svakodnevnih interesa</h3>
+<p>Četvrti esej koji je autorica napisala s Felixom Lennertom, Elidom Izani Ibrahim i Miriam Hurtado Bodell, nosi šaljiv naslov <em>Do Liberals Drive Volvos Everywhere?</em>, odnosno voze li ljevičari svugdje volvo. Pitanje koje stoji iza naslova ozbiljno je i tiče se toga kako se svakodnevni interesi, poput hrane, sporta ili načina provođenja slobodnog vremena, povezuju s političkim identitetom. Ranija istraživanja pokazala su da su takvi interesi u Sjedinjenim Američkim Državama snažno povezani s političkim opredjeljenjem, ali tamo postoje samo dvije velike stranke. Esej zato pita vrijedi li to i u zemlji s mnogo stranaka, kao što je Švedska.</p>
+<p>Autori su koristili podatke o 11292 politički angažirana korisnika Twittera i profilima koje oni prate. Političke sklonosti korisnika procijenili su prema tome koje političare prate, a svakodnevne interese prema tome koje nepolitičke profile prate, poput sportskih klubova, muzeja ili medija. Za otkrivanje skupina interesa koristili su <strong>grupiranje s mješovitim članstvom</strong> (eng. <em>mixed-membership clustering</em>) što je ista vrsta modela kojoj pripadaju i tematski modeli, kao što se vidi i na karti metoda iz prethodnog poglavlja. Takav model možemo zamisliti tako da je svaki korisnik jedan dokument, a svaki profil koji prati jedna riječ u tom dokumentu. Kao što se dokument može sastojati od više tema, tako i korisnik može u različitoj mjeri pripadati različitim skupinama interesa.</p>
+<p>Rezultati pokazuju da se politički angažirani korisnici Twittera u Švedskoj prema svojim svakodnevnim interesima dijele u dva široka tabora i da se ta podjela dobro poklapa s njihovim političkim sklonostima. Ljevičari češće prate profile povezane s ljudskim pravima, zaštitom okoliša i kulturom, dok desničari češće prate profile povezane s financijama, sportom i sigurnošću. Podjela pritom više odgovara ideološkoj osi lijevo i desno nego pojedinim strankama pa se simpatizeri različitih stranaka istog bloka po interesima ne razlikuju mnogo. Neki interesi ipak nadilaze političke podjele, a upravo oni mogu biti prostor u kojem se ljudi različitih uvjerenja susreću.</p>
+<p>Ovaj esej pokazuje da metode analize teksta nisu ograničene na tekst. Tematski model ne zna da radi s riječima, nego samo s matricom u kojoj su reci jedinice, a stupci obilježja koja se u njima pojavljuju. Ako umjesto dokumenata i riječi u matricu stavimo korisnike i profile koje oni prate, isti model može otkriti skupine interesa. To je još jedan razlog zašto je u prethodnom poglavlju bilo važno razumjeti kako tekst postaje matrica jer tek tada vidimo koliko se te metode mogu široko primijeniti.</p>
+</section>
+</section>
+<section id="što-disertacija-govori-o-kulturnoj-promjeni" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="što-disertacija-govori-o-kulturnoj-promjeni"><span class="header-section-number">3.6</span> Što disertacija govori o kulturnoj promjeni</h2>
+<p>Kad se rezultati sva četiri eseja povežu, dobiva se slika koja je složenija od onoga što bi se moglo očekivati. Velike krize i iznenadni događaji doista mijenjaju javni diskurs, ali ne mijenjaju sve njegove dijelove na isti način.</p>
+<p>Prvi važan nalaz je da događaji mijenjaju i to tko na društvenim mrežama govori o imigraciji i to kako o njoj govori, ali gotovo ne utječu na stavove prosječnih građana. Događaji koji se dogode bliže ljudima pritom imaju snažniji učinak od onih koji se dogode daleko, iako se često misli da je internet izbrisao udaljenosti. Drugi je nalaz da se promjena unutar pojedinaca događa u nekim sferama, a u drugima ne. Korisnici foruma koji su sami odabrali raspravljati o imigraciji, nakon napada snažno mijenjaju način na koji o njoj govore, dok se stavovi reprezentativnih uzoraka stanovništva gotovo ne mijenjaju. Rezultati za forum tako podupiru gledište da je kultura pojedinca fleksibilna, a rezultati za opću populaciju gledište da je stabilna pa autorica smatra da se ta teorijska proturječnost može razriješiti upravo proučavanjem različitih sfera.</p>
+<p>Iz toga proizlazi i jedna važna pouka za svakoga tko proučava društvene mreže. Rasprava na mrežama može ostaviti dojam da se raspoloženje cijelog društva naglo promijenilo, a zapravo se promijenilo samo raspoloženje onih koji su glasni, dok većina, čiji glas obično ne čujemo, ostaje pri svojim stavovima. Zato rezultate dobivene na podacima s društvenih mreža treba, kad god je moguće, staviti u kontekst pomoću anketnih podataka.</p>
+<p>Treći je nalaz da ista tumačenja mogu biti stabilna dugoročno, a fleksibilna kratkoročno. Javni se diskurs nakon krize ili napada brzo pomakne, ali se s vremenom vraća prema ranijim obrascima pa ostaje otvoreno pitanje mogu li mnogi kratkoročni pomaci jednom dovesti do trajne promjene. Četvrti je nalaz da se različite dimenzije značenja različito ponašaju jer ljudi nakon napada mijenjaju način na koji tumače imigraciju, ali uglavnom ne mijenjaju svoj stav prema njoj. Autorica zato naglašava da treba razlikovati vrednovanje, odnosno stav o tome je li nešto dobro ili loše, od tumačenja, odnosno toga s čime se nešto povezuje.</p>
+<p>Peti je nalaz da veliki mediji imaju manju ulogu nego što se često misli. Ni medijska pozornost prije napada ni medijski diskurs tijekom krize nisu u velikoj mjeri oblikovali stavove građana i tumačenja korisnika foruma, a što dovodi u pitanje poznatu tezu da mediji određuju o čemu javnost razmišlja. Na kraju, disertacija pokazuje koliko je korisno kulturu promatrati kao mrežu jer se pomoću mreža može vidjeti kako se značenja približavaju i kako se svakodnevni interesi povezuju u političke tabore.</p>
+</section>
+<section id="što-možemo-naučiti-o-analizi-teksta" class="level2" data-number="3.7">
+<h2 data-number="3.7" class="anchored" data-anchor-id="što-možemo-naučiti-o-analizi-teksta"><span class="header-section-number">3.7</span> Što možemo naučiti o analizi teksta</h2>
+<p>Ova disertacija nije važna samo zbog onoga što govori o imigraciji i kulturnoj promjeni, nego i zbog onoga što nas uči o tome kako se radi dobro istraživanje pomoću teksta. Mnoge od tih pouka nadovezuju se na načela o kojima smo govorili u prethodnom poglavlju.</p>
+<ul>
+<li><p>Istraživanje kreće od <strong>teorijskog pitanja</strong>, a ne od podataka ili metode. Autorica nije počela tako da je preuzela milijune objava i potražila u njima zanimljive obrasce, nego je pošla od teorijske rasprave o fleksibilnosti i stabilnosti kulture i zatim tražila podatke i metode koji o njoj mogu nešto reći. To je u skladu s načelom da su teorija i poznavanje područja nužni za nacrt istraživanja, a autorica i sama upozorava da metode analize teksta nisu nastale za potrebe sociologije pa istraživač mora paziti da metoda ne određuje pitanja koja si postavlja.</p></li>
+<li><p>Na neka se pitanja može odgovoriti samo s <strong>podacima na razini pojedinca</strong>. Prvi esej pokazuje da ukupni brojevi mogu sakriti mehanizam koji ih je proizveo, pa kad nas zanima zašto se nešto promijenilo, a ne samo da se promijenilo, moramo znati tko je napisao koji tekst.</p></li>
+<li><p><strong>Jedan izvor rijetko je dovoljan</strong>. Forum pokazuje kako ljudi stvarno govore, ali ne predstavlja društvo, dok anketa predstavlja društvo, ali ne bilježi govor. Tek povezivanjem tih izvora autorica je mogla pokazati da se forum mijenja, a opća populacija ne. To je primjer metodološkog krpanja o kojem smo govorili u prethodnom poglavlju u kojem svaka metoda i svaki izvor obavljaju svoj dio posla.</p></li>
+<li><p>Metodu treba <strong>prilagoditi podacima i pitanju</strong>. Za višejezične naslove na Twitteru autorica je koristila jednostavan rječnik, za objave na forumu tematski model s početnim riječima, a za usporedbu dvije vrlo različite zbirke isti je model procijenila na objedinjenom korpusu. Nijedna od tih metoda nije najbolja općenito, ali je svaka bila najbolja za svoj zadatak.</p></li>
+<li><p>Tematski model s početnim riječima pokazuje da <strong>indukcija i dedukcija nisu suprotnosti</strong>. Istraživač može u model unijeti ono što zna iz teorije, a da mu model i dalje pokaže ono što nije predvidio.</p></li>
+<li><p><strong>Pristup podacima nije zajamčen</strong>. Novinski tekstovi zaštićeni su autorskim pravom, a podaci s Twittera danas se više ne mogu prikupiti na isti način pa dio istraživanja nije moguće ponoviti. Autorica upozorava da je ograničavanje pristupa podacima s velikih platformi sve češće i da će sociolozi morati pronalaziti nove načine prikupljanja digitalnih tragova, primjerice na manjim, lokalnim platformama poput Flashbacka.</p></li>
+<li><p><strong>Etika je dio nacrta istraživanja</strong>, a ne naknadni dodatak.</p></li>
+</ul>
+<p>Jednu stvar valja posebno istaknuti. Uvodni dio disertacije ne opisuje detaljno kako su provjereni rezultati tematskih modela jer se to nalazi u samim esejima. U prethodnom smo poglavlju ipak vidjeli da svaku mjeru dobivenu iz teksta treba provjeriti, pa je korisno zapitati se kako bismo to učinili u ovom istraživanju. Bismo li pročitali uzorak objava za koje je model procijenio da ih prevladava sigurnosno tumačenje i provjerili govore li one doista o sigurnosti? Bi li stručnjak za švedsku politiku početne riječi i teme smatrao smislenima? Ponašaju li se mjere onako kako bismo očekivali, primjerice raste li sigurnosno tumačenje nakon napada? Takva pitanja pripadaju valjanosti na prvi pogled i hipoteznoj valjanosti, a čitatelj svakog istraživanja koje koristi analizu teksta trebao bi ih postaviti.</p>
+</section>
+<section id="etička-pitanja" class="level2" data-number="3.8">
+<h2 data-number="3.8" class="anchored" data-anchor-id="etička-pitanja"><span class="header-section-number">3.8</span> Etička pitanja</h2>
+<p>Disertacija posvećuje posebnu pozornost etičkim i pravnim pitanjima, a sve istraživačke projekte koji su u nju uključeni odobrilo je švedsko tijelo za etičku procjenu istraživanja. Svaki izvor podataka pritom otvara drugačija pitanja.</p>
+<p>Kod novinskih tekstova glavno je pitanje autorsko pravo, zbog kojeg se cijeli tekstovi mogu analizirati samo u knjižnici, a uz radove se mogu objaviti samo varijable izvedene iz tekstova, a ne i sami tekstovi. Novinski tekstovi mogu sadržavati i osobne podatke novinara i ljudi o kojima se piše pa su iz njih izvedene samo skupne mjere. Kod podataka s Twittera problem je dvostruk. Uvjeti pod kojima su podaci prikupljeni zabranjuju njihovo daljnje dijeljenje, a podaci sadrže i stvarna imena korisnika koja su istraživači koristili za procjenu spola te njihove političke sklonosti, procijenjene prema praćenim političarima, koje se prema švedskom zakonu smatraju osjetljivim podacima. Zato se izvorni podaci s Twittera ne mogu dijeliti, a za njihovu je pohranu i korištenje trebalo osigurati posebnu zaštitu.</p>
+<p>Flashback u svojim pravilima ne spominje prikupljanje podataka za istraživanje, ali ga švedski istraživači već dugo koriste, a korisnicima je zabranjeno otkrivati podatke po kojima bi ih se moglo prepoznati. Autorica je korisnička imena zamijenila jedinstvenim oznakama i izvorna imena izbrisala, a rezultate prikazuje samo kao procjene za skupine, nikad za pojedince. Anketni podaci analizirani su prema europskoj Općoj uredbi o zaštiti podataka i uvjetima korištenja ankete.</p>
+<p>Postoji i jedno šire etičko pitanje koje se ne tiče samih podataka, nego teme. Imigracija, terorizam i političke podjele snažno su politizirane teme pa netočan prikaz ili pogrešno tumačenje rezultata mogu privući pozornost medija i izložiti imigrantske zajednice ili druge ranjive skupine šteti. Zato istraživač mora dobro promisliti i o tome kako će rezultate predstaviti javnosti. Ovo je važna pouka i za istraživanja u hrvatskom kontekstu jer odgovornost istraživača ne prestaje kad je analiza gotova.</p>
+</section>
+<section id="zaključak" class="level2" data-number="3.9">
+<h2 data-number="3.9" class="anchored" data-anchor-id="zaključak"><span class="header-section-number">3.9</span> Zaključak</h2>
+<p>Disertacija Anastasije Menshikove pokazuje da računalna analiza teksta omogućuje proučavanje kulturne promjene kao kolektivne pojave koja nastaje iz odnosa među pojedincima i skupinama. Njezina vrijednost za nas nije samo u nalazima o imigraciji, nego i u tome što pokazuje kako se teorijsko pitanje pretvara u istraživački nacrt. Pitanje o tome je li kultura fleksibilna ili stabilna postalo je pitanje o promjeni unutar pojedinaca i promjeni sastava sudionika, a to je pitanje zatim zahtijevalo tekstove za koje znamo tko ih je napisao. Pitanje o tome približava li kriza različite skupine postalo je pitanje o mrežama značenja, a ono je zahtijevalo metodu koja može izmjeriti ista tumačenja u vrlo različitim tekstovima.</p>
+<p>Autorica na kraju ističe i da odnos sociologije i analize teksta ne mora biti jednosmjeran. Metode analize teksta preuzete su iz obrade prirodnoga jezika i nisu nastale za potrebe sociologije pa istraživanja koja ih koriste često postavljaju samo ona pitanja koja metode dopuštaju. Sociološko razmišljanje može pomoći da se te metode prilagode društvenim pitanjima, kako metoda ne bi određivala što istraživač proučava.</p>
+<p>Slična se istraživanja mogu provesti i u hrvatskom kontekstu. Rasprave o iseljavanju, o stranim radnicima, o pandemiji ili o potresima ostavile su goleme tragove u medijima, na portalima, u komentarima i na društvenim mrežama, a te bismo tragove mogli proučavati na sličan način. Prije nego što to učinimo, potrebno je naučiti kako se tekstovi prikupljaju, pripremaju, opisuju i analiziraju, a upravo time bavit će se ostatak ovog udžbenika.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./1_1_tekst_kao_podatak.html" class="pagination-link" aria-label="Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./2_1_znakovni_nizovi.html" class="pagination-link" aria-label="Znakovni nizovi">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

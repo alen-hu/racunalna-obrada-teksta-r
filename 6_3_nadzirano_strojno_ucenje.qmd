@@ -60,7 +60,7 @@ download_petitions <- function(url, query, prefix) {
       tmp <- paste0(file, ".tmp")
       request(url) |>
         req_url_query(!!!query, page = page) |>
-        req_user_agent("Analiza teksta u R-u") |>
+        req_user_agent("Racunalna obrada teksta u R-u") |>
         req_timeout(60) |>
         req_retry(max_tries = 5, retry_on_failure = TRUE, backoff = \(attempt) 30) |>
         req_perform(path = tmp)
@@ -94,7 +94,7 @@ Arhiva peticije poreda po broju potpisa, a mnoge peticije imaju jednak broj potp
 # Potpun popis objavljenih peticija iz saziva 2019.–2024.
 request("https://petition.parliament.uk/archived/petitions.csv") |>
   req_url_query(parliament = 4, state = "published") |>
-  req_user_agent("Analiza teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u") |>
   req_timeout(300) |>
   req_perform(path = "data/petitions_2019_published.csv")
 
@@ -114,7 +114,7 @@ for (id in missing) {
   if (file.exists(file) && !is.null(read_page(file))) next
   tmp <- paste0(file, ".tmp")
   request(sprintf("https://petition.parliament.uk/archived/petitions/%d.json", id)) |>
-    req_user_agent("Analiza teksta u R-u") |>
+    req_user_agent("Racunalna obrada teksta u R-u") |>
     req_timeout(60) |>
     req_retry(max_tries = 5, retry_on_failure = TRUE, backoff = \(attempt) 30) |>
     req_perform(path = tmp)
@@ -574,14 +574,14 @@ collect_metrics(success_results) |>
 
 Rezultati pokazuju problem neuravnoteženih kategorija. Uz jaču regularizaciju točnost raste do 92,8 %, ali osjetljivost pada na nulu. Model tada za svaku peticiju predviđa neuspjeh i ne prepoznaje nijednu uspješnu peticiju, a točnost je visoka samo zato što je neuspjeh čest. Najveći ROC AUC, 0,610, model postiže uz slabu regularizaciju, ali i tada prepoznaje samo 1,3 % uspješnih peticija jer im rijetko pridaje vjerojatnost veću od 0,5.
 
-Jedan od načina na koji se modelu može pomoći s neuravnoteženim kategorijama je **poduzorkovanje** (engl. *downsampling*). Pri učenju se iz češće kategorije nasumično uklanja dio tekstova tako da obje kategorije budu jednako zastupljene. Funkcija `step_downsample()` iz paketa `themis` to radi kao posljednji korak recepta pa se značajke i dalje određuju na svim tekstovima, a poduzorkovanje utječe samo na učenje modela. Poduzorkovanje se primjenjuje samo na skup za učenje, a ne na tekstove za koje model predviđa.
+Jedan od načina na koji se modelu može pomoći s neuravnoteženim kategorijama je **poduzorkovanje** (engl. *downsampling*). Pri učenju se iz češće kategorije nasumično uklanja dio tekstova tako da obje kategorije budu jednako zastupljene. Funkcija `step_downsample()` iz paketa `themis` to radi kao posljednji korak recepta pa se značajke i dalje određuju na svim tekstovima, a poduzorkovanje utječe samo na učenje modela. Poduzorkovanje se primjenjuje samo na skup za učenje, a ne na tekstove za koje model predviđa. Budući da se tekstovi uklanjaju nasumično, argumentom `seed` zadajemo početnu vrijednost generatora slučajnih brojeva kako bi rezultat bio ponovljiv.
 
 ```{r}
 #| cache: true
 # Recept s poduzorkovanjem
 success_workflow_down <- success_workflow |>
   update_recipe(
-    success_recipe |> step_downsample(success),
+    success_recipe |> step_downsample(success, seed = 1234),
     blueprint = sparse_blueprint
   )
 

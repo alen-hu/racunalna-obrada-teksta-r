@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Analiza teksta gotovo uvijek radi s tekstovima koje su napisali ili izgovorili stvarni ljudi. U ovom poglavlju pokazujemo što o tome kažu istraživačka etika i europsko i hrvatsko pravo, a zatim na saborskim raspravama iz 2021. godine u R-u provodimo ono što se od istraživača u praksi očekuje, od pristojnog prikupljanja podataka i pseudonimizacije do dokumentiranja podataka i ponovljivosti.">
+
+<title>26&nbsp; Etika, pravni okvir i istraživačka praksa – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" rel="next">
+<link href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</a></li><li class="breadcrumb-item"><a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</a></li><li class="breadcrumb-item"><a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></h1>
+                  <div>
+        <div class="description">
+          Analiza teksta gotovo uvijek radi s tekstovima koje su napisali ili izgovorili stvarni ljudi. U ovom poglavlju pokazujemo što o tome kažu istraživačka etika i europsko i hrvatsko pravo, a zatim na saborskim raspravama iz 2021. godine u R-u provodimo ono što se od istraživača u praksi očekuje, od pristojnog prikupljanja podataka i pseudonimizacije do dokumentiranja podataka i ponovljivosti.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#zašto-podaci-su-već-javni-nije-dovoljno" id="toc-zašto-podaci-su-već-javni-nije-dovoljno" class="nav-link active" data-scroll-target="#zašto-podaci-su-već-javni-nije-dovoljno"><span class="header-section-number">26.1</span> Zašto „podaci su već javni” nije dovoljno</a></li>
+  <li><a href="#pravni-okvir" id="toc-pravni-okvir" class="nav-link" data-scroll-target="#pravni-okvir"><span class="header-section-number">26.2</span> Pravni okvir</a>
+  <ul class="collapse">
+  <li><a href="#osobni-podaci" id="toc-osobni-podaci" class="nav-link" data-scroll-target="#osobni-podaci"><span class="header-section-number">26.2.1</span> Osobni podaci</a></li>
+  <li><a href="#autorsko-pravo-i-rudarenje-teksta" id="toc-autorsko-pravo-i-rudarenje-teksta" class="nav-link" data-scroll-target="#autorsko-pravo-i-rudarenje-teksta"><span class="header-section-number">26.2.2</span> Autorsko pravo i rudarenje teksta</a></li>
+  <li><a href="#uvjeti-korištenja-platformi-i-pristup-podacima" id="toc-uvjeti-korištenja-platformi-i-pristup-podacima" class="nav-link" data-scroll-target="#uvjeti-korištenja-platformi-i-pristup-podacima"><span class="header-section-number">26.2.3</span> Uvjeti korištenja platformi i pristup podacima</a></li>
+  <li><a href="#umjetna-inteligencija" id="toc-umjetna-inteligencija" class="nav-link" data-scroll-target="#umjetna-inteligencija"><span class="header-section-number">26.2.4</span> Umjetna inteligencija</a></li>
+  </ul></li>
+  <li><a href="#planiranje-istraživanja" id="toc-planiranje-istraživanja" class="nav-link" data-scroll-target="#planiranje-istraživanja"><span class="header-section-number">26.3</span> Planiranje istraživanja</a></li>
+  <li><a href="#prikupljanje-podataka-s-weba" id="toc-prikupljanje-podataka-s-weba" class="nav-link" data-scroll-target="#prikupljanje-podataka-s-weba"><span class="header-section-number">26.4</span> Prikupljanje podataka s weba</a></li>
+  <li><a href="#imena-u-tekstu-i-pseudonimizacija" id="toc-imena-u-tekstu-i-pseudonimizacija" class="nav-link" data-scroll-target="#imena-u-tekstu-i-pseudonimizacija"><span class="header-section-number">26.5</span> Imena u tekstu i pseudonimizacija</a></li>
+  <li><a href="#kad-uklanjanje-imena-nije-dovoljno" id="toc-kad-uklanjanje-imena-nije-dovoljno" class="nav-link" data-scroll-target="#kad-uklanjanje-imena-nije-dovoljno"><span class="header-section-number">26.6</span> Kad uklanjanje imena nije dovoljno</a></li>
+  <li><a href="#izravni-identifikatori" id="toc-izravni-identifikatori" class="nav-link" data-scroll-target="#izravni-identifikatori"><span class="header-section-number">26.7</span> Izravni identifikatori</a></li>
+  <li><a href="#jezični-modeli" id="toc-jezični-modeli" class="nav-link" data-scroll-target="#jezični-modeli"><span class="header-section-number">26.8</span> Jezični modeli</a></li>
+  <li><a href="#dokumentiranje-podataka" id="toc-dokumentiranje-podataka" class="nav-link" data-scroll-target="#dokumentiranje-podataka"><span class="header-section-number">26.9</span> Dokumentiranje podataka</a></li>
+  <li><a href="#ponovljivost-i-transparentnost" id="toc-ponovljivost-i-transparentnost" class="nav-link" data-scroll-target="#ponovljivost-i-transparentnost"><span class="header-section-number">26.10</span> Ponovljivost i transparentnost</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U dosadašnjim poglavljima analizirali smo romane, saborske rasprave, opise istraživačkih projekata i knjige. O tome smijemo li te tekstove uopće prikupljati, kako ih smijemo čuvati i što smijemo objaviti govorili smo samo usput. To nije zato što su ta pitanja manje važna od metoda. Naprotiv, pogreška u metodi daje loš rezultat, a pogreška u postupanju s podacima može naštetiti stvarnim ljudima, prekršiti zakon ili onemogućiti objavu cijelog istraživanja.</p>
+<p>Ovo poglavlje ima dva dijela. U prvom ukratko objašnjavamo zašto javno dostupni tekstovi nisu automatski i etički upotrebljivi i koji su propisi Europske unije i Republike Hrvatske za analizu teksta najvažniji. U drugom, većem dijelu pokazujemo kako se to radi u praksi. Prikupljanje s weba provodimo pristojno i bilježimo podrijetlo podataka. U saborskim raspravama pronalazimo imena i zamjenjujemo ih pseudonimima, a zatim provjeravamo zašto to često nije dovoljno. Pokazujemo kako prepoznati izravne identifikatore poput OIB-a, kako dokumentirati skup podataka i kako zabilježiti sve što je potrebno da bi drugi mogli ponoviti analizu.</p>
+<section id="zašto-podaci-su-već-javni-nije-dovoljno" class="level2" data-number="26.1">
+<h2 data-number="26.1" class="anchored" data-anchor-id="zašto-podaci-su-već-javni-nije-dovoljno"><span class="header-section-number">26.1</span> Zašto „podaci su već javni” nije dovoljno</h2>
+<p>Godine 2008. skupina sociologa objavila je za druge istraživače podatke s Facebookovih profila cijele generacije studenata jednog američkog sveučilišta. Skup je obuhvaćao oko 1700 profila, a istraživači su poduzeli niz mjera za zaštitu privatnosti. Imena i identifikacijski brojevi studenata uklonjeni su, podatke je odobrilo etičko povjerenstvo, a korisnici skupa morali su potpisati da neće pokušavati prepoznati ispitanike. Unatoč tome, sveučilište je prepoznato za nekoliko dana, i to bez pristupa samim podacima. Dovoljni su bili javni opis varijabli s brojem studenata, popisom neobičnih studijskih smjerova i podacima o tome da je samo po jedan student iz nekih zemalja ili saveznih država.</p>
+<p>Zimmer prenosi i obranu glavnog istraživača. Skup prema njemu ne sadrži gotovo ništa što već nije bilo na Facebooku. Upravo je to argument koji Zimmer odbacuje. Činjenica da je neki podatak negdje dostupan ne znači da ga smijemo prikupiti, spojiti s drugim podacima i ponovno objaviti jer su ljudi podatke podijelili u određenom kontekstu i s određenim očekivanjima o tome tko će ih vidjeti. Zimmer upozorava i da samo uklanjanje imena rijetko jamči anonimnost jer kombinacija spola, podrijetla, mjesta i studija često jednoznačno određuje osobu.</p>
+<p>Kako o tome misle ljudi čije tekstove analiziramo, ispitali su Fiesler i Proferes anketom među korisnicima Twittera. Gotovo dvije trećine ispitanika nije znalo da istraživači koriste javne objave za istraživanja. Njih 64,9 % smatralo je da istraživači ne bi smjeli koristiti objave bez dopuštenja, ali su stavovi jako ovisili o okolnostima. Ispitanicima je bilo važno pita li ih se za dopuštenje, o čemu je istraživanje, koliko je objava u skupu, analiziraju li se uz objave i drugi podaci o njima te citira li se objava doslovno. Većina nije željela da se uz citat navede njihovo korisničko ime. Iz toga autori izvode nekoliko praktičnih preporuka. Ako je ikako moguće, ljude treba pitati za dopuštenje ili ih barem obavijestiti, objave ne treba doslovno citirati bez dobrog razloga, a identitet autora treba objaviti samo kad korist od toga jasno nadmašuje moguću štetu.</p>
+<p>Udruženje istraživača interneta (engl. <em>Association of Internet Researchers</em>) u svojim smjernicama ne daje popis zabrana, nego pristup koji polazi od pitanja. Etika se prema njima ne rješava jednom, na početku projekta, nego je dio metode. Kad zbog istraživačkog pitanja promijenimo način prikupljanja ili analize podataka, trebamo ponovno promisliti i o etičkim posljedicama. Smjernice zato razlikuju faze istraživanja, od planiranja i prikupljanja podataka preko analize i objave do zatvaranja projekta i brisanja podataka. Tu podjelu slijedimo i u ovom poglavlju.</p>
+</section>
+<section id="pravni-okvir" class="level2" data-number="26.2">
+<h2 data-number="26.2" class="anchored" data-anchor-id="pravni-okvir"><span class="header-section-number">26.2</span> Pravni okvir</h2>
+<p>Za analizu teksta u Hrvatskoj najvažnija su četiri skupa propisa:</p>
+<ul>
+<li><p>Opća uredba o zaštiti podataka uređuje obradu osobnih podataka.</p></li>
+<li><p>Zakon o autorskom pravu i srodnim pravima (ZAPSP), koji preuzima europsku Direktivu o autorskom pravu na jedinstvenom digitalnom tržištu, uređuje smijemo li umnožavati tekstove radi analize.</p></li>
+<li><p>Akt o digitalnim uslugama uređuje pristup istraživača podacima velikih platformi.</p></li>
+<li><p>Akt o umjetnoj inteligenciji obveze onih koji razvijaju i koriste sustave umjetne inteligencije.</p></li>
+</ul>
+<p>Uz propise vrijede i licencije pod kojima su podaci objavljeni te uvjeti korištenja mrežnih stranica.</p>
+<section id="osobni-podaci" class="level3" data-number="26.2.1">
+<h3 data-number="26.2.1" class="anchored" data-anchor-id="osobni-podaci"><span class="header-section-number">26.2.1</span> Osobni podaci</h3>
+<p>Opća uredba o zaštiti podataka (engl. <em>General Data Protection Regulation</em>, GDPR) primjenjuje se na sve osobne podatke, a to su svi podaci koji se odnose na fizičku osobu koju je moguće identificirati, izravno ili neizravno. Ime je osobni podatak, ali to su i opis nečije funkcije, mjesta i događaja ako iz njih možemo zaključiti o kome je riječ. Tekstovi zato gotovo uvijek sadrže osobne podatke, kad je autor teksta nepoznat i kad se u tekstu spominju drugi ljudi.</p>
+<p>Za istraživače su važne tri razlike. Prva je razlika između pseudonimiziranih i anonimnih podataka. Pseudonimizacija znači da se podaci više ne mogu povezati s osobom bez dodatnih informacija koje se čuvaju odvojeno, primjerice bez tablice koja povezuje pseudonime s imenima. Takvi podaci i dalje su osobni podaci. Na anonimne podatke, kod kojih osobu više nije moguće identificirati nijednim sredstvom koje bi se razumno moglo upotrijebiti, Uredba se ne primjenjuje. Kao što ćemo vidjeti na saborskim raspravama, iz teksta je vrlo teško napraviti uistinu anonimne podatke.</p>
+<p>Druga je razlika između običnih i posebnih kategorija osobnih podataka. Podaci koji otkrivaju političko mišljenje, vjersko uvjerenje, etničko podrijetlo, zdravlje ili spolni život smiju se obrađivati samo iznimno. Za analizu teksta to je vrlo važno jer upravo takve informacije često tražimo. Analiza sentimenta prema strankama ili tematsko modeliranje objava na društvenim mrežama govori o političkim stavovima autora. Među iznimkama su podaci koje je osoba očito sama objavila i obrada u svrhe znanstvenog istraživanja uz odgovarajuće zaštitne mjere.</p>
+<p>Treća je razlika između općih pravila i pravila za znanstvena istraživanja. Za svaku obradu potrebna je pravna osnova, a za istraživanja na javnim ustanovama to je najčešće zadaća od javnog interesa ili legitimni interes. Uredba istraživanjima daje nekoliko olakšica. Daljnja obrada u svrhe istraživanja smatra se spojivom s izvornom svrhom, a podaci se smiju čuvati dulje. Ako podatke nismo dobili od samih ispitanika, a obavještavanje svih bilo bi nemoguće ili nerazmjerno teško, ne moramo ih pojedinačno obavijestiti. Zauzvrat Uredba traži zaštitne mjere. Treba obrađivati samo podatke koji su nužni za svrhu, a ako se svrha može postići bez identifikacije osoba, treba je tako i postići. Pseudonimizacija se izričito navodi kao jedna od takvih mjera. Za opsežnu obradu posebnih kategorija podataka obvezna je i procjena učinka na zaštitu podataka prije početka obrade.</p>
+<p>Dvije odredbe važne su za alate koje smo koristili u udžbeniku. Ako tekstove s osobnim podacima šaljemo vanjskoj usluzi, primjerice jezičnom modelu dostupnom preko API-ja, ta usluga postaje izvršitelj obrade, a s njim je potreban ugovor koji jamči zaštitu podataka. Ako je poslužitelj izvan Europskog gospodarskog prostora, riječ je i o prijenosu podataka u treću zemlju koji je dopušten samo pod posebnim uvjetima. To je jedan od razloga zašto smo jezične modele u prethodnim poglavljima pokretali lokalno.</p>
+</section>
+<section id="autorsko-pravo-i-rudarenje-teksta" class="level3" data-number="26.2.2">
+<h3 data-number="26.2.2" class="anchored" data-anchor-id="autorsko-pravo-i-rudarenje-teksta"><span class="header-section-number">26.2.2</span> Autorsko pravo i rudarenje teksta</h3>
+<p>Romani, novinski članci, znanstveni radovi i objave na blogovima autorska su djela. Da bismo ih analizirali, moramo ih umnožiti na svoje računalo, a umnožavanje je pravo nositelja autorskog prava. Za analizu teksta zato su ključne iznimke za rudarenje teksta i podataka. Rudarenje teksta i podataka je svaka automatizirana analitička tehnika kojoj je cilj analizirati tekst i podatke u digitalnom obliku radi dobivanja obrazaca, trendova i korelacija. Hrvatski zakon tu definiciju preuzima gotovo doslovno.</p>
+<p>Zakon razlikuje dvije iznimke. Prva vrijedi za znanstvene organizacije i ustanove kulturne baštine. One smiju bez odobrenja i bez naknade umnožavati djela kojima imaju zakonit pristup radi rudarenja teksta i podataka za potrebe znanstvenog istraživanja. Zakonit pristup uključuje pretplate ustanove i otvoreni pristup, a nositelji prava ovu iznimku ne mogu isključiti ugovorom. Kopije treba čuvati uz odgovarajuću razinu sigurnosti, a smiju se zadržati za potrebe istraživanja, uključujući provjeru rezultata.</p>
+<p>Druga iznimka vrijedi za sve, pa i za tvrtke i pojedince. I ona dopušta umnožavanje radi rudarenja teksta i podataka, ali s dva ograničenja. Kopije se smiju čuvati samo onoliko koliko je potrebno za rudarenje, a iznimka ne vrijedi ako je nositelj prava na primjeren način pridržao to pravo. Za sadržaj na internetu jedini primjeren način je strojno čitljiv, primjerice metapodacima ili općim uvjetima korištenja stranice. U praksi to znači da istraživač koji ne radi u znanstvenoj organizaciji, ili radi na projektu s komercijalnim partnerom, mora provjeriti je li stranica zabranila rudarenje, primjerice u datoteci <code>robots.txt</code> ili u uvjetima korištenja.</p>
+<p>Ove iznimke odnose se na umnožavanje radi analize, a ne na objavu tekstova. Rezultate analize, poput učestalosti riječi, tema ili modela, općenito smijemo objaviti. Cijeli korpus zaštićenih tekstova ne smijemo staviti na GitHub ili u repozitorij podataka, osim ako to dopušta licencija. Zato u ovdje podatke nikad ne spremamo u repozitorij s kodom, nego čitatelja upućujemo na izvor s kojeg ih može preuzeti.</p>
+<p>Mnogi skupovi podataka za analizu teksta objavljeni su pod otvorenim licencijama. ParlaMint je, primjerice, objavljen je pod licencijom CC BY 4.0 koja dopušta umnožavanje, prilagodbu i daljnje dijeljenje uz navođenje izvora. Licencije s oznakom NC zabranjuju komercijalnu upotrebu, a licencije s oznakom SA traže da se izvedeni skupovi dijele pod istom licencijom. Licenciju svakog skupa treba zabilježiti odmah pri preuzimanju jer je kasnije često teško utvrditi pod kojim smo ga uvjetima dobili.</p>
+</section>
+<section id="uvjeti-korištenja-platformi-i-pristup-podacima" class="level3" data-number="26.2.3">
+<h3 data-number="26.2.3" class="anchored" data-anchor-id="uvjeti-korištenja-platformi-i-pristup-podacima"><span class="header-section-number">26.2.3</span> Uvjeti korištenja platformi i pristup podacima</h3>
+<p>Društvene mreže i druge platforme svojim uvjetima korištenja često zabranjuju automatsko prikupljanje podataka. Smjernice AoIR-a navode primjere platformi koje zabranjuju automatsko preuzimanje i ističu da je sporno jesu li takvi uvjeti obvezujući za istraživače čiji rad koristi društvu. Uvjeti korištenja mogu tražiti i da istraživači iz svojih skupova uklone objave koje su autori u međuvremenu obrisali. To je i etički razumno jer su ispitanici kod Fiesler i Proferesa bili posebno nezadovoljni korištenjem obrisanih objava.</p>
+<p>Akt o digitalnim uslugama istraživačima daje dva puta do podataka vrlo velikih platformi i tražilica. Provjereni istraživači mogu preko nacionalnog koordinatora za digitalne usluge tražiti pristup i podacima koji nisu javni. Pritom moraju biti povezani s istraživačkom organizacijom, neovisni o komercijalnim interesima i sposobni zaštititi osobne podatke, a rezultate moraju besplatno javno objaviti. Za podatke koji su javno dostupni na sučelju platforme, platforme moraju bez nepotrebne odgode dati pristup i istraživačima koji ispunjavaju većinu istih uvjeta i čije istraživanje pridonosi razumijevanju sistemskih rizika u Uniji. Za istraživanja koja se tiču, primjerice, dezinformacija ili govora mržnje na velikim platformama to je danas prvi put kojim treba pokušati doći do podataka.</p>
+</section>
+<section id="umjetna-inteligencija" class="level3" data-number="26.2.4">
+<h3 data-number="26.2.4" class="anchored" data-anchor-id="umjetna-inteligencija"><span class="header-section-number">26.2.4</span> Umjetna inteligencija</h3>
+<p>Akt o umjetnoj inteligenciji ne primjenjuje se na sustave i modele razvijene i stavljene u upotrebu isključivo u svrhu znanstvenih istraživanja i razvoja ni na istraživanje i razvoj prije stavljanja sustava na tržište. Većina onoga što radimo u ovdje zato nije izravno pod tim propisom. Dvije odredbe ipak su važne i istraživačima. Subjekti koji uvode sustave umjetne inteligencije trebaju osigurati da ljudi koji s njima rade imaju dostatnu razinu pismenosti u području umjetne inteligencije. Tko objavljuje tekst koji je generirao ili izmijenio sustav umjetne inteligencije radi informiranja javnosti o pitanjima od javnog interesa, mora navesti da je tekst umjetno generiran, osim ako je tekst prošao ljudsku provjeru ili uredničku kontrolu. Pravila o osobnim podacima i autorskom pravu vrijede i kad sustav sam nije pod Aktom o umjetnoj inteligenciji.</p>
+</section>
+</section>
+<section id="planiranje-istraživanja" class="level2" data-number="26.3">
+<h2 data-number="26.3" class="anchored" data-anchor-id="planiranje-istraživanja"><span class="header-section-number">26.3</span> Planiranje istraživanja</h2>
+<p>Najviše se etičkih i pravnih problema može izbjeći prije nego što preuzmemo prvi tekst. Smjernice AoIR-a za fazu planiranja i prikupljanja predlažu niz pitanja. Kako ćemo podatke spremati i štititi? Što bi se dogodilo kad bi podaci procurili? Kakvi rizici nastaju ako podatke moramo pohraniti u javni repozitorij? Kako uklanjanje osobnih podataka mijenja skup te predstavlja li tada skup još uvijek ono što je trebao predstavljati? Autori naglašavaju da najbolje dostupne tehnike podatke mogu samo deidentificirati, a ne potpuno anonimizirati pa je sigurnost podataka još važnija.</p>
+<p>U praksi odgovore na ta pitanja zapisujemo u plan upravljanja podacima koji danas traži većina financijera i u prijavu etičkom povjerenstvu. Za istraživanje teksta plan bi trebao odgovoriti barem na sljedeća pitanja:</p>
+<ul>
+<li><p>Koji su izvori tekstova, pod kojim su licencijama ili uvjetima dostupni i na koju se iznimku za rudarenje teksta oslanjamo?</p></li>
+<li><p>Sadrže li tekstovi osobne podatke i posebne kategorije podataka i koja je pravna osnova za njihovu obradu?</p></li>
+<li><p>Koje podatke stvarno trebamo, a koje možemo odmah izostaviti, primjerice imena autora, točna vremena objave ili podatke o profilu?</p></li>
+<li><p>Gdje se sirovi podaci čuvaju, tko im ima pristup i kada će biti obrisani?</p></li>
+<li><p>Što ćemo objaviti, primjerice samo zbirne rezultate, izvedene podatke poput matrice dokumenata i pojmova ili cijeli korpus, i hoćemo li doslovno citirati tekstove?</p></li>
+</ul>
+<p>Smjernice AoIR-a ističu i jedan problem specifičan za analizu velikih skupova tekstova. Načelo smanjenja količine podataka traži da prikupimo samo ono što je nužno za svrhu, a induktivne metode poput tematskog modeliranja upravo traže mnogo podataka da bismo otkrili nešto što unaprijed nismo znali. Taj se sukob ne može potpuno razriješiti, ali ga možemo smanjiti. Svrhu istraživanja treba opisati dovoljno precizno, a iz skupa odmah ukloniti podatke koje nijedna planirana analiza ne koristi.</p>
+<p>Dio plana možemo pretočiti izravno u strukturu projekta. Sirove podatke držimo u posebnoj mapi koja nikad ne ide u repozitorij s kodom, odvojeno od obrađenih podataka i rezultata. Tablicu koja povezuje pseudonime sa stvarnim imenima držimo u trećoj mapi jer pseudonimizacija ima smisla samo ako su ključ i podaci odvojeni. Sljedeća funkcija stvara takvu strukturu i datoteku <code>.gitignore</code> koja Gitu govori koje datoteke ne smije pratiti.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>create_project <span class="ot">&lt;-</span> <span class="cf">function</span>(path) {</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  dirs <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"data/raw"</span>, <span class="st">"data/processed"</span>, <span class="st">"keys"</span>, <span class="st">"output"</span>, <span class="st">"R"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">walk</span>(<span class="fu">file.path</span>(path, dirs), \(d) <span class="fu">dir.create</span>(d, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">writeLines</span>(<span class="fu">c</span>(</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"# Sirovi i obrađeni podaci te ključevi za pseudonime nikad ne idu u repozitorij"</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"data/"</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"keys/"</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"# Privremene datoteke Quarta i R-a"</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"*_cache/"</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"*_files/"</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">".Rhistory"</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">".RData"</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"# Lozinke i API ključevi"</span>,</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">".Renviron"</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  ), <span class="fu">file.path</span>(path, <span class="st">".gitignore"</span>))</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">writeLines</span>(<span class="fu">c</span>(</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"# Projekt"</span>,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">""</span>,</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Podaci nisu dio repozitorija. Upute za preuzimanje nalaze se u data/README.md."</span>,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Ključ za pseudonime čuva se samo u mapi keys/ na računalu voditelja projekta."</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  ), <span class="fu">file.path</span>(path, <span class="st">"README.md"</span>))</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>project <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">"saborske_rasprave"</span>)</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="fu">create_project</span>(project)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="fu">list.files</span>(project, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">include.dirs =</span> <span class="cn">TRUE</span>, <span class="at">all.files =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] ".gitignore"     "data"           "data/processed" "data/raw"      
+[5] "keys"           "output"         "R"              "README.md"     </code></pre>
+</div>
+</div>
+<p>Projekt sada ima mape za sirove i obrađene podatke, ključeve, rezultate i kod. Prazne mape Git ionako ne prati, a mape <code>data/</code> i <code>keys/</code> izostavljene su i kad u njima budu datoteke. U istu datoteku <code>.gitignore</code> stavili smo i <code>.Renviron</code> u kojoj čuvamo API ključeve kako se nikad ne bi slučajno objavili.</p>
+</section>
+<section id="prikupljanje-podataka-s-weba" class="level2" data-number="26.4">
+<h2 data-number="26.4" class="anchored" data-anchor-id="prikupljanje-podataka-s-weba"><span class="header-section-number">26.4</span> Prikupljanje podataka s weba</h2>
+<p>Kad podatke ne možemo preuzeti kao gotov skup, nego ih prikupljamo s mrežnih stranica, ponašamo se kao gost na tuđem poslužitelju. Prije prikupljanja treba pročitati uvjete korištenja stranice i datoteku <code>robots.txt</code>. U njoj vlasnici stranice navode koje dijelove stranice automatski programi smiju posjećivati. Ta datoteka nije zakon, ali je dogovoreni standard koji pristojni programi poštuju. Mnoge stranice u njoj zabranjuju pristup programima koji prikupljaju tekstove za učenje jezičnih modela pa je to u praksi i jedan od strojno čitljivih načina na koje nositelji prava pridržavaju pravo na rudarenje teksta.</p>
+<p>Datoteka <code>robots.txt</code> je jednostavna. Sastoji se od skupina pravila, a svaka skupina počinje jednim ili više redaka <code>User-agent</code> s imenom programa na koji se odnosi. Zvjezdica označava sve programe. Retci <code>Disallow</code> i <code>Allow</code> zabranjuju ili dopuštaju putanje koje počinju zadanim nizom, a redak <code>Crawl-delay</code> traži razmak između zahtjeva u sekundama. Pogledajmo izmišljeni primjer.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>robots_txt <span class="ot">&lt;-</span> <span class="st">"# robots.txt za primjer.hr</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="st">User-agent: *</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="st">Disallow: /pretraga</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="st">Disallow: /korisnici/</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="st">Allow: /korisnici/javno/</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="st">Crawl-delay: 10</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="st">User-agent: GPTBot</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="st">User-agent: CCBot</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="st">Disallow: /</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="st">Sitemap: https://primjer.hr/sitemap.xml"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkcija <code>parse_robots()</code> pretvara datoteku u tablicu pravila. Uklanja komentare i prazne retke, dijeli svaki redak na polje i vrijednost i svakom pravilu pridružuje programe iz njegove skupine. Uzastopni retci <code>User-agent</code> pripadaju istoj skupini.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>parse_robots <span class="ot">&lt;-</span> <span class="cf">function</span>(txt) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  lines <span class="ot">&lt;-</span> <span class="fu">str_split_1</span>(txt, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove</span>(<span class="st">"#.*$"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_trim</span>()</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  lines <span class="ot">&lt;-</span> lines[lines <span class="sc">!=</span> <span class="st">""</span>]</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  field <span class="ot">&lt;-</span> <span class="fu">str_to_lower</span>(<span class="fu">str_trim</span>(<span class="fu">str_extract</span>(lines, <span class="st">"^[^:]+"</span>)))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  value <span class="ot">&lt;-</span> <span class="fu">str_trim</span>(<span class="fu">str_remove</span>(lines, <span class="st">"^[^:]+:"</span>))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Nova skupina počinje s prvim retkom User-agent nakon nekog pravila</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  group <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(field <span class="sc">==</span> <span class="st">"user-agent"</span> <span class="sc">&amp;</span> <span class="fu">lag</span>(field, <span class="at">default =</span> <span class="st">""</span>) <span class="sc">!=</span> <span class="st">"user-agent"</span>)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  rules <span class="ot">&lt;-</span> <span class="fu">tibble</span>(group, field, value)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  agents <span class="ot">&lt;-</span> rules <span class="sc">|&gt;</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(field <span class="sc">==</span> <span class="st">"user-agent"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(group, <span class="at">agent =</span> value)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  rules <span class="sc">|&gt;</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(field <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"allow"</span>, <span class="st">"disallow"</span>, <span class="st">"crawl-delay"</span>), group <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">inner_join</span>(agents, <span class="at">by =</span> <span class="st">"group"</span>, <span class="at">relationship =</span> <span class="st">"many-to-many"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(agent, field, value)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>robots_rules <span class="ot">&lt;-</span> <span class="fu">parse_robots</span>(robots_txt)</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>robots_rules</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  agent  field       value            
+  &lt;chr&gt;  &lt;chr&gt;       &lt;chr&gt;            
+1 *      disallow    /pretraga        
+2 *      disallow    /korisnici/      
+3 *      allow       /korisnici/javno/
+4 *      crawl-delay 10               
+5 GPTBot disallow    /                
+6 CCBot  disallow    /                </code></pre>
+</div>
+</div>
+<p>Svi programi smiju posjećivati stranicu osim pretraživanja i profila korisnika, ali javni dio profila je dopušten. Programi GPTBot i CCBot, koji prikupljaju tekstove za jezične modele, ne smiju posjećivati ništa. Redak <code>Sitemap</code> nije pravilo za programe, pa smo ga izostavili.</p>
+<p>Funkcija <code>path_allowed()</code> provjerava smije li određeni program posjetiti određenu putanju. Najprije traži skupinu pravila s imenom programa, a ako je nema, koristi skupinu za sve programe. Od pravila koja odgovaraju putanji vrijedi najdulje, a ako su dva jednako duga, dopuštenje ima prednost pred zabranom. Zvjezdicu u pravilima pretvaramo u regularni izraz koji odgovara bilo kojem nizu znakova.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>path_allowed <span class="ot">&lt;-</span> <span class="cf">function</span>(rules, agent, path) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  own <span class="ot">&lt;-</span> rules <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="fu">str_to_lower</span>(agent) <span class="sc">==</span> <span class="fu">str_to_lower</span>(.env<span class="sc">$</span>agent))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(own) <span class="sc">==</span> <span class="dv">0</span>) own <span class="ot">&lt;-</span> rules <span class="sc">|&gt;</span> <span class="fu">filter</span>(agent <span class="sc">==</span> <span class="st">"*"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  own <span class="ot">&lt;-</span> own <span class="sc">|&gt;</span> <span class="fu">filter</span>(field <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"allow"</span>, <span class="st">"disallow"</span>), value <span class="sc">!=</span> <span class="st">""</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Pravila u regularne izraze, s posebnim značenjem samo za * i $</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  pattern <span class="ot">&lt;-</span> own<span class="sc">$</span>value <span class="sc">|&gt;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(<span class="st">"([.?+()</span><span class="sc">\\</span><span class="st">[</span><span class="sc">\\</span><span class="st">]{}|^])"</span>, <span class="st">"</span><span class="sc">\\\\\\</span><span class="st">1"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">*"</span>, <span class="st">".*"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  pattern <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"^"</span>, pattern)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  matches <span class="ot">&lt;-</span> own[<span class="fu">str_detect</span>(path, pattern), ] <span class="sc">|&gt;</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">len =</span> <span class="fu">nchar</span>(value)) <span class="sc">|&gt;</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">arrange</span>(<span class="fu">desc</span>(len), field)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nrow</span>(matches) <span class="sc">==</span> <span class="dv">0</span> <span class="sc">||</span> matches<span class="sc">$</span>field[<span class="dv">1</span>] <span class="sc">==</span> <span class="st">"allow"</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="fu">expand_grid</span>(</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">agent =</span> <span class="fu">c</span>(<span class="st">"SaborBot-istrazivanje"</span>, <span class="st">"GPTBot"</span>),</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">path =</span> <span class="fu">c</span>(<span class="st">"/vijesti/clanak-1"</span>, <span class="st">"/pretraga?q=sabor"</span>, <span class="st">"/korisnici/ana"</span>, <span class="st">"/korisnici/javno/profil"</span>)</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">allowed =</span> <span class="fu">map2_lgl</span>(agent, path, \(a, p) <span class="fu">path_allowed</span>(robots_rules, a, p)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 3
+  agent                 path                    allowed
+  &lt;chr&gt;                 &lt;chr&gt;                   &lt;lgl&gt;  
+1 SaborBot-istrazivanje /vijesti/clanak-1       TRUE   
+2 SaborBot-istrazivanje /pretraga?q=sabor       FALSE  
+3 SaborBot-istrazivanje /korisnici/ana          FALSE  
+4 SaborBot-istrazivanje /korisnici/javno/profil TRUE   
+5 GPTBot                /vijesti/clanak-1       FALSE  
+6 GPTBot                /pretraga?q=sabor       FALSE  
+7 GPTBot                /korisnici/ana          FALSE  
+8 GPTBot                /korisnici/javno/profil FALSE  </code></pre>
+</div>
+</div>
+<p>Naš program smije preuzeti članak i javni dio profila, ali ne i rezultate pretraživanja ni ostale profile, a GPTBot ne smije preuzeti ništa. U stvarnom projektu <code>robots.txt</code> ne bismo provjeravali vlastitom funkcijom nego paketom koji pokriva sve posebne slučajeve, primjerice paketom <code>robotstxt</code>. Vlastita funkcija ovdje služi tome da vidimo kako pravila djeluju.</p>
+<p>Sam zahtjev prema stranici treba biti pristojan na još tri načina. Program se treba predstaviti imenom i kontaktom kako bi vlasnik stranice znao tko pristupa i mogao nam se javiti. Zahtjeve treba slati polako uz razmak koji traži <code>robots.txt</code> ili barem nekoliko sekundi kako ne bismo opteretili poslužitelj. Svaku stranicu treba preuzeti samo jednom i spremiti je umjesto da je preuzimamo pri svakom pokretanju analize. Paket <code>httr2</code> za sve to ima gotove funkcije. Sljedeći kod je primjer i ne pokrećemo ga jer stranica <code>primjer.hr</code> ne postoji.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>fetch_page <span class="ot">&lt;-</span> <span class="cf">function</span>(url, <span class="at">raw_dir =</span> <span class="st">"data/raw/html"</span>, <span class="at">log_file =</span> <span class="st">"data/raw/download_log.csv"</span>) {</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dir.create</span>(raw_dir, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  file <span class="ot">&lt;-</span> <span class="fu">file.path</span>(raw_dir, <span class="fu">paste0</span>(rlang<span class="sc">::</span><span class="fu">hash</span>(url), <span class="st">".html"</span>))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Stranicu koju već imamo ne preuzimamo ponovno</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">file.exists</span>(file)) <span class="fu">return</span>(file)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  resp <span class="ot">&lt;-</span> <span class="fu">request</span>(url) <span class="sc">|&gt;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_user_agent</span>(<span class="st">"SaborBot-istrazivanje (Sveučilište u ...; ime.prezime@ustanova.hr)"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_throttle</span>(<span class="at">capacity =</span> <span class="dv">1</span>, <span class="at">fill_time_s =</span> <span class="dv">10</span>) <span class="sc">|&gt;</span>   <span class="co"># najviše jedan zahtjev u 10 sekundi</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_retry</span>(<span class="at">max_tries =</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_perform</span>()</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">writeLines</span>(<span class="fu">resp_body_string</span>(resp), file)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Zapis o podrijetlu svake preuzete stranice</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">url =</span> url, <span class="at">file =</span> file, <span class="at">status =</span> <span class="fu">resp_status</span>(resp),</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>         <span class="at">retrieved =</span> <span class="fu">format</span>(<span class="fu">Sys.time</span>(), <span class="st">"%Y-%m-%d %H:%M:%S %Z"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">write_csv</span>(log_file, <span class="at">append =</span> <span class="fu">file.exists</span>(log_file))</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  file</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkcija sprema sirovu stranicu pod imenom izvedenim iz adrese pa je drugi put ne preuzima. Za svaku preuzetu stranicu u dnevnik zapisuje adresu, ime datoteke, odgovor poslužitelja i vrijeme preuzimanja. Taj dnevnik je dokaz o podrijetlu podataka. Iz njega se kasnije vidi kada je koji tekst preuzet, a što je važno jer se stranice mijenjaju i nestaju.</p>
+<p>Podrijetlo treba zabilježiti i kad skup preuzimamo kao gotovu arhivu. Uz izvor, datum i licenciju korisno je za svaku datoteku spremiti kontrolni zbroj. Kontrolni zbroj je kratak niz znakova izračunat iz sadržaja datoteke koji se promijeni ako se promijeni i jedan znak u datoteci. Za datoteke ParlaMinta iz 2021. godine, koje smo preuzeli u poglavlju o pripremi hrvatskih tekstova, takav popis izgleda ovako.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>conllu_files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/parlamint/ParlaMint-HR.conllu/2021"</span>, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">.conllu$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>manifest <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">file =</span> <span class="fu">basename</span>(conllu_files),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">bytes =</span> <span class="fu">file.size</span>(conllu_files),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">md5 =</span> <span class="fu">unname</span>(tools<span class="sc">::</span><span class="fu">md5sum</span>(conllu_files)),</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">"http://hdl.handle.net/11356/2005"</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">version =</span> <span class="st">"ParlaMint-HR 5.0"</span>,</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">license =</span> <span class="st">"CC BY 4.0"</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(manifest, <span class="st">"data/parlamint/manifest_2021.csv"</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(manifest)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 121</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(manifest<span class="sc">$</span>bytes) <span class="sc">/</span> <span class="fl">1e6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 574.735</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(manifest, <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 6
+  file                               bytes md5            source version license
+  &lt;chr&gt;                              &lt;dbl&gt; &lt;chr&gt;          &lt;chr&gt;  &lt;chr&gt;   &lt;chr&gt;  
+1 ParlaMint-HR_2021-01-19-0.conllu 7521361 072aff41e970b… http:… ParlaM… CC BY …
+2 ParlaMint-HR_2021-01-20-0.conllu 7216131 9fbca35c8884e… http:… ParlaM… CC BY …
+3 ParlaMint-HR_2021-01-21-0.conllu 1203672 43e828ed22bd2… http:… ParlaM… CC BY …</code></pre>
+</div>
+</div>
+<p>Popis ima 121 datoteku s ukupno oko 575 MB podataka. Ako netko za godinu dana ponovi analizu, može usporediti kontrolne zbrojeve svojih datoteka s ovim popisom i znati radi li s istim podacima. Ako se razlikuju, zna da je izvor u međuvremenu promijenjen i da razlike u rezultatima ne moraju biti pogreška u kodu.</p>
+</section>
+<section id="imena-u-tekstu-i-pseudonimizacija" class="level2" data-number="26.5">
+<h2 data-number="26.5" class="anchored" data-anchor-id="imena-u-tekstu-i-pseudonimizacija"><span class="header-section-number">26.5</span> Imena u tekstu i pseudonimizacija</h2>
+<p>Saborske rasprave su javne, a zastupnici govore u javnoj ulozi. Ipak i u njima ima osobnih podataka. Zastupnici spominju druge zastupnike, ministre i dužnosnike, ali i lokalne političare, direktore tvrtki, osumnjičene u aferama i obične građane. Je li za našu analizu nužno da se ime vidi?</p>
+<p>Učitavamo riječi s oznakama na isti način kao u poglavlju o pripremi hrvatskih tekstova. Uz riječi nam trebaju metapodaci o govorima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>read_conllu <span class="ot">&lt;-</span> <span class="cf">function</span>(file) {</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  lines <span class="ot">&lt;-</span> <span class="fu">read_lines</span>(file)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  doc <span class="ot">&lt;-</span> <span class="fu">if_else</span>(<span class="fu">str_starts</span>(lines, <span class="st">"# newdoc id = "</span>), <span class="fu">str_remove</span>(lines, <span class="st">"^# newdoc id = "</span>), <span class="cn">NA</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  sent <span class="ot">&lt;-</span> <span class="fu">if_else</span>(<span class="fu">str_starts</span>(lines, <span class="st">"# sent_id = "</span>), <span class="fu">str_remove</span>(lines, <span class="st">"^# sent_id = "</span>), <span class="cn">NA</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  ids <span class="ot">&lt;-</span> <span class="fu">tibble</span>(doc, sent) <span class="sc">|&gt;</span> <span class="fu">fill</span>(doc, sent)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  is_token <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">str_starts</span>(lines, <span class="st">"#"</span>) <span class="sc">&amp;</span> lines <span class="sc">!=</span> <span class="st">""</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">read_tsv</span>(</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">I</span>(lines[is_token]),</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">col_names =</span> <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"token"</span>, <span class="st">"lemma"</span>, <span class="st">"upos"</span>, <span class="st">"xpos"</span>, <span class="st">"feats"</span>, <span class="st">"head"</span>, <span class="st">"deprel"</span>, <span class="st">"deps"</span>, <span class="st">"misc"</span>),</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">col_types =</span> <span class="fu">cols</span>(<span class="at">.default =</span> <span class="st">"c"</span>), <span class="at">quote =</span> <span class="st">""</span>, <span class="at">na =</span> <span class="fu">character</span>()</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">transmute</span>(</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">speech_id =</span> ids<span class="sc">$</span>doc[is_token],</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">sentence_id =</span> ids<span class="sc">$</span>sent[is_token],</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>      token, lemma, upos, feats,</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>      <span class="at">ner =</span> <span class="fu">str_extract</span>(misc, <span class="st">"(?&lt;=NER=)[^|]+"</span>)</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>tokens <span class="ot">&lt;-</span> <span class="fu">map</span>(conllu_files, read_conllu) <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>meta_files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/parlamint/ParlaMint-HR.txt/2021"</span>, <span class="at">pattern =</span> <span class="st">"-meta</span><span class="sc">\\</span><span class="st">.tsv$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>meta <span class="ot">&lt;-</span> meta_files <span class="sc">|&gt;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(\(f) <span class="fu">read_tsv</span>(f, <span class="at">col_types =</span> <span class="fu">cols</span>(<span class="at">.default =</span> <span class="st">"c"</span>), <span class="at">quote =</span> <span class="st">""</span>, <span class="at">na =</span> <span class="fu">c</span>(<span class="st">"-"</span>, <span class="st">""</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(tokens, ner, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 2
+  ner          n
+  &lt;chr&gt;    &lt;int&gt;
+1 O      6525791
+2 B-ORG    73544
+3 I-ORG    60483
+4 B-LOC    52163
+5 B-PER    48232
+6 I-MISC   45452
+7 I-PER    22278
+8 B-MISC   14698
+9 I-LOC     8517</code></pre>
+</div>
+</div>
+<p>CLASSLA je u raspravama iz 2021. godine označio više od 48 tisuća početaka imena osoba (<code>B-PER</code>), a 22 tisuće riječi su nastavci imena (<code>I-PER</code>), najčešće prezimena iza imena. Uzastopne riječi s oznakom osobe spajamo u jedno spominjanje. Novo spominjanje počinje svakom oznakom <code>B-PER</code> ili riječju s oznakom osobe ispred koje nije bila takva riječ. Za svako spominjanje bilježimo oblik u kojem se pojavljuje u tekstu i niz lema koji će poslužiti kao ključ.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>mentions <span class="ot">&lt;-</span> tokens <span class="sc">|&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">row =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">str_detect</span>(ner, <span class="st">"PER"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">new =</span> <span class="fu">str_starts</span>(ner, <span class="st">"B"</span>) <span class="sc">|</span> <span class="fu">lag</span>(row, <span class="at">default =</span> <span class="dv">0</span>) <span class="sc">!=</span> row <span class="sc">-</span> <span class="dv">1</span>,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">mention =</span> <span class="fu">cumsum</span>(new)</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">speech_id =</span> <span class="fu">first</span>(speech_id),</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">sentence_id =</span> <span class="fu">first</span>(sentence_id),</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">rows =</span> <span class="fu">list</span>(row),</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">surface =</span> <span class="fu">paste</span>(token, <span class="at">collapse =</span> <span class="st">" "</span>),</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">key =</span> <span class="fu">paste</span>(lemma, <span class="at">collapse =</span> <span class="st">" "</span>),</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_words =</span> <span class="fu">n</span>(),</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">.by =</span> mention</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(mentions)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 48232</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">n_distinct</span>(mentions<span class="sc">$</span>speech_id) <span class="sc">/</span> <span class="fu">n_distinct</span>(tokens<span class="sc">$</span>speech_id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.5935314</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(mentions, n_words)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  n_words     n
+    &lt;int&gt; &lt;int&gt;
+1       1 27869
+2       2 18528
+3       3  1768
+4       4    58
+5       5     5
+6       6     4</code></pre>
+</div>
+</div>
+<p>U raspravama ima oko 48 tisuća spominjanja osoba, a neka osoba spominje se u 59 % govora. Većina spominjanja je jedna riječ, najčešće samo prezime, a nešto manje od 40 % su dvije riječi, ime i prezime. Ime ne možemo zamijeniti pseudonimom tako da zamijenimo oblik riječi jer se prezime u hrvatskom sklanja. Ista osoba pojavljuje se kao <em>Horvat</em>, <em>Horvata</em>, <em>Horvatu</em> i <em>Horvatom</em>. Zato pseudonime dodjeljujemo lemama.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>mentions <span class="sc">|&gt;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(key, surface) <span class="sc">|&gt;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(key, <span class="at">name =</span> <span class="st">"forms"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">keys =</span> <span class="fu">n</span>(),</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_forms =</span> <span class="fu">mean</span>(forms),</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">share_more_forms =</span> <span class="fu">mean</span>(forms <span class="sc">&gt;</span> <span class="dv">1</span>),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">max_forms =</span> <span class="fu">max</span>(forms)</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 4
+   keys mean_forms share_more_forms max_forms
+  &lt;int&gt;      &lt;dbl&gt;            &lt;dbl&gt;     &lt;int&gt;
+1  6077       1.34            0.214         8</code></pre>
+</div>
+</div>
+<p>Šest tisuća različitih lema pojavljuje se u gotovo osam tisuća različitih oblika. Za svaku petu osobu u tekstu ima više oblika, a neke i do osam. Da smo pseudonime dodjeljivali oblicima, ista bi osoba u istom govoru dobila nekoliko različitih pseudonima, i analiza tko koga spominje bila bi pogrešna.</p>
+<p>Ni leme ne rješavaju sve. Ista osoba može se spomenuti samo prezimenom ili imenom i prezimenom pa dobiva dva ključa. Provjerimo koliko se jednorječnih ključeva poklapa s prezimenom iz nekog dvorječnog ključa i koliko prezimena dijele različite osobe.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>full_names <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_words <span class="sc">&gt;=</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(key) <span class="sc">|&gt;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">surname =</span> <span class="fu">word</span>(key, <span class="sc">-</span><span class="dv">1</span>))</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>surname_only <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_words <span class="sc">==</span> <span class="dv">1</span>)</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(surname_only<span class="sc">$</span>key <span class="sc">%in%</span> full_names<span class="sc">$</span>surname)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.8358391</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>full_names <span class="sc">|&gt;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(surname) <span class="sc">|&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">surnames =</span> <span class="fu">n</span>(), <span class="at">shared =</span> <span class="fu">sum</span>(n <span class="sc">&gt;</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 2
+  surnames shared
+     &lt;int&gt;  &lt;int&gt;
+1     2055    567</code></pre>
+</div>
+</div>
+<p>Za 84 % spominjanja samo prezimenom postoji i spominjanje s imenom i prezimenom pa ih u načelu možemo povezati. Međutim, 567 prezimena pojavljuje se uz više različitih imena. Neka su to različite osobe istog prezimena, a neka ista osoba čije je ime jednom napisano punim imenom, a drugi put nadimkom ili s pogreškom. Spajanje ključeva zato ne možemo potpuno automatizirati. Za istraživanje u kojem je važno tko se spominje treba ručno pregledati barem najčešće ključeve.</p>
+<p>Za analizu je često važno razlikovati političare od ostalih osoba jer spominjanje ministra u raspravi ima drukčije značenje od spominjanja privatne osobe. Metapodaci ParlaMinta sadrže imena svih govornika. Spominjanja čija se posljednja lema poklapa s prezimenom nekog govornika označavamo kao govornike, a ostala kao druge osobe.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>speaker_surnames <span class="ot">&lt;-</span> meta <span class="sc">|&gt;</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(Speaker_name)) <span class="sc">|&gt;</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(Speaker_name) <span class="sc">|&gt;</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">surname =</span> <span class="fu">str_remove</span>(Speaker_name, <span class="st">",.*"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(surname) <span class="sc">|&gt;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unique</span>()</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(speaker_surnames)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 229</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>mentions <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">type =</span> <span class="fu">if_else</span>(<span class="fu">word</span>(key, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">%in%</span> speaker_surnames, <span class="st">"GOVORNIK"</span>, <span class="st">"OSOBA"</span>))</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(mentions, type) <span class="sc">|&gt;</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  type         n share
+  &lt;chr&gt;    &lt;int&gt; &lt;dbl&gt;
+1 GOVORNIK 30717 0.637
+2 OSOBA    17515 0.363</code></pre>
+</div>
+</div>
+<p>U 2021. godini u Saboru je govorilo 229 osoba različitih prezimena. Gotovo dvije trećine spominjanja odnosi se na njih, a trećina na druge osobe. Ta je podjela gruba jer se dio drugih osoba slučajno preziva kao neki govornik, ali za pregled je dovoljna.</p>
+<p>Sada možemo napraviti tablicu pseudonima. Svaki ključ dobiva oznaku s vrstom osobe i rednim brojem prema prvom pojavljivanju. Tablica je ključ za pseudonime pa je spremamo u mapu <code>keys/</code>, odvojeno od podataka.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>pseudonyms <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(key, type) <span class="sc">|&gt;</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pseudonym =</span> <span class="fu">sprintf</span>(<span class="st">"[%s_%04d]"</span>, type, <span class="fu">row_number</span>()), <span class="at">.by =</span> type)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"keys"</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(pseudonyms, <span class="st">"keys/pseudonyms_2021.csv"</span>)</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(pseudonyms, type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  type         n
+  &lt;chr&gt;    &lt;int&gt;
+1 GOVORNIK  1021
+2 OSOBA     5056</code></pre>
+</div>
+</div>
+<p>Funkcija <code>pseudonymise()</code> zamjenjuje prvu riječ svakog spominjanja pseudonimom, a ostale riječi istog spominjanja briše. Zatim ponovno spaja riječi u rečenice i uklanja razmake ispred interpunkcije.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>pseudonymise <span class="ot">&lt;-</span> <span class="cf">function</span>(tokens, mentions, pseudonyms) {</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  replace <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(pseudonyms, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"key"</span>, <span class="st">"type"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(mention, rows, pseudonym) <span class="sc">|&gt;</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">unnest</span>(rows) <span class="sc">|&gt;</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">first =</span> <span class="sc">!</span><span class="fu">duplicated</span>(mention))</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>  tokens <span class="sc">|&gt;</span></span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">row =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(replace, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">"row"</span> <span class="ot">=</span> <span class="st">"rows"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(<span class="fu">is.na</span>(pseudonym) <span class="sc">|</span> first) <span class="sc">|&gt;</span></span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">token =</span> <span class="fu">coalesce</span>(pseudonym, token)) <span class="sc">|&gt;</span></span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">text =</span> <span class="fu">paste</span>(token, <span class="at">collapse =</span> <span class="st">" "</span>), <span class="at">.by =</span> sentence_id) <span class="sc">|&gt;</span></span>
+<span id="cb36-14"><a href="#cb36-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">str_replace_all</span>(text, <span class="st">" ([,.!?:;])"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">1"</span>))</span>
+<span id="cb36-15"><a href="#cb36-15" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkciju isprobavamo na jednoj rečenici, u kojoj zastupnik nabraja dužnosnike.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>example_id <span class="ot">&lt;-</span> <span class="st">"ParlaMint-HR_2021-01-19-0.u27869.seg0.7"</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>example_tokens <span class="ot">&lt;-</span> tokens <span class="sc">|&gt;</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">row =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sentence_id <span class="sc">==</span> example_id)</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>example_mentions <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sentence_id <span class="sc">==</span> example_id) <span class="sc">|&gt;</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">rows =</span> <span class="fu">map</span>(rows, \(r) <span class="fu">match</span>(r, example_tokens<span class="sc">$</span>row)))</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="fu">pseudonymise</span>(<span class="fu">select</span>(example_tokens, <span class="sc">-</span>row), example_mentions, pseudonyms)<span class="sc">$</span>text</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Od predsjednika Ustavnog suda [OSOBA_0024], do državnog tajnika u Ministarstvu pravosuđa [GOVORNIK_0026]."</code></pre>
+</div>
+</div>
+<p>Oba imena zamijenjena su pseudonimima. Predsjednik Ustavnog suda označen je kao druga osoba, a državni tajnik kao govornik jer je i sam u 2021. godini govorio u Saboru. Ipak, rečenica još uvijek jasno govori o kome je riječ jer u svakom trenutku postoji samo jedan predsjednik Ustavnog suda i nekoliko državnih tajnika u Ministarstvu pravosuđa. Funkcija osobe često je jednako dobar identifikator kao ime.</p>
+<p>Zato pseudonimizaciju shvaćamo kao zaštitnu mjeru koja smanjuje rizik, a ne kao anonimizaciju. Pseudonimizirani tekst smijemo lakše dijeliti unutar istraživačkog tima i pokazivati u primjerima, ali ga i dalje čuvamo kao osobne podatke. U ovdje smo iz istog razloga u rezultatima prikazivali stranke, a ne imena zastupnika.</p>
+</section>
+<section id="kad-uklanjanje-imena-nije-dovoljno" class="level2" data-number="26.6">
+<h2 data-number="26.6" class="anchored" data-anchor-id="kad-uklanjanje-imena-nije-dovoljno"><span class="header-section-number">26.6</span> Kad uklanjanje imena nije dovoljno</h2>
+<p>Pseudonimizacija štiti onoliko koliko je teško pseudonim povezati s osobom. Pogledajmo tri česta načina na koja se ta veza može ponovno uspostaviti, sažimanje imena bez tajnog ključa, kombinacije obilježja i doslovne citate.</p>
+<p>Uobičajena zamisao je da se ime zamijeni njegovim sažetkom (engl. <em>hash</em>), primjerice algoritmom SHA-256. Sažetak se ne može izračunati unatrag pa izgleda kao dobra zaštita. Problem je u tome što onaj tko pogađa ne mora računati unatrag. Dovoljno mu je izračunati sažetke svih imena koja dolaze u obzir i usporediti ih s našima. Za saborske zastupnike popis svih imena javno je dostupan na stranicama Sabora. Pokažimo to na govornicima iz 2021. godine. Imena ne ispisujemo, nego samo broj pogodaka.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>speakers <span class="ot">&lt;-</span> meta <span class="sc">|&gt;</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(Speaker_ID)) <span class="sc">|&gt;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(Speaker_ID, Speaker_name)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Sažetak bez tajnog ključa</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>speakers <span class="ot">&lt;-</span> speakers <span class="sc">|&gt;</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">hash =</span> <span class="fu">as.character</span>(openssl<span class="sc">::</span><span class="fu">sha256</span>(Speaker_name)))</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Napadač ima javni popis imena i sam računa sažetke</span></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>public_list <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">name =</span> <span class="fu">sample</span>(speakers<span class="sc">$</span>Speaker_name)) <span class="sc">|&gt;</span></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">hash =</span> <span class="fu">as.character</span>(openssl<span class="sc">::</span><span class="fu">sha256</span>(name)))</span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(speakers)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 237</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(speakers<span class="sc">$</span>hash <span class="sc">%in%</span> public_list<span class="sc">$</span>hash)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1</code></pre>
+</div>
+</div>
+<p>Svih 237 govornika prepoznato je za djelić sekunde. Sažetak bez tajnog ključa zato nije pseudonimizacija u smislu Uredbe jer za povezivanje nije potrebna nikakva dodatna informacija koja se čuva odvojeno. Rješenje je sažetak s tajnim ključem, primjerice HMAC. Ključ je slučajan niz bajtova koji čuvamo u mapi <code>keys/</code> ili kao varijablu okoline u datoteci <code>.Renviron</code>, nikada u kodu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>secret_key <span class="ot">&lt;-</span> openssl<span class="sc">::</span><span class="fu">rand_bytes</span>(<span class="dv">32</span>)</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>speakers <span class="ot">&lt;-</span> speakers <span class="sc">|&gt;</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pseudonym =</span> <span class="fu">substr</span>(<span class="fu">as.character</span>(openssl<span class="sc">::</span><span class="fu">sha256</span>(Speaker_name, <span class="at">key =</span> secret_key)), <span class="dv">1</span>, <span class="dv">12</span>))</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(speakers<span class="sc">$</span>pseudonym <span class="sc">%in%</span> <span class="fu">substr</span>(public_list<span class="sc">$</span>hash, <span class="dv">1</span>, <span class="dv">12</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>speakers <span class="sc">|&gt;</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(pseudonym) <span class="sc">|&gt;</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 1
+  pseudonym   
+  &lt;chr&gt;       
+1 95a546acb8c2
+2 825e63e134e5
+3 5346597b32fb</code></pre>
+</div>
+</div>
+<p>Bez ključa napadač ne može izračunati iste sažetke pa ne pogađa nijednog govornika. Istraživač s ključem uvijek dobiva iste pseudonime za ista imena pa može spajati podatke iz različitih izvora. Ključ ne smije završiti u repozitoriju ni u objavljenim podacima, a kad više nije potreban, treba ga obrisati. Tada pseudonimi više ne mogu biti povezani s imenima.</p>
+<p>Drugi način ponovne identifikacije su kombinacije obilježja koje same po sebi nisu identifikatori. Zimmer navodi da je u objavljenom skupu s Facebooka bilo po samo jednog studenta iz nekoliko zemalja. Isto možemo provjeriti za zastupnike koji su 2021. govorili u Saboru. Recimo da u objavljenom skupu umjesto imena stoje samo stranka, spol i desetljeće rođenja govornika. Za svaku kombinaciju brojimo koliko je zastupnika ima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>mps <span class="ot">&lt;-</span> meta <span class="sc">|&gt;</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Speaker_role <span class="sc">==</span> <span class="st">"Redovni"</span>, Speaker_MP <span class="sc">==</span> <span class="st">"MP"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(Speaker_ID, <span class="at">party =</span> Speaker_party, <span class="at">gender =</span> Speaker_gender, <span class="at">birth =</span> Speaker_birth) <span class="sc">|&gt;</span></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(Speaker_ID, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">decade =</span> <span class="fu">paste0</span>(<span class="fu">str_sub</span>(birth, <span class="dv">1</span>, <span class="dv">3</span>), <span class="st">"0-ih"</span>))</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(mps)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 176</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>group_sizes <span class="ot">&lt;-</span> <span class="cf">function</span>(data, ...) {</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  data <span class="sc">|&gt;</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_count</span>(..., <span class="at">name =</span> <span class="st">"k"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">unique =</span> <span class="fu">sum</span>(k <span class="sc">==</span> <span class="dv">1</span>), <span class="at">share_unique =</span> <span class="fu">mean</span>(k <span class="sc">==</span> <span class="dv">1</span>), <span class="at">below_5 =</span> <span class="fu">mean</span>(k <span class="sc">&lt;</span> <span class="dv">5</span>))</span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">stranka =</span> <span class="fu">group_sizes</span>(mps, party),</span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">stranka i spol</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">group_sizes</span>(mps, party, gender),</span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">stranka, spol i desetljeće</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">group_sizes</span>(mps, party, gender, decade),</span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">stranka, spol i godina</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">group_sizes</span>(mps, party, gender, birth),</span>
+<span id="cb49-12"><a href="#cb49-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"obilježja"</span></span>
+<span id="cb49-13"><a href="#cb49-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 4
+  obilježja                  unique share_unique below_5
+  &lt;chr&gt;                       &lt;int&gt;        &lt;dbl&gt;   &lt;dbl&gt;
+1 stranka                         9       0.0511   0.136
+2 stranka i spol                 11       0.0625   0.165
+3 stranka, spol i desetljeće     31       0.176    0.398
+4 stranka, spol i godina         99       0.562    0.886</code></pre>
+</div>
+</div>
+<p>Od 176 zastupnika koji su govorili u 2021. godini, njih devet jednoznačno je određeno već samom strankom jer su jedini zastupnici svoje stranke koji su govorili. Kad dodamo spol i desetljeće rođenja, jedinstveno je 31 zastupnik, a 40 % zastupnika je u skupini s manje od pet osoba. S točnom godinom rođenja jedinstveno je više od polovine zastupnika, a gotovo 90 % je u skupini s manje od pet osoba. Takvu provjeru zovemo provjerom <em>k</em>-anonimnosti jer tražimo da svaka kombinacija obilježja dijeli barem <em>k</em> osoba. Prije objave skupa s obilježjima govornika ili autora treba je provesti i obilježja s premalim skupinama ukloniti ili ukrupniti, primjerice umjesto godine rođenja navesti samo dobnu skupinu.</p>
+<p>Treći način su doslovni citati. U analizi teksta često navodimo primjere rečenica, ali svaka dovoljno duga rečenica je jedinstvena. Ako je izvorni tekst dostupan na internetu, citat se može upisati u tražilicu i pronaći autora bez obzira na to što smo uklonili ime. Koliko su rečenice jedinstvene, možemo izmjeriti na samim raspravama. Za govore zastupnika uzimamo rečenice od barem deset riječi i brojimo koliko se nizova od tri, pet i osam uzastopnih riječi pojavljuje samo jednom u cijeloj godini.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>mp_speech_ids <span class="ot">&lt;-</span> meta <span class="sc">|&gt;</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Speaker_role <span class="sc">==</span> <span class="st">"Redovni"</span>, Speaker_MP <span class="sc">==</span> <span class="st">"MP"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(ID)</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>sentence_words <span class="ot">&lt;-</span> tokens <span class="sc">|&gt;</span></span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(speech_id <span class="sc">%in%</span> mp_speech_ids, <span class="sc">!</span>upos <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"PUNCT"</span>, <span class="st">"SYM"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(sentence_id, <span class="at">word =</span> <span class="fu">str_to_lower</span>(token)) <span class="sc">|&gt;</span></span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">&gt;=</span> <span class="dv">10</span>, <span class="at">.by =</span> sentence_id)</span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a><span class="fu">n_distinct</span>(sentence_words<span class="sc">$</span>sentence_id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 157606</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>ngram_uniqueness <span class="ot">&lt;-</span> <span class="cf">function</span>(words, n) {</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  words <span class="sc">|&gt;</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">ngram =</span> <span class="fu">reduce</span>(<span class="fu">map</span>(<span class="dv">0</span><span class="sc">:</span>(n <span class="sc">-</span> <span class="dv">1</span>), \(i) <span class="fu">lead</span>(word, i)), paste),</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">complete =</span> <span class="fu">row_number</span>() <span class="sc">&lt;=</span> <span class="fu">n</span>() <span class="sc">-</span> n <span class="sc">+</span> <span class="dv">1</span>,</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">.by =</span> sentence_id</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(complete) <span class="sc">|&gt;</span></span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">add_count</span>(ngram, <span class="at">name =</span> <span class="st">"freq"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a>      <span class="at">n =</span> n,</span>
+<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">ngrams_unique =</span> <span class="fu">mean</span>(freq <span class="sc">==</span> <span class="dv">1</span>),</span>
+<span id="cb53-13"><a href="#cb53-13" aria-hidden="true" tabindex="-1"></a>      <span class="at">sentences_with_unique =</span> <span class="fu">mean</span>(<span class="fu">tapply</span>(freq <span class="sc">==</span> <span class="dv">1</span>, sentence_id, any))</span>
+<span id="cb53-14"><a href="#cb53-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb53-15"><a href="#cb53-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb53-16"><a href="#cb53-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-17"><a href="#cb53-17" aria-hidden="true" tabindex="-1"></a><span class="fu">map</span>(<span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">8</span>), \(n) <span class="fu">ngram_uniqueness</span>(sentence_words, n)) <span class="sc">|&gt;</span></span>
+<span id="cb53-18"><a href="#cb53-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+      n ngrams_unique sentences_with_unique
+  &lt;dbl&gt;         &lt;dbl&gt;                 &lt;dbl&gt;
+1     3         0.629                 0.992
+2     5         0.946                 0.995
+3     8         0.985                 0.996</code></pre>
+</div>
+</div>
+<p>Već među nizovima od tri riječi gotovo dvije trećine pojavljuju se samo jednom, a gotovo svaka rečenica sadrži barem jedan takav niz. Od nizova od pet riječi jedinstveno je više od 90 %. Za pronalaženje izvora dovoljno je, dakle, citirati nekoliko riječi. Za saborske rasprave to nije problem jer su zapisnici javni, a zastupnici govore u javnoj ulozi. Za objave na forumima ili društvenim mrežama to znači da doslovni citat otkriva autora jednako pouzdano kao ime.</p>
+<p>Smjernice AoIR-a zato predlažu da se doslovni citati koriste samo kad su za istraživanje stvarno nužni. Ako jesu, za objavu nekoliko citata može se tražiti dopuštenje autora, što je izvedivo i kad je za cijeli skup to nemoguće. Druga je mogućnost citat preoblikovati tako da zadrži smisao, ali ga tražilica ne može pronaći. U radu tada treba navesti da su citati preoblikovani.</p>
+</section>
+<section id="izravni-identifikatori" class="level2" data-number="26.7">
+<h2 data-number="26.7" class="anchored" data-anchor-id="izravni-identifikatori"><span class="header-section-number">26.7</span> Izravni identifikatori</h2>
+<p>Osim imena, tekstovi mogu sadržavati izravne identifikatore, poput adresa e-pošte, telefonskih brojeva, brojeva računa ili osobnih identifikacijskih brojeva. U saborskim raspravama ih gotovo nema, ali u porukama građana, komentarima ispod članaka ili tekstovima iz upravnih postupaka mogu biti česti. Takve identifikatore treba ukloniti što ranije, po mogućnosti već pri preuzimanju jer nijedna analiza teksta ne treba nečiji OIB.</p>
+<p>Za prepoznavanje koristimo regularne izraze. Adresa e-pošte ima znak <code>@</code> i domenu s točkom. Hrvatski telefonski brojevi počinju pozivnim brojem države <code>+385</code> ili nulom, iza kojih slijedi pozivni broj mreže ili područja i šest ili sedam znamenki, često odvojenih razmacima ili crticama. OIB je niz od točno jedanaest znamenki.</p>
+<p>Jedanaest znamenki može biti i broj računa, poštanski broj s telefonom ili slučajan niz. OIB ima kontrolnu znamenku izračunanu postupkom ISO 7064, MOD 11,10. Postupak počinje vrijednošću 10. Za svaku od prvih deset znamenki vrijednosti dodajemo znamenku i uzimamo ostatak pri dijeljenju s 10, nulu zamjenjujemo s 10, udvostručujemo rezultat i uzimamo ostatak pri dijeljenju s 11. Kontrolna znamenka je 11 umanjeno za konačnu vrijednost, a ako je rezultat 10, kontrolna znamenka je 0.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>oib_check_digit <span class="ot">&lt;-</span> <span class="cf">function</span>(first10) {</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  a <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (d <span class="cf">in</span> <span class="fu">as.integer</span>(<span class="fu">str_split_1</span>(first10, <span class="st">""</span>))) {</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>    a <span class="ot">&lt;-</span> (a <span class="sc">+</span> d) <span class="sc">%%</span> <span class="dv">10</span></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (a <span class="sc">==</span> <span class="dv">0</span>) a <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>    a <span class="ot">&lt;-</span> (a <span class="sc">*</span> <span class="dv">2</span>) <span class="sc">%%</span> <span class="dv">11</span></span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>  check <span class="ot">&lt;-</span> <span class="dv">11</span> <span class="sc">-</span> a</span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (check <span class="sc">==</span> <span class="dv">10</span>) <span class="dv">0</span> <span class="cf">else</span> check</span>
+<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb55-11"><a href="#cb55-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-12"><a href="#cb55-12" aria-hidden="true" tabindex="-1"></a>oib_valid <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb55-13"><a href="#cb55-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map_lgl</span>(x, \(s) {</span>
+<span id="cb55-14"><a href="#cb55-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_detect</span>(s, <span class="st">"^[0-9]{11}$"</span>) <span class="sc">&amp;&amp;</span></span>
+<span id="cb55-15"><a href="#cb55-15" aria-hidden="true" tabindex="-1"></a>      <span class="fu">oib_check_digit</span>(<span class="fu">str_sub</span>(s, <span class="dv">1</span>, <span class="dv">10</span>)) <span class="sc">==</span> <span class="fu">as.integer</span>(<span class="fu">str_sub</span>(s, <span class="dv">11</span>, <span class="dv">11</span>))</span>
+<span id="cb55-16"><a href="#cb55-16" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb55-17"><a href="#cb55-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Za provjeru nam trebaju ispravni OIB-i. Stvarne ne koristimo, nego izmišljene stvaramo tako da slučajnom nizu od deset znamenki dodamo ispravnu kontrolnu znamenku. Istodobno stvaramo i slučajne nizove od jedanaest znamenki i provjeravamo koliko ih slučajno prolazi provjeru.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1234</span>)</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>random_digits <span class="ot">&lt;-</span> <span class="cf">function</span>(n, len) {</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map_chr</span>(<span class="fu">seq_len</span>(n), \(i) <span class="fu">paste</span>(<span class="fu">sample</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">9</span>, len, <span class="at">replace =</span> <span class="cn">TRUE</span>), <span class="at">collapse =</span> <span class="st">""</span>))</span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a>fake_oibs <span class="ot">&lt;-</span> <span class="fu">random_digits</span>(<span class="dv">5</span>, <span class="dv">10</span>) <span class="sc">|&gt;</span></span>
+<span id="cb56-8"><a href="#cb56-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map_chr</span>(\(s) <span class="fu">paste0</span>(s, <span class="fu">oib_check_digit</span>(s)))</span>
+<span id="cb56-9"><a href="#cb56-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-10"><a href="#cb56-10" aria-hidden="true" tabindex="-1"></a>fake_oibs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "95484531654" "95373347379" "23941732681" "25379145054" "72500879071"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">oib_valid</span>(fake_oibs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE TRUE TRUE TRUE TRUE</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>random_11 <span class="ot">&lt;-</span> <span class="fu">random_digits</span>(<span class="dv">100000</span>, <span class="dv">11</span>)</span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(<span class="fu">oib_valid</span>(random_11))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.09998</code></pre>
+</div>
+</div>
+<p>Svih pet izmišljenih OIB-a prolazi provjeru, a od sto tisuća slučajnih nizova prolazi je oko 10 %. To je i očekivano jer kontrolna znamenka može imati deset vrijednosti. Provjera kontrolne znamenke zato smanjuje broj lažnih pogodaka za oko devet desetina, ali ih ne uklanja. Niz koji prolazi provjeru vjerojatno je OIB, ali to nije sigurno.</p>
+<p>Funkcija <code>find_identifiers()</code> pronalazi sve tri vrste identifikatora u tekstu i za nizove od jedanaest znamenki bilježi prolaze li provjeru. Funkcija <code>mask_identifiers()</code> ih zamjenjuje oznakama.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>identifier_patterns <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">email =</span> <span class="st">"[</span><span class="sc">\\</span><span class="st">p{L}0-9._%+-]+@[</span><span class="sc">\\</span><span class="st">p{L}0-9.-]+</span><span class="sc">\\</span><span class="st">.[a-z]{2,}"</span>,</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">phone =</span> <span class="st">"(?&lt;![0-9])(</span><span class="sc">\\</span><span class="st">+385[ -]?|0)[1-9][0-9]?[ /-]?[0-9]{3,4}[ -]?[0-9]{3,4}(?![0-9])"</span>,</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">oib =</span> <span class="st">"(?&lt;![0-9])[0-9]{11}(?![0-9])"</span></span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb62-7"><a href="#cb62-7" aria-hidden="true" tabindex="-1"></a>find_identifiers <span class="ot">&lt;-</span> <span class="cf">function</span>(text) {</span>
+<span id="cb62-8"><a href="#cb62-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">imap</span>(identifier_patterns, \(pattern, type) {</span>
+<span id="cb62-9"><a href="#cb62-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tibble</span>(<span class="at">doc =</span> <span class="fu">seq_along</span>(text), <span class="at">match =</span> <span class="fu">str_extract_all</span>(text, pattern)) <span class="sc">|&gt;</span></span>
+<span id="cb62-10"><a href="#cb62-10" aria-hidden="true" tabindex="-1"></a>      <span class="fu">unnest</span>(match) <span class="sc">|&gt;</span></span>
+<span id="cb62-11"><a href="#cb62-11" aria-hidden="true" tabindex="-1"></a>      <span class="fu">mutate</span>(<span class="at">type =</span> type)</span>
+<span id="cb62-12"><a href="#cb62-12" aria-hidden="true" tabindex="-1"></a>  }) <span class="sc">|&gt;</span></span>
+<span id="cb62-13"><a href="#cb62-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list_rbind</span>() <span class="sc">|&gt;</span></span>
+<span id="cb62-14"><a href="#cb62-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">oib_checksum =</span> <span class="fu">if_else</span>(type <span class="sc">==</span> <span class="st">"oib"</span>, <span class="fu">oib_valid</span>(match), <span class="cn">NA</span>))</span>
+<span id="cb62-15"><a href="#cb62-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb62-16"><a href="#cb62-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb62-17"><a href="#cb62-17" aria-hidden="true" tabindex="-1"></a>mask_identifiers <span class="ot">&lt;-</span> <span class="cf">function</span>(text) {</span>
+<span id="cb62-18"><a href="#cb62-18" aria-hidden="true" tabindex="-1"></a>  text <span class="sc">|&gt;</span></span>
+<span id="cb62-19"><a href="#cb62-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(identifier_patterns[[<span class="st">"email"</span>]], <span class="st">"[EMAIL]"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb62-20"><a href="#cb62-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(identifier_patterns[[<span class="st">"oib"</span>]], <span class="st">"[OIB]"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb62-21"><a href="#cb62-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(identifier_patterns[[<span class="st">"phone"</span>]], <span class="st">"[TELEFON]"</span>)</span>
+<span id="cb62-22"><a href="#cb62-22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkcije isprobavamo na nekoliko izmišljenih poruka kakve bi mogle stići u neko javno savjetovanje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>messages <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"Poštovani, javljam se vezano uz zahtjev. Moj OIB je"</span>, fake_oibs[<span class="dv">1</span>], <span class="st">"a mobitel 091 234 5678."</span>),</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Za dodatne informacije pišite na korisnik.123@primjer.hr ili nazovite 01/4567-890."</span>,</span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Broj predmeta je 20210415123, a rok za žalbu je 15 dana."</span>,</span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Uplatu izvršite na račun, poziv na broj 12345678901."</span></span>
+<span id="cb63-6"><a href="#cb63-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb63-7"><a href="#cb63-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb63-8"><a href="#cb63-8" aria-hidden="true" tabindex="-1"></a><span class="fu">find_identifiers</span>(messages)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 4
+    doc match                   type  oib_checksum
+  &lt;int&gt; &lt;chr&gt;                   &lt;chr&gt; &lt;lgl&gt;       
+1     2 korisnik.123@primjer.hr email NA          
+2     1 091 234 5678            phone NA          
+3     2 01/4567-890             phone NA          
+4     1 95484531654             oib   TRUE        
+5     3 20210415123             oib   FALSE       
+6     4 12345678901             oib   FALSE       </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mask_identifiers</span>(messages)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Poštovani, javljam se vezano uz zahtjev. Moj OIB je [OIB] a mobitel [TELEFON]."
+[2] "Za dodatne informacije pišite na [EMAIL] ili nazovite [TELEFON]."              
+[3] "Broj predmeta je [OIB], a rok za žalbu je 15 dana."                            
+[4] "Uplatu izvršite na račun, poziv na broj [OIB]."                                </code></pre>
+</div>
+</div>
+<p>Funkcija je pronašla adresu e-pošte i oba telefonska broja. Od tri niza od jedanaest znamenki provjeru prolazi samo izmišljeni OIB. Broj predmeta i poziv na broj ne prolaze provjeru, ali ih funkcija <code>mask_identifiers()</code> ipak zamjenjuje jer namjerno griješi na stranu opreza. Bolje je ukloniti i nekoliko bezopasnih brojeva nego ostaviti jedan OIB.</p>
+<p>Na kraju funkciju primjenjujemo na sve govore iz 2021. godine u obliku običnog teksta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>txt_files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data/parlamint/ParlaMint-HR.txt/2021"</span>, <span class="at">pattern =</span> <span class="st">"[0-9]</span><span class="sc">\\</span><span class="st">.txt$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>speeches_text <span class="ot">&lt;-</span> txt_files <span class="sc">|&gt;</span></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(\(f) <span class="fu">read_tsv</span>(f, <span class="at">col_names =</span> <span class="fu">c</span>(<span class="st">"speech_id"</span>, <span class="st">"text"</span>), <span class="at">col_types =</span> <span class="st">"cc"</span>, <span class="at">quote =</span> <span class="st">""</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(speeches_text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 46039</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>found <span class="ot">&lt;-</span> <span class="fu">find_identifiers</span>(speeches_text<span class="sc">$</span>text)</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(found, type, oib_checksum)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+  type  oib_checksum     n
+  &lt;chr&gt; &lt;lgl&gt;        &lt;int&gt;
+1 phone NA               1</code></pre>
+</div>
+</div>
+<p>U 46 tisuća govora nema nijedne adrese e-pošte ni niza od jedanaest znamenki. Pronađen je samo jedan telefonski broj, a riječ je o javnom broju službe, a ne o osobnom broju. To je očekivano za uređene i javne zapisnike, ali i dobar podsjetnik da svaki pogodak treba pogledati prije nego što ga proglasimo osobnim podatkom. Za tekstove koje pišu građani rezultat bi bio potpuno drukčiji.</p>
+</section>
+<section id="jezični-modeli" class="level2" data-number="26.8">
+<h2 data-number="26.8" class="anchored" data-anchor-id="jezični-modeli"><span class="header-section-number">26.8</span> Jezični modeli</h2>
+<p>Jezični modeli unose u analizu teksta nekoliko novih etičkih pitanja. Bender i sur. upozoravaju da veliki skupovi tekstova s interneta ne predstavljaju ravnomjerno sve ljude, nego pretjerano zastupaju one koji najviše pišu na internetu pa modeli učeni na njima preuzimaju njihove poglede i predrasude. Kad su skupovi preveliki da bi ih itko dokumentirao, nastaje ono što autori zovu dugom u dokumentiranju (engl. <em>documentation debt</em>). Ne znamo što je u podacima pa ne možemo ni razumjeti ni ispraviti štetu koju model nanosi. Model koji samo slaže nizove riječi prema vjerojatnostima naučenim iz podataka bez ikakve veze sa značenjem, autori zovu stohastičkom papigom. To smo i sami vidjeli u poglavlju o generiranju potpomognutom pretraživanjem gdje je model bez izvora izmišljao naslove poglavlja koji ne postoje.</p>
+<p>Za istraživače je posebno važno pitanje ponovljivosti. Spirling upozorava da vlasnici zatvorenih modela mogu u bilo kojem trenutku promijeniti model ili podatke na kojima je učen pa istraživanje provedeno s jednim modelom za godinu dana možda nitko neće moći ponoviti. Zatvoreni modeli otvaraju i etička pitanja jer ne znamo na kojim su tekstovima učeni. Među njima mogu biti privatne poruke ili tekstovi djece koja nisu mogla pristati na njihovo korištenje. Spirling zato predlaže da istraživači koliko god mogu koriste otvorene modele koje mogu pregledati, prilagoditi i pokrenuti sami.</p>
+<p>U ovom udžbeniku slijedili smo taj savjet. Modele za vektore i modele za generiranje teksta pokretali smo lokalno, programom Ollama. To ima tri praktične prednosti. Tekstovi ne napuštaju računalo pa nema prijenosa osobnih podataka izvršitelju obrade ni u treću zemlju. Model se ne mijenja bez našeg znanja. Rezultate možemo ponoviti s istim modelom, istom temperaturom i istim početnim brojem generatora slučajnih brojeva.</p>
+<p>Da bi to stvarno bilo moguće, uz rezultate treba zabilježiti koji je model točno korišten. Ime modela nije dovoljno jer se pod istim imenom s vremenom može objaviti nova inačica. Ollama za svaki model čuva sažetak njegovih datoteka (engl. <em>digest</em>) koji jednoznačno određuje inačicu. Sljedeći kod ga čita iz lokalnog poslužitelja Ollame. Ne pokrećemo ga ovdje jer zahtijeva pokrenutu Ollamu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>models <span class="ot">&lt;-</span> httr2<span class="sc">::</span><span class="fu">request</span>(<span class="st">"http://localhost:11434/api/tags"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>  httr2<span class="sc">::</span><span class="fu">req_perform</span>() <span class="sc">|&gt;</span></span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>  httr2<span class="sc">::</span><span class="fu">resp_body_json</span>()</span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a><span class="fu">map</span>(models<span class="sc">$</span>models, \(m) <span class="fu">tibble</span>(<span class="at">name =</span> m<span class="sc">$</span>name, <span class="at">digest =</span> m<span class="sc">$</span>digest, <span class="at">modified =</span> m<span class="sc">$</span>modified_at)) <span class="sc">|&gt;</span></span>
+<span id="cb71-6"><a href="#cb71-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Ako ipak koristimo model preko API-ja, primjerice zato što lokalno računalo nije dovoljno snažno, treba poslati što manje osobnih podataka. Tekstove prije slanja treba pseudonimizirati, ukloniti im izravne identifikatore i provjeriti uvjete pružatelja usluge. Važno je zna li pružatelj čuvati poslane tekstove i smije li ih koristiti za učenje svojih modela. Kad je to moguće, treba odabrati opciju u kojoj se tekstovi ne čuvaju i ne koriste za učenje, a s pružateljem sklopiti ugovor o obradi podataka.</p>
+<p>Bender i sur. predlažu još jednu praktičnu vježbu, analizu unaprijed (engl. <em>pre-mortem</em>). Prije nego što počnemo koristiti model, zamišljamo da je projekt propao i tražimo moguće uzroke. Za istraživača koji jezičnim modelom označava sentiment saborskih govora takvi uzroci mogu biti sustavno lošiji rezultati za govore zastupnika jedne stranke, pogrešno razumijevanje dijalekata ili ironije, ili model koji se između dvaju pokretanja promijenio. Svaki od tih uzroka može se provjeriti, a provjere smo u prethodnim poglavljima i provodili.</p>
+</section>
+<section id="dokumentiranje-podataka" class="level2" data-number="26.9">
+<h2 data-number="26.9" class="anchored" data-anchor-id="dokumentiranje-podataka"><span class="header-section-number">26.9</span> Dokumentiranje podataka</h2>
+<p>Bender i Friedman predlažu da svaki skup podataka za obradu prirodnog jezika ima izjavu o podacima (engl. <em>data statement</em>). Izjava opisuje tko je tekstove proizveo, u kakvoj situaciji, na kojem jeziku i jezičnom varijetetu, tko ih je i s kojim ciljem odabrao i tko ih je označio. Na temelju takvog opisa korisnik skupa može procijeniti na koje se druge tekstove rezultati mogu poopćiti i za koje skupine ljudi modeli učeni na tim podacima vjerojatno rade lošije.</p>
+<p>Izjava ima dugi i kratki oblik. Dugi oblik objavljuje se uz sam skup podataka, a sadrži razloge odabira tekstova, jezični varijetet s oznakom BCP-47, obilježja govornika i označivača, situaciju u kojoj je tekst nastao, obilježja teksta, kvalitetu snimke i podrijetlo izvornih skupova. Kratki oblik ima 60 do 100 riječi i navodi se u svakom radu koji skup koristi uz uputu na dugi oblik. Autori upozoravaju i na sukob između potpunosti i privatnosti. Kad su skupine male, precizni demografski podaci mogu otkriti pojedince pa je bolje navesti raspone nego točne vrijednosti.</p>
+<p>Gebru i sur. predlažu sličan dokument za skupove podataka općenito, list s podacima (engl. <em>datasheet</em>). Pitanja su grupirana prema fazama nastanka skupa, a to su motivacija, sastav, prikupljanje, predobrada, upotreba, distribucija i održavanje. Za tekstove o ljudima posebno su važna pitanja iz dijela o sastavu. Može li se iz skupa, izravno ili u kombinaciji s drugim podacima, identificirati pojedinca? Sadrži li skup osjetljive podatke, poput političkog mišljenja, vjere ili zdravlja? Sadrži li tekstove koji bi čitatelju mogli biti uvredljivi ili uznemirujući?</p>
+<p>Napišimo kratku izjavu o podacima za skup koji smo koristili u ovom i prethodnim poglavljima, govore zastupnika u Saboru iz 2021. godine. Brojeve ne upisujemo ručno, nego ih računamo iz podataka pa izjava uvijek odgovara stvarnom skupu. Za obilježja govornika navodimo raspone i udjele, a ne pojedinačne vrijednosti.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>mp_meta <span class="ot">&lt;-</span> meta <span class="sc">|&gt;</span></span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Speaker_role <span class="sc">==</span> <span class="st">"Redovni"</span>, Speaker_MP <span class="sc">==</span> <span class="st">"MP"</span>)</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a>mp_tokens <span class="ot">&lt;-</span> tokens <span class="sc">|&gt;</span></span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(speech_id <span class="sc">%in%</span> mp_meta<span class="sc">$</span>ID)</span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a>stats <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">speeches =</span> <span class="fu">nrow</span>(mp_meta),</span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">speakers =</span> <span class="fu">n_distinct</span>(mp_meta<span class="sc">$</span>Speaker_ID),</span>
+<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">women =</span> <span class="fu">mean</span>(<span class="fu">distinct</span>(mp_meta, Speaker_ID, Speaker_gender)<span class="sc">$</span>Speaker_gender <span class="sc">==</span> <span class="st">"F"</span>),</span>
+<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">born =</span> <span class="fu">range</span>(<span class="fu">as.integer</span>(<span class="fu">distinct</span>(mp_meta, Speaker_ID, Speaker_birth)<span class="sc">$</span>Speaker_birth), <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">parties =</span> <span class="fu">n_distinct</span>(<span class="fu">setdiff</span>(mp_meta<span class="sc">$</span>Speaker_party, <span class="fu">c</span>(<span class="st">"nezavisni"</span>, <span class="cn">NA</span>))),</span>
+<span id="cb72-13"><a href="#cb72-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">dates =</span> <span class="fu">range</span>(mp_meta<span class="sc">$</span>Date),</span>
+<span id="cb72-14"><a href="#cb72-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">sentences =</span> <span class="fu">n_distinct</span>(mp_tokens<span class="sc">$</span>sentence_id),</span>
+<span id="cb72-15"><a href="#cb72-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">tokens =</span> <span class="fu">nrow</span>(mp_tokens)</span>
+<span id="cb72-16"><a href="#cb72-16" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb72-17"><a href="#cb72-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-18"><a href="#cb72-18" aria-hidden="true" tabindex="-1"></a>fmt <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">format</span>(x, <span class="at">big.mark =</span> <span class="st">" "</span>, <span class="at">scientific =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb72-19"><a href="#cb72-19" aria-hidden="true" tabindex="-1"></a>hr_date <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb72-20"><a href="#cb72-20" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(x)</span>
+<span id="cb72-21"><a href="#cb72-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste0</span>(<span class="fu">as.integer</span>(<span class="fu">format</span>(x, <span class="st">"%d"</span>)), <span class="st">". "</span>, <span class="fu">as.integer</span>(<span class="fu">format</span>(x, <span class="st">"%m"</span>)), <span class="st">". "</span>, <span class="fu">format</span>(x, <span class="st">"%Y"</span>), <span class="st">"."</span>)</span>
+<span id="cb72-22"><a href="#cb72-22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(glue<span class="sc">::</span><span class="fu">glue</span>(</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"&gt; Skup sadrži {fmt(stats$speeches)} govora koje je {stats$speakers} zastupnika održalo u Hrvatskom saboru "</span>,</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"od {hr_date(stats$dates[1])} do {hr_date(stats$dates[2])}, "</span>,</span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"s {fmt(stats$sentences)} rečenica i {fmt(stats$tokens)} tokena, iz korpusa ParlaMint-HR 5.0 (CC BY 4.0). "</span>,</span>
+<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Izostavljeni su govori predsjedavajućih i gostiju. Jezik je hrvatski (hr-HR), spontani i djelomično "</span>,</span>
+<span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"pripremljeni govor u javnoj raspravi, zapisan i uređen u službenim zapisnicima. Govornici su rođeni "</span>,</span>
+<span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"između {10 * floor(stats$born[1] / 10)}-ih i {10 * floor(stats$born[2] / 10)}-ih, "</span>,</span>
+<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"{round(100 * stats$women)} % su žene, a pripadaju {stats$parties} strankama ili su nezavisni. "</span>,</span>
+<span id="cb73-9"><a href="#cb73-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Lingvističke oznake i imenovane entitete automatski je dodao alat CLASSLA. "</span>,</span>
+<span id="cb73-10"><a href="#cb73-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Imena osoba u primjerima zamijenjena su pseudonimima."</span></span>
+<span id="cb73-11"><a href="#cb73-11" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<blockquote class="blockquote">
+<p>Skup sadrži 19 895 govora koje je 176 zastupnika održalo u Hrvatskom saboru od 19. 1. 2021. do 15. 12. 2021., s 210 786 rečenica i 5 740 392 tokena, iz korpusa ParlaMint-HR 5.0 (CC BY 4.0). Izostavljeni su govori predsjedavajućih i gostiju. Jezik je hrvatski (hr-HR), spontani i djelomično pripremljeni govor u javnoj raspravi, zapisan i uređen u službenim zapisnicima. Govornici su rođeni između 1940-ih i 1990-ih, 30 % su žene, a pripadaju 19 strankama ili su nezavisni. Lingvističke oznake i imenovane entitete automatski je dodao alat CLASSLA. Imena osoba u primjerima zamijenjena su pseudonimima.</p>
+</blockquote>
+<p>Izjava u manje od sto riječi govori čitatelju na koje se tekstove rezultati mogu poopćiti. Riječ je o formalnom javnom govoru političara u jednoj godini, a ne o hrvatskom jeziku općenito. Za modele učene na tim podacima možemo očekivati lošije rezultate na razgovornom jeziku, na tekstovima s društvenih mreža i na govoru skupina koje u Saboru nisu dobro zastupljene. Udio žena među govornicima pokazuje da je i sam skup neuravnotežen. U dugom obliku izjave opisali bismo i označivače, odnosno alat CLASSLA i podatke na kojima je učen, te razloge zbog kojih smo izabrali baš 2021. godinu.</p>
+</section>
+<section id="ponovljivost-i-transparentnost" class="level2" data-number="26.10">
+<h2 data-number="26.10" class="anchored" data-anchor-id="ponovljivost-i-transparentnost"><span class="header-section-number">26.10</span> Ponovljivost i transparentnost</h2>
+<p>Smjernice AoIR-a pitaju kako dokumentirati modele i rezultate tako da ih drugi mogu ponoviti i provjeriti. Kod analize teksta to znači zabilježiti podatke, kod i okolinu u kojoj je kod izvršen. Podatke smo zabilježili popisom datoteka s kontrolnim zbrojevima, a kod je u ovom dokumentu. Ostaju slučajnost i okolina.</p>
+<p>Mnoge metode koje smo ovdje koristili koriste slučajne brojeve, od podjele na skup za učenje i skup za provjeru do UMAP-a i jezičnih modela. Zato smo prije svakog takvog koraka postavljali početni broj generatora funkcijom <code>set.seed()</code>. Uz to je korisno uz svaki spremljeni rezultat zabilježiti kada je i kako nastao. Funkcija <code>save_with_metadata()</code> uz rezultat sprema vrijeme izrade, inačicu R-a i korištenih paketa te kontrolne zbrojeve ulaznih datoteka.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>save_with_metadata <span class="ot">&lt;-</span> <span class="cf">function</span>(object, file, <span class="at">inputs =</span> <span class="fu">character</span>(), <span class="at">packages =</span> <span class="fu">character</span>(), ...) {</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">attr</span>(object, <span class="st">"metadata"</span>) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">created =</span> <span class="fu">format</span>(<span class="fu">Sys.time</span>(), <span class="st">"%Y-%m-%d %H:%M:%S %Z"</span>),</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">r_version =</span> R.version.string,</span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">packages =</span> <span class="fu">map_chr</span>(<span class="fu">set_names</span>(packages), \(p) <span class="fu">as.character</span>(<span class="fu">packageVersion</span>(p))),</span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">inputs =</span> <span class="fu">unname</span>(tools<span class="sc">::</span><span class="fu">md5sum</span>(inputs)),</span>
+<span id="cb74-7"><a href="#cb74-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">input_files =</span> <span class="fu">basename</span>(inputs),</span>
+<span id="cb74-8"><a href="#cb74-8" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb74-9"><a href="#cb74-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb74-10"><a href="#cb74-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">saveRDS</span>(object, file)</span>
+<span id="cb74-11"><a href="#cb74-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">invisible</span>(object)</span>
+<span id="cb74-12"><a href="#cb74-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkciju primjenjujemo na broj spominjanja govornika i drugih osoba u govorima pojedinih stranaka. Kao dodatne podatke zapisujemo i opis postupka.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a>mentions_by_party <span class="ot">&lt;-</span> mentions <span class="sc">|&gt;</span></span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">select</span>(mp_meta, <span class="at">speech_id =</span> ID, <span class="at">party =</span> Speaker_party), <span class="at">by =</span> <span class="st">"speech_id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(party <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"HDZ"</span>, <span class="st">"SDP"</span>, <span class="st">"MOST"</span>, <span class="st">"DP"</span>, <span class="st">"ZK"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(party, type) <span class="sc">|&gt;</span></span>
+<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> type, <span class="at">values_from =</span> n) <span class="sc">|&gt;</span></span>
+<span id="cb75-6"><a href="#cb75-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share_other =</span> OSOBA <span class="sc">/</span> (GOVORNIK <span class="sc">+</span> OSOBA))</span>
+<span id="cb75-7"><a href="#cb75-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb75-8"><a href="#cb75-8" aria-hidden="true" tabindex="-1"></a><span class="fu">save_with_metadata</span>(</span>
+<span id="cb75-9"><a href="#cb75-9" aria-hidden="true" tabindex="-1"></a>  mentions_by_party, <span class="st">"data/parlamint/mentions_by_party.rds"</span>,</span>
+<span id="cb75-10"><a href="#cb75-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">inputs =</span> conllu_files[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>],</span>
+<span id="cb75-11"><a href="#cb75-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">packages =</span> <span class="fu">c</span>(<span class="st">"dplyr"</span>, <span class="st">"tidyr"</span>, <span class="st">"stringr"</span>),</span>
+<span id="cb75-12"><a href="#cb75-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"Spominjanja osoba prema oznakama NER alata CLASSLA, govornici prema prezimenima iz metapodataka"</span></span>
+<span id="cb75-13"><a href="#cb75-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb75-14"><a href="#cb75-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb75-15"><a href="#cb75-15" aria-hidden="true" tabindex="-1"></a>saved <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/parlamint/mentions_by_party.rds"</span>)</span>
+<span id="cb75-16"><a href="#cb75-16" aria-hidden="true" tabindex="-1"></a>saved</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 4
+  party GOVORNIK OSOBA share_other
+  &lt;chr&gt;    &lt;int&gt; &lt;int&gt;       &lt;dbl&gt;
+1 DP         799  1885       0.702
+2 HDZ       3823  2661       0.410
+3 MOST      1570  1802       0.534
+4 SDP       1179  1195       0.503
+5 ZK         382   733       0.657</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(<span class="fu">attr</span>(saved, <span class="st">"metadata"</span>)[<span class="fu">c</span>(<span class="st">"created"</span>, <span class="st">"r_version"</span>, <span class="st">"packages"</span>, <span class="st">"method"</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>List of 4
+ $ created  : chr "2026-12-06 02:06:37 CET"
+ $ r_version: chr "R version 4.6.1 (2026-06-24)"
+ $ packages : Named chr [1:3] "1.2.1" "1.3.2" "1.6.0"
+  ..- attr(*, "names")= chr [1:3] "dplyr" "tidyr" "stringr"
+ $ method   : chr "Spominjanja osoba prema oznakama NER alata CLASSLA, govornici prema prezimenima iz metapodataka"</code></pre>
+</div>
+</div>
+<p>U govorima zastupnika HDZ-a 41 % spominjanja odnosi se na osobe koje nisu govornici u Saboru, a u govorima zastupnika Domovinskog pokreta 70 %. Oporbene stranke, dakle, češće govore o osobama izvan Sabora, primjerice o lokalnim političarima, direktorima i sudionicima afera. To je zanimljiv sadržajni rezultat, ali i podsjetnik da su upravo u govorima oporbe češći osobni podaci ljudi koji nisu javni dužnosnici. Među drugim osobama su doduše i strani političari i povijesne osobe pa bi za sadržajnu analizu tu skupinu trebalo dodatno razdvojiti. Za ovo poglavlje važnije je da uz rezultat stoji zapis o tome kada je, s kojim paketima i iz kojih datoteka nastao. Radi kratkoće smo kontrolne zbrojeve izračunali samo za prve tri ulazne datoteke. U stvarnom projektu zapisali bismo sve.</p>
+<p>Inačice paketa mijenjaju se, a s njima ponekad i rezultati. To smo vidjeli u poglavlju o tematskom modeliranju vektorima, gdje je druga inačica paketa <code>dbscan</code> dala drukčije skupine. Paket <code>renv</code> za svaki projekt bilježi točne inačice svih paketa u datoteku <code>renv.lock</code> koja ide u repozitorij s kodom. Tko preuzme projekt, funkcijom <code>renv::restore()</code> instalira iste inačice.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="co"># jednom, na početku projekta</span></span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">init</span>()</span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb79-4"><a href="#cb79-4" aria-hidden="true" tabindex="-1"></a><span class="co"># nakon svake promjene paketa</span></span>
+<span id="cb79-5"><a href="#cb79-5" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">snapshot</span>()</span>
+<span id="cb79-6"><a href="#cb79-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb79-7"><a href="#cb79-7" aria-hidden="true" tabindex="-1"></a><span class="co"># na drugom računalu, za instalaciju istih inačica</span></span>
+<span id="cb79-8"><a href="#cb79-8" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">restore</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Na kraju svake analize korisno je ispisati podatke o okolini, s inačicama R-a, operacijskog sustava i učitanih paketa.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>R version 4.6.1 (2026-06-24)
+Platform: x86_64-pc-linux-gnu
+Running under: Ubuntu 24.04.4 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.12.0 
+LAPACK: /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.12.0  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_GB.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_GB.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_GB.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_GB.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: Europe/Zagreb
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+ [1] httr2_1.3.0     lubridate_1.9.5 forcats_1.0.1   stringr_1.6.0  
+ [5] dplyr_1.2.1     purrr_1.2.2     readr_2.2.0     tidyr_1.3.2    
+ [9] tibble_3.3.1    ggplot2_4.0.3   tidyverse_2.0.0
+
+loaded via a namespace (and not attached):
+ [1] bit_4.6.0          gtable_0.3.6       jsonlite_2.0.0     crayon_1.5.3      
+ [5] compiler_4.6.1     tidyselect_1.2.1   parallel_4.6.1     scales_1.4.0      
+ [9] yaml_2.3.12        fastmap_1.2.0      R6_2.6.1           generics_0.1.4    
+[13] knitr_1.51         htmlwidgets_1.6.4  openssl_2.4.0      pillar_1.11.1     
+[17] RColorBrewer_1.1-3 tzdb_0.5.0         rlang_1.3.0        utf8_1.2.6        
+[21] stringi_1.8.7      xfun_0.57          S7_0.2.2           bit64_4.8.0       
+[25] otel_0.2.0         timechange_0.4.0   cli_3.6.6          withr_3.0.2       
+[29] magrittr_2.0.5     digest_0.6.39      grid_4.6.1         vroom_1.7.1       
+[33] askpass_1.2.1      hms_1.1.4          lifecycle_1.0.5    vctrs_0.7.3       
+[37] evaluate_1.0.5     glue_1.8.1         farver_2.1.2       codetools_0.2-20  
+[41] rmarkdown_2.32     tools_4.6.1        pkgconfig_2.0.3    htmltools_0.5.9   </code></pre>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="pagination-link" aria-label="Analiza teksta na hrvatskom jeziku">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="pagination-link" aria-label="Obrada prirodnog jezika i umjetna inteligencija">
+        <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

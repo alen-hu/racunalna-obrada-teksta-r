@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Vektorske reprezentacije, takozvana ugrađivanja, svaku riječ prikazuju kao kratak niz brojeva naučen iz konteksta u kojima se riječ pojavljuje, tako da riječi sličnog značenja dobivaju slične vektore. U ovom poglavlju na naslovima vijesti s portala HuffPost učimo vlastite vektore, uspoređujemo ih s unaprijed naučenima iz njih konstruiramo kulturne dimenzije roda i klase te prikazujemo cijele dokumente kao vektore.">
+
+<title>21&nbsp; Vektorske reprezentacije riječi i dokumenata – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./7_2_transformeri_i_veliki_jezicni_modeli.html" rel="next">
+<link href="./6_4_skaliranje_tekstova.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html">MODERNA OBRADA PRIRODNOGA JEZIKA</a></li><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html">MODERNA OBRADA PRIRODNOGA JEZIKA</a></li><li class="breadcrumb-item"><a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></h1>
+                  <div>
+        <div class="description">
+          Vektorske reprezentacije, takozvana ugrađivanja, svaku riječ prikazuju kao kratak niz brojeva naučen iz konteksta u kojima se riječ pojavljuje, tako da riječi sličnog značenja dobivaju slične vektore. U ovom poglavlju na naslovima vijesti s portala HuffPost učimo vlastite vektore, uspoređujemo ih s unaprijed naučenima iz njih konstruiramo kulturne dimenzije roda i klase te prikazujemo cijele dokumente kao vektore.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#od-konteksta-do-vektora" id="toc-od-konteksta-do-vektora" class="nav-link active" data-scroll-target="#od-konteksta-do-vektora"><span class="header-section-number">21.1</span> Od konteksta do vektora</a>
+  <ul class="collapse">
+  <li><a href="#pojavljivanje-riječi-u-istom-kontekstu" id="toc-pojavljivanje-riječi-u-istom-kontekstu" class="nav-link" data-scroll-target="#pojavljivanje-riječi-u-istom-kontekstu"><span class="header-section-number">21.1.1</span> Pojavljivanje riječi u istom kontekstu</a></li>
+  <li><a href="#točkasta-uzajamna-informacija" id="toc-točkasta-uzajamna-informacija" class="nav-link" data-scroll-target="#točkasta-uzajamna-informacija"><span class="header-section-number">21.1.2</span> Točkasta uzajamna informacija</a></li>
+  <li><a href="#sažimanje-u-vektore" id="toc-sažimanje-u-vektore" class="nav-link" data-scroll-target="#sažimanje-u-vektore"><span class="header-section-number">21.1.3</span> Sažimanje u vektore</a></li>
+  <li><a href="#kosinusna-sličnost" id="toc-kosinusna-sličnost" class="nav-link" data-scroll-target="#kosinusna-sličnost"><span class="header-section-number">21.1.4</span> Kosinusna sličnost</a></li>
+  </ul></li>
+  <li><a href="#word2vec" id="toc-word2vec" class="nav-link" data-scroll-target="#word2vec"><span class="header-section-number">21.2</span> Word2vec</a>
+  <ul class="collapse">
+  <li><a href="#učenje-vektora" id="toc-učenje-vektora" class="nav-link" data-scroll-target="#učenje-vektora"><span class="header-section-number">21.2.1</span> Učenje vektora</a></li>
+  <li><a href="#najbliži-susjedi" id="toc-najbliži-susjedi" class="nav-link" data-scroll-target="#najbliži-susjedi"><span class="header-section-number">21.2.2</span> Najbliži susjedi</a></li>
+  <li><a href="#analogije" id="toc-analogije" class="nav-link" data-scroll-target="#analogije"><span class="header-section-number">21.2.3</span> Analogije</a></li>
+  </ul></li>
+  <li><a href="#unaprijed-naučeni-vektori" id="toc-unaprijed-naučeni-vektori" class="nav-link" data-scroll-target="#unaprijed-naučeni-vektori"><span class="header-section-number">21.3</span> Unaprijed naučeni vektori</a></li>
+  <li><a href="#kulturne-dimenzije" id="toc-kulturne-dimenzije" class="nav-link" data-scroll-target="#kulturne-dimenzije"><span class="header-section-number">21.4</span> Kulturne dimenzije</a>
+  <ul class="collapse">
+  <li><a href="#konstrukcija-dimenzije" id="toc-konstrukcija-dimenzije" class="nav-link" data-scroll-target="#konstrukcija-dimenzije"><span class="header-section-number">21.4.1</span> Konstrukcija dimenzije</a></li>
+  <li><a href="#zanimanja-i-sportovi-na-dimenziji-roda" id="toc-zanimanja-i-sportovi-na-dimenziji-roda" class="nav-link" data-scroll-target="#zanimanja-i-sportovi-na-dimenziji-roda"><span class="header-section-number">21.4.2</span> Zanimanja i sportovi na dimenziji roda</a></li>
+  <li><a href="#dimenzija-klase" id="toc-dimenzija-klase" class="nav-link" data-scroll-target="#dimenzija-klase"><span class="header-section-number">21.4.3</span> Dimenzija klase</a></li>
+  <li><a href="#validacija" id="toc-validacija" class="nav-link" data-scroll-target="#validacija"><span class="header-section-number">21.4.4</span> Validacija</a></li>
+  </ul></li>
+  <li><a href="#vektori-dokumenata" id="toc-vektori-dokumenata" class="nav-link" data-scroll-target="#vektori-dokumenata"><span class="header-section-number">21.5</span> Vektori dokumenata</a>
+  <ul class="collapse">
+  <li><a href="#od-riječi-do-dokumenta" id="toc-od-riječi-do-dokumenta" class="nav-link" data-scroll-target="#od-riječi-do-dokumenta"><span class="header-section-number">21.5.1</span> Od riječi do dokumenta</a></li>
+  <li><a href="#vektori-dokumenata-kao-značajke" id="toc-vektori-dokumenata-kao-značajke" class="nav-link" data-scroll-target="#vektori-dokumenata-kao-značajke"><span class="header-section-number">21.5.2</span> Vektori dokumenata kao značajke</a></li>
+  </ul></li>
+  <li><a href="#ograničenja-i-pristranosti" id="toc-ograničenja-i-pristranosti" class="nav-link" data-scroll-target="#ograničenja-i-pristranosti"><span class="header-section-number">21.6</span> Ograničenja i pristranosti</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U svim dosadašnjim poglavljima riječ je bila zaseban stupac. Takva reprezentacija ne zna ništa o značenju. Riječi <em>doctor</em> i <em>physician</em> u njoj su međusobno jednako različite kao <em>doctor</em> i <em>banana</em> jer su to tri različita stupca. Podatkovni okvir u kojem su riječi je osim toga golem i gotovo prazan s desecima tisuća stupaca. Ovime počinjemo dio o modernoj obradi prirodnog jezika, a njezin je temelj drukčija reprezentacija riječi.</p>
+<p>Polazište je <strong>distribucijska hipoteza</strong> (engl. <em>distributional hypothesis</em>) prema kojoj riječi koje se pojavljuju u sličnim kontekstima imaju slično značenje. Lingvisti je formulirana pedesetih godina 20. stoljeća primijetivši da se sinonimi pojavljuju okruženi istim riječima. Ako značenje riječi možemo opisati njezinim kontekstima, možemo ga i izračunati. Svakoj riječi pridružujemo vektor, niz brojeva, tako da riječi koje se pojavljuju u sličnim kontekstima dobiju slične vektore. Takvi se vektori nazivaju <strong>vektorske reprezentacije riječi</strong> ili <strong>ugrađivanja</strong> (engl. <em>word embeddings</em>). Za razliku od stupaca matrice dokumenata i riječi, oni su kratki, obično sa 50 do 300 brojeva, i gusti jer je gotovo svaki broj različit od nule.</p>
+<p>Za sociologiju ugrađivanja nisu samo tehničko pomagalo. Budući da se uče iz načina na koji ljudi stvarno koriste jezik u njima su zapisane i kulturne asocijacije, uključujući stereotipe. Kozlowski, Taddy i Evans pokazali su da se iz ugrađivanja mogu konstruirati kulturne dimenzije, poput roda i društvene klase, i da položaji riječi na tim dimenzijama odgovaraju onome što ljudi navode u anketama. Garg i suradnici na sličan su način pratili rodne i etničke stereotipe u američkim tekstovima kroz cijelo 20. stoljeće. U ovom poglavlju naučit ćemo kako se ugrađivanja dobivaju, kako se koriste i kako se provjeravaju.</p>
+<p>Paket <code>widyr</code> koristimo za izračune nad parovima riječi, a paket <code>word2vec</code> za učenje ugrađivanja metodom word2vec. Za klasifikaciju na kraju poglavlja ponovno koristimo <code>tidymodels</code> kao u poglavlju o nadziranom strojnom učenju.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: News Category Dataset">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: News Category Dataset
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Kao primjer koristimo News Category Dataset, skup od oko 210 000 naslova vijesti s američkog portala HuffPost iz razdoblja od 2012. do 2022. godine. Uz naslov svaka vijest ima kratak sažetak, datum objave, autore i rubriku u kojoj je objavljena. HuffPost je objavljivao vijesti o politici, zabavi, zdravlju i putovanjima, ali i u rubrikama posvećenima pojedinim društvenim skupinama, poput <em>Women</em>, <em>Black Voices</em>, <em>Queer Voices</em> i <em>Latino Voices</em>. Nakon svibnja 2018. godine u skupu je znatno manje vijesti pa autor za analize kroz vrijeme preporučuje razdoblje od 2012. do 2017. To razdoblje koristimo i mi. Obuhvaća drugi mandat predsjednika Obame, predsjedničke izbore 2016. i prvu godinu mandata predsjednika Trumpa.</p>
+<p>Skup podataka objavljen je na portalu <a href="https://www.kaggle.com/datasets/rmisra/news-category-dataset">Kaggle</a> pod licencom CC BY 4.0. Za preuzimanje preko Kaggleova programskog sučelja potrebni su besplatan korisnički račun i ključ.</p>
+<ol type="1">
+<li><p>Nakon prijave na Kaggle, u postavkama računa (<strong>Settings</strong>), u dijelu <strong>API</strong>, napravimo novi ključ. Preuzet će se datoteka <code>kaggle.json</code> s korisničkim imenom (<code>username</code>) i ključem (<code>key</code>).</p></li>
+<li><p>Oba podatka upišemo u datoteku <code>.Renviron</code> koju otvaramo naredbom <code>usethis::edit_r_environ()</code> kao dva retka, <code>KAGGLE_USERNAME=korisnicko_ime</code> i <code>KAGGLE_KEY=kljuc</code>.</p></li>
+<li><p>Spremimo datoteku i ponovno pokrenemo R.</p></li>
+</ol>
+<p>Kaggleovo sučelje koristi osnovnu HTTP autentifikaciju u kojoj se uz svaki zahtjev šalju korisničko ime i ključ. U paketu <code>httr2</code> za to služi funkcija <code>req_auth_basic()</code>. Skupovi podataka na Kaggleu imaju numerirane inačice. Argumentom <code>datasetVersionNumber</code> preuzimamo točno određenu inačicu, treću, pa ćemo uvijek dobiti iste podatke, čak i ako autor kasnije objavi novu inačicu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"data/huffpost"</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">request</span>(<span class="st">"https://www.kaggle.com/api/v1/datasets/download/rmisra/news-category-dataset"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">req_auth_basic</span>(<span class="fu">Sys.getenv</span>(<span class="st">"KAGGLE_USERNAME"</span>), <span class="fu">Sys.getenv</span>(<span class="st">"KAGGLE_KEY"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">req_url_query</span>(<span class="at">datasetVersionNumber =</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">req_timeout</span>(<span class="dv">600</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">req_perform</span>(<span class="at">path =</span> <span class="st">"data/huffpost/news-category-dataset.zip"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">unzip</span>(<span class="st">"data/huffpost/news-category-dataset.zip"</span>, <span class="at">exdir =</span> <span class="st">"data/huffpost"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Podaci su u formatu JSON Lines u kojem je svaki redak datoteke jedan zapis u formatu JSON. Takve datoteke čita funkcija <code>stream_in()</code> iz paketa <code>jsonlite</code> kojoj predajemo vezu na datoteku. Zadržavamo vijesti iz razdoblja od 2012. do 2017. i spajamo naslov i sažetak u jedan tekst. HuffPost je s vremenom mijenjao nazive nekih rubrika pa su iste teme u podacima pod dva ili tri naziva, primjerice <em>Parents</em> i <em>Parenting</em>. Takve rubrike funkcijom <code>case_match()</code> spajamo pod jedan naziv.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje vijesti</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>news <span class="ot">&lt;-</span> <span class="fu">stream_in</span>(<span class="fu">file</span>(<span class="st">"data/huffpost/News_Category_Dataset_v3.json"</span>), <span class="at">verbose =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">date =</span> <span class="fu">as.Date</span>(date)) <span class="sc">|&gt;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">year</span>(date) <span class="sc">&gt;=</span> <span class="dv">2012</span>, <span class="fu">year</span>(date) <span class="sc">&lt;=</span> <span class="dv">2017</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">id =</span> <span class="fu">row_number</span>(),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">paste</span>(headline, short_description),</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">category =</span> <span class="fu">case_match</span>(</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>      category,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>      <span class="st">"PARENTS"</span> <span class="sc">~</span> <span class="st">"PARENTING"</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>      <span class="st">"TASTE"</span> <span class="sc">~</span> <span class="st">"FOOD &amp; DRINK"</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>      <span class="st">"STYLE"</span> <span class="sc">~</span> <span class="st">"STYLE &amp; BEAUTY"</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>      <span class="st">"THE WORLDPOST"</span> <span class="sc">~</span> <span class="st">"WORLDPOST"</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>      <span class="fu">c</span>(<span class="st">"ARTS"</span>, <span class="st">"CULTURE &amp; ARTS"</span>) <span class="sc">~</span> <span class="st">"ARTS &amp; CULTURE"</span>,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">.default =</span> category</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: There was 1 warning in `mutate()`.
+ℹ In argument: `category = case_match(...)`.
+Caused by warning:
+! `case_match()` was deprecated in dplyr 1.2.0.
+ℹ Please use `recode_values()` instead.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(news)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 192270</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">str_count</span>(news<span class="sc">$</span>text, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5665856</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(news, category, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 35 × 2
+   category           n
+   &lt;chr&gt;          &lt;int&gt;
+ 1 POLITICS       29672
+ 2 WELLNESS       17827
+ 3 ENTERTAINMENT  14338
+ 4 PARENTING      12596
+ 5 STYLE &amp; BEAUTY 11869
+ 6 TRAVEL          9815
+ 7 FOOD &amp; DRINK    8313
+ 8 HEALTHY LIVING  6679
+ 9 WORLDPOST       6243
+10 QUEER VOICES    5863
+# ℹ 25 more rows</code></pre>
+</div>
+</div>
+<p>Imamo 192 270 vijesti s ukupno oko 5,7 milijuna riječi. Vijest u prosjeku ima tridesetak riječi pa su tekstovi kratki, ali ih je mnogo. Nakon spajanja ostaje 35 rubrika. Najviše je vijesti iz politike (29 672), a slijede rubrike o zdravlju (<em>Wellness</em>) i zabavi (<em>Entertainment</em>).</p>
+</div>
+</div>
+</div>
+<section id="od-konteksta-do-vektora" class="level2" data-number="21.1">
+<h2 data-number="21.1" class="anchored" data-anchor-id="od-konteksta-do-vektora"><span class="header-section-number">21.1</span> Od konteksta do vektora</h2>
+<section id="pojavljivanje-riječi-u-istom-kontekstu" class="level3" data-number="21.1.1">
+<h3 data-number="21.1.1" class="anchored" data-anchor-id="pojavljivanje-riječi-u-istom-kontekstu"><span class="header-section-number">21.1.1</span> Pojavljivanje riječi u istom kontekstu</h3>
+<p>Najlakše je razumjeti kako nastaju ugrađivanja ako ih izračunamo sami, korak po korak. Kontekst riječi su riječi u njezinoj blizini. Za svaku riječ gledamo riječi unutar <strong>prozora</strong> (engl. <em>window</em>) od nekoliko riječi lijevo i desno od nje i brojimo koliko se puta svaki par riječi našao u istom prozoru. Veličina prozora utječe na rezultat. Kratki prozori daju vektore u kojima su slične riječi koje se mogu zamijeniti u rečenici, a dulji prozori vektore u kojima su slične riječi o istoj temi. Mi koristimo prozor od četiri riječi na svaku stranu.</p>
+<p>Za ovaj korak, zbog brzine, koristimo vijesti iz 2016. i 2017. godine. Tekst dijelimo na riječi, uklanjamo zaustavne riječi i riječi koje se pojavljuju manje od 20 puta te svakoj riječi pridružujemo njezin redni broj u tekstu. Zakrivljene apostrofe najprije zamjenjujemo ravnima, kako bi se <em>trump’s</em> i <em>trump’s</em> tretirali kao ista riječ. Zatim za svaki pomak od jedne do četiri riječi funkcijom <code>lead()</code> pronalazimo riječ koja se nalazi toliko mjesta dalje i brojimo parove. Budući da je kontekst simetričan, svaki par brojimo u oba smjera.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s rednim brojem u svakoj vijesti</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>news_tokens <span class="ot">&lt;-</span> news <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">year</span>(date) <span class="sc">&gt;=</span> <span class="dv">2016</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">str_replace_all</span>(text, <span class="st">"[‘’]"</span>, <span class="st">"'"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(stop_words, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_count</span>(word) <span class="sc">|&gt;</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;=</span> <span class="dv">20</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, word)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Parovi riječi unutar prozora od četiri riječi</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>window_pairs <span class="ot">&lt;-</span> <span class="fu">map</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, \(k) {</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  news_tokens <span class="sc">|&gt;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">group_by</span>(id) <span class="sc">|&gt;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">context =</span> <span class="fu">lead</span>(word, k)) <span class="sc">|&gt;</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(context)) <span class="sc">|&gt;</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">count</span>(word, context)</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>}) <span class="sc">|&gt;</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Brojanje u oba smjera</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>cooccurrences <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>  window_pairs,</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(window_pairs, <span class="at">word =</span> context, <span class="at">context =</span> word)</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, context, <span class="at">wt =</span> n)</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>cooccurrences <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(n))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2,286,050 × 3
+   word      context       n
+   &lt;chr&gt;     &lt;chr&gt;     &lt;int&gt;
+ 1 donald    trump      4574
+ 2 trump     donald     4574
+ 3 clinton   hillary    1344
+ 4 hillary   clinton    1344
+ 5 donald    trump's    1318
+ 6 trump's   donald     1318
+ 7 trump     trump      1178
+ 8 president trump      1056
+ 9 trump     president  1056
+10 house     white       928
+# ℹ 2,286,040 more rows</code></pre>
+</div>
+</div>
+<p>Tablica ima više od 2,2 milijuna različitih parova riječi. Najčešći parovi su imena, poput <em>donald</em> i <em>trump</em> te <em>hillary</em> i <em>clinton</em> koja se pojavljuju jedno uz drugo.</p>
+</section>
+<section id="točkasta-uzajamna-informacija" class="level3" data-number="21.1.2">
+<h3 data-number="21.1.2" class="anchored" data-anchor-id="točkasta-uzajamna-informacija"><span class="header-section-number">21.1.2</span> Točkasta uzajamna informacija</h3>
+<p>Sami brojevi pojavljivanja nisu dobra mjera povezanosti riječi jer se česte riječi pojavljuju uz gotovo sve. Zato računamo <strong>točkastu uzajamnu informaciju</strong> (engl. <em>pointwise mutual information</em>, PMI). Ona uspoređuje koliko se često dvije riječi stvarno pojavljuju zajedno s tim koliko bi se često pojavljivale zajedno da su međusobno neovisne.</p>
+<p><span class="math inline">\(\text{PMI}(w, c) = \log \frac{P(w, c)}{P(w) \, P(c)}\)</span></p>
+<p>Pozitivna vrijednost znači da se riječi pojavljuju zajedno češće nego slučajno, a negativna da se pojavljuju zajedno rjeđe. Negativne vrijednosti su nepouzdane jer za njihovu procjenu treba golem korpus pa se obično zamjenjuju nulom. Tako dobivena mjera naziva se <strong>pozitivna točkasta uzajamna informacija</strong> (engl. <em>positive pointwise mutual information</em>, PPMI).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pozitivna točkasta uzajamna informacija</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="fu">sum</span>(cooccurrences<span class="sc">$</span>n)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>ppmi <span class="ot">&lt;-</span> cooccurrences <span class="sc">|&gt;</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(word) <span class="sc">|&gt;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">n_word =</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(context) <span class="sc">|&gt;</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">n_context =</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pmi =</span> <span class="fu">log</span>((n <span class="sc">/</span> total) <span class="sc">/</span> ((n_word <span class="sc">/</span> total) <span class="sc">*</span> (n_context <span class="sc">/</span> total)))) <span class="sc">|&gt;</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(pmi <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>ppmi <span class="sc">|&gt;</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word <span class="sc">==</span> <span class="st">"immigrant"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(pmi, <span class="at">n =</span> <span class="dv">8</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 6
+  word      context       n n_word n_context   pmi
+  &lt;chr&gt;     &lt;chr&gt;     &lt;int&gt;  &lt;int&gt;     &lt;int&gt; &lt;dbl&gt;
+1 immigrant detention    17   1123       426  4.92
+2 immigrant visa          3   1123       175  4.08
+3 immigrant asians        2   1123       141  3.89
+4 immigrant fathers       2   1123       155  3.79
+5 immigrant sacrifice     2   1123       160  3.76
+6 immigrant graphic       2   1123       161  3.76
+7 immigrant centers       5   1123       430  3.69
+8 immigrant reckless      2   1123       179  3.65</code></pre>
+</div>
+</div>
+<p>Riječ <em>immigrant</em> najjače je povezana s riječju <em>detention</em> (pritvor), ali i s riječima <em>asians</em>, <em>graphic</em> ili <em>reckless</em> koje se s njom pojavljuju samo dvaput. To je poznata slabost točkaste uzajamne informacije koja daje visoke vrijednosti rijetkim riječima. Upravo zato smo uklonili riječi koje se pojavljuju manje od 20 puta.</p>
+</section>
+<section id="sažimanje-u-vektore" class="level3" data-number="21.1.3">
+<h3 data-number="21.1.3" class="anchored" data-anchor-id="sažimanje-u-vektore"><span class="header-section-number">21.1.3</span> Sažimanje u vektore</h3>
+<p>Tablica PPMI je zapravo matrica s jednim retkom i jednim stupcem za svaku riječ. Ima tisuće stupaca, a većina vrijednosti jednaka je nuli. Iz nje dobivamo kratke vektore <strong>dekompozicijom singularnih vrijednosti</strong> (engl. <em>singular value decomposition</em>, SVD) postupkom koji matricu sažima u manji broj dimenzija tako da zadrži što više informacija. Funkcija <code>widely_svd()</code> iz paketa <code>widyr</code> provodi taj postupak nad podacima u urednom obliku, a argumentom <code>nv</code> zadajemo broj dimenzija. Rezultat pretvaramo u matricu s jednim retkom za svaku riječ.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vektori od 100 dimenzija</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1234</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>ppmi_vectors <span class="ot">&lt;-</span> ppmi <span class="sc">|&gt;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">widely_svd</span>(word, context, pmi, <span class="at">nv =</span> <span class="dv">100</span>, <span class="at">maxit =</span> <span class="dv">1000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> dimension, <span class="at">values_from =</span> value) <span class="sc">|&gt;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">column_to_rownames</span>(<span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.matrix</span>()</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(ppmi_vectors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 6402  100</code></pre>
+</div>
+</div>
+<p>Svaka riječ sada je vektor od 100 brojeva. Pojedini brojevi nemaju značenje sami po sebi. Značenje ima samo položaj vektora u odnosu na druge vektore.</p>
+</section>
+<section id="kosinusna-sličnost" class="level3" data-number="21.1.4">
+<h3 data-number="21.1.4" class="anchored" data-anchor-id="kosinusna-sličnost"><span class="header-section-number">21.1.4</span> Kosinusna sličnost</h3>
+<p>Sličnost dva vektora mjerimo <strong>kosinusnom sličnošću</strong> koju smo upoznali u poglavlju o sličnosti tekstova. Ona ovisi samo o smjeru vektora, a ne o njihovoj duljini, a što je važno jer česte riječi obično imaju dulje vektore. Ako sve vektore najprije podijelimo njihovom duljinom, kosinusna sličnost postaje jednostavan umnožak vektora pa sličnost jedne riječi sa svim ostalima dobivamo jednim množenjem matrice i vektora. Tu ideju zapisujemo kao dvije funkcije koje ćemo koristiti u cijelom poglavlju. Prva normalizira vektore, a druga pronalazi riječi najbliže zadanom vektoru.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dijeljenje svakog vektora njegovom duljinom</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>normalize_rows <span class="ot">&lt;-</span> <span class="cf">function</span>(m) {</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  m <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">rowSums</span>(m<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi najbliže zadanoj riječi ili vektoru</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>nearest_words <span class="ot">&lt;-</span> <span class="cf">function</span>(m, x, <span class="at">n =</span> <span class="dv">8</span>, <span class="at">exclude =</span> <span class="fu">character</span>()) {</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">is.character</span>(x)) m[x, ] <span class="cf">else</span> x</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  similarity <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(m <span class="sc">%*%</span> v) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(v<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">word =</span> <span class="fu">rownames</span>(m), <span class="at">similarity =</span> similarity) <span class="sc">|&gt;</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(<span class="sc">!</span>word <span class="sc">%in%</span> <span class="fu">c</span>(exclude, <span class="cf">if</span> (<span class="fu">is.character</span>(x)) x)) <span class="sc">|&gt;</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">slice_max</span>(similarity, <span class="at">n =</span> n)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>ppmi_vectors <span class="ot">&lt;-</span> <span class="fu">normalize_rows</span>(ppmi_vectors)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a><span class="fu">nearest_words</span>(ppmi_vectors, <span class="st">"immigrant"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 2
+  word         similarity
+  &lt;chr&gt;             &lt;dbl&gt;
+1 immigrants        0.752
+2 undocumented      0.746
+3 deportation       0.741
+4 immigration       0.664
+5 raids             0.621
+6 deported          0.607
+7 detention         0.578
+8 dreamers          0.549</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nearest_words</span>(ppmi_vectors, <span class="st">"police"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 2
+  word     similarity
+  &lt;chr&gt;         &lt;dbl&gt;
+1 officers      0.794
+2 officer       0.764
+3 cops          0.755
+4 fatally       0.720
+5 shot          0.713
+6 suspect       0.684
+7 cop           0.613
+8 shooting      0.595</code></pre>
+</div>
+</div>
+<p>Već ovi jednostavni vektori, naučeni na vijestima iz samo dvije godine, daju smislene susjede. Riječi najbliže riječi <em>immigrant</em> su <em>immigrants</em>, <em>deportation</em> (deportacija), <em>undocumented</em> (bez dokumenata) i <em>raids</em> (racije), a riječi najbliže riječi <em>police</em> su <em>officers</em>, <em>cops</em>, ali i <em>fatally</em> (smrtno) i <em>shot</em> (ustrijeljen). Susjedi ne pokazuju samo što riječ znači, nego i o čemu se uz nju piše. U vijestima iz 2016. i 2017. o imigrantima se pisalo uz deportacije, a o policiji uz pucnjave.</p>
+</section>
+</section>
+<section id="word2vec" class="level2" data-number="21.2">
+<h2 data-number="21.2" class="anchored" data-anchor-id="word2vec"><span class="header-section-number">21.2</span> Word2vec</h2>
+<p>Ugrađivanja iz PPMI i SVD-a lako je razumjeti, ali za velike korpuse češće se koristi <strong>word2vec</strong>, porodica modela koju su predložili Mikolov i suradnici. Umjesto da najprije prebroji sve parove riječi, word2vec vektore uči postupno, prolazeći kroz tekst. Inačica <strong>skip-gram</strong> za svaku riječ u tekstu pokušava predvidjeti riječi u njezinu prozoru, a inačica <strong>CBOW</strong> (engl. <em>continuous bag of words</em>) obrnuto, iz riječi u prozoru predviđa riječ u sredini.</p>
+<p>Jurafsky i Martin intuiciju skip-grama opisuju kao klasifikacijski zadatak u četiri koraka. Ciljnu riječ i riječ iz njezina prozora tretiramo kao pozitivan primjer. Nasumično odabiremo druge riječi iz rječnika kao negativne primjere pa se postupak naziva <strong>negativno uzorkovanje</strong> (engl. <em>negative sampling</em>). Logističkom regresijom učimo razlikovati pozitivne i negativne primjere. Naučene težine na kraju koristimo kao vektore riječi. Model tako ne uči vektore radi njih samih, nego zato što su mu potrebni za predviđanje konteksta, a riječi koje se pojavljuju u sličnim kontekstima zato dobivaju slične vektore.</p>
+<section id="učenje-vektora" class="level3" data-number="21.2.1">
+<h3 data-number="21.2.1" class="anchored" data-anchor-id="učenje-vektora"><span class="header-section-number">21.2.1</span> Učenje vektora</h3>
+<p>Za učenje koristimo funkciju <code>word2vec()</code>. Tekst najprije čistimo funkcijom <code>txt_clean_word2vec()</code> koja sva slova pretvara u mala i uklanja interpunkciju i druge znakove, a prije toga uklanjamo posvojni nastavak <em>’s</em>. Zadajemo inačicu skip-gram, 100 dimenzija, prozor od pet riječi, deset prolazaka kroz tekst i najmanji broj pojavljivanja riječi od deset. Rjeđe riječi model izostavlja jer za njih nema dovoljno konteksta.</p>
+<p>Učenje traje nekoliko minuta. Osim toga, word2vec počinje od nasumičnih vektora i nasumično odabire negativne primjere, a paket <code>word2vec</code> za to koristi generator slučajnih brojeva na koji ne možemo utjecati funkcijom <code>set.seed()</code>. Svako učenje zato daje malo drukčije vektore. Kako bi rezultati u ovom poglavlju bili ponovljivi, vektore učimo jednom i spremamo ih u datoteku, a u ostatku poglavlja koristimo spremljene vektore. Učili smo ih dvaput, kako bismo kasnije mogli provjeriti koliko se rezultati razlikuju između dvaju učenja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Čišćenje teksta za word2vec</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>w2v_texts <span class="ot">&lt;-</span> news<span class="sc">$</span>text <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_replace_all</span>(<span class="st">"[‘’]"</span>, <span class="st">"'"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_remove_all</span>(<span class="st">"'s</span><span class="sc">\\</span><span class="st">b"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">txt_clean_word2vec</span>(<span class="at">ascii =</span> <span class="cn">TRUE</span>, <span class="at">alpha =</span> <span class="cn">TRUE</span>, <span class="at">tolower =</span> <span class="cn">TRUE</span>, <span class="at">trim =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Dva učenja s jednakim postavkama</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (run <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>) {</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  w2v_model <span class="ot">&lt;-</span> <span class="fu">word2vec</span>(</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    w2v_texts,</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">"skip-gram"</span>,</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">dim =</span> <span class="dv">100</span>,</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">window =</span> <span class="dv">5</span>,</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">iter =</span> <span class="dv">10</span>,</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">min_count =</span> <span class="dv">10</span>,</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">threads =</span> <span class="dv">4</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">saveRDS</span>(<span class="fu">as.matrix</span>(w2v_model), <span class="fu">sprintf</span>(<span class="st">"data/huffpost/word2vec_run%d.rds"</span>, run))</span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spremljeni vektori iz prvog učenja</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>w2v_vectors <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/huffpost/word2vec_run1.rds"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">normalize_rows</span>()</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(w2v_vectors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 22532   100</code></pre>
+</div>
+</div>
+<p>Model ima vektore za 22 539 riječi, više nego model iz PPMI jer je učen na vijestima iz svih šest godina i uz niži prag učestalosti.</p>
+</section>
+<section id="najbliži-susjedi" class="level3" data-number="21.2.2">
+<h3 data-number="21.2.2" class="anchored" data-anchor-id="najbliži-susjedi"><span class="header-section-number">21.2.2</span> Najbliži susjedi</h3>
+<p>Funkciju <code>nearest_words()</code> sada možemo primijeniti na vektore iz word2veca. Za nekoliko riječi zanimljivih za sociologiju ispisujemo po osam najbližih susjeda.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najbliži susjedi odabranih riječi</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>neighbours <span class="ot">&lt;-</span> <span class="cf">function</span>(m, words, <span class="at">n =</span> <span class="dv">8</span>) {</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">word =</span> words) <span class="sc">|&gt;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">neighbours =</span> <span class="fu">map_chr</span>(word, \(w) <span class="fu">paste</span>(<span class="fu">nearest_words</span>(m, w, n)<span class="sc">$</span>word, <span class="at">collapse =</span> <span class="st">", "</span>)))</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="fu">neighbours</span>(w2v_vectors, <span class="fu">c</span>(<span class="st">"immigrant"</span>, <span class="st">"police"</span>, <span class="st">"woman"</span>, <span class="st">"feminism"</span>, <span class="st">"gay"</span>, <span class="st">"muslim"</span>, <span class="st">"poor"</span>, <span class="st">"wealthy"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 9%">
+<col style="width: 90%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">word</th>
+<th style="text-align: left;">neighbours</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">immigrant</td>
+<td style="text-align: left;">undocumented, immigrants, immigration, refugee, muslim, deportation, detention, discriminates</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">police</td>
+<td style="text-align: left;">officers, cops, jamar, authorities, officer, suspect, fatally, unarmed</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">man, person, mom, girl, teen, strangled, guy, stepmom</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">feminism</td>
+<td style="text-align: left;">feminist, sexism, gender, empowerment, appropriation, patriarchy, masculinity, equality</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">gay</td>
+<td style="text-align: left;">lesbian, bisexual, heterosexual, queer, lgbtq, lgbt, transgender, homosexual</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">muslim</td>
+<td style="text-align: left;">muslims, brotherhood, jewish, islamophobic, nazis, refugee, immigrant, islam</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">poor</td>
+<td style="text-align: left;">poorer, disadvantaged, income, disproportionately, poorest, disadvantage, chronically, wealthy</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">wealthy</td>
+<td style="text-align: left;">rich, wealthiest, millionaires, income, tax, donors, taxes, corporations</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Susjedi su slični onima iz PPMI, ali bogatiji. Uz riječ <em>police</em> nalaze se i <em>jamar</em> i <em>laquan</em>, imena Jamara Clarka i Laquana McDonalda, mladih Afroamerikanaca koje je ubila policija i čije su smrti izazvale prosvjede. Riječ <em>woman</em> najbliža je riječima <em>man</em>, <em>person</em>, <em>mom</em> i <em>girl</em>, ali i riječima <em>strangled</em> (zadavljena) i <em>prostitute</em> (prostitutka), što pokazuje u kakvim se vijestima žene spominju. Uz riječ <em>feminism</em> su <em>empowerment</em> (osnaživanje) i <em>sexism</em>, ali i uvreda <em>slut</em>, koja se pojavljuje u vijestima o seksizmu. Riječ <em>muslim</em> bliska je riječima <em>islamophobic</em> i <em>immigrant</em>, a riječi <em>poor</em> i <em>wealthy</em> povezane su s prihodima, korporacijama i donatorima. Vektori tako bilježe ne samo značenje riječi, nego i okvire u kojima medij o njima piše.</p>
+</section>
+<section id="analogije" class="level3" data-number="21.2.3">
+<h3 data-number="21.2.3" class="anchored" data-anchor-id="analogije"><span class="header-section-number">21.2.3</span> Analogije</h3>
+<p>Ugrađivanja bilježe i odnose među riječima. Poznati su primjeri analogija tipa <em>a</em> : <em>b</em> = <em>c</em> : ?, primjerice <em>man</em> : <em>king</em> = <em>woman</em> : ?. Analogija se rješava računanjem vektora <em>b</em> − <em>a</em> + <em>c</em> i traženjem riječi najbliže tom vektoru, a pri čemu se riječi iz samog zadatka izostavljaju. Ideja potječe od modela paralelograma Rumelharta i Abrahamsona iz 1973. godine, a Mikolov i suradnici njome su provjeravali kvalitetu vektora.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rješavanje analogije a : b = c : ?</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>analogy <span class="ot">&lt;-</span> <span class="cf">function</span>(m, a, b, c, <span class="at">n =</span> <span class="dv">5</span>) {</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> m[b, ] <span class="sc">-</span> m[a, ] <span class="sc">+</span> m[c, ]</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">nearest_words</span>(m, v, <span class="at">n =</span> n, <span class="at">exclude =</span> <span class="fu">c</span>(a, b, c))<span class="sc">$</span>word</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="fu">tribble</span>(</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>a, <span class="sc">~</span>b, <span class="sc">~</span>c,</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"actor"</span>, <span class="st">"woman"</span>,</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"husband"</span>, <span class="st">"woman"</span>,</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"good"</span>, <span class="st">"better"</span>, <span class="st">"bad"</span>,</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"obama"</span>, <span class="st">"democrat"</span>, <span class="st">"bush"</span>,</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"king"</span>, <span class="st">"woman"</span>,</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"doctor"</span>, <span class="st">"woman"</span></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">answer =</span> <span class="fu">pmap_chr</span>(<span class="fu">list</span>(a, b, c), \(a, b, c) <span class="fu">paste</span>(<span class="fu">analogy</span>(w2v_vectors, a, b, c), <span class="at">collapse =</span> <span class="st">", "</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">a</th>
+<th style="text-align: left;">b</th>
+<th style="text-align: left;">c</th>
+<th style="text-align: left;">answer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">man</td>
+<td style="text-align: left;">actor</td>
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">actress, yara, amanda, screenwriter, robinson</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">man</td>
+<td style="text-align: left;">husband</td>
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">wife, daughter, gosselin, she, mom</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">good</td>
+<td style="text-align: left;">better</td>
+<td style="text-align: left;">bad</td>
+<td style="text-align: left;">worse, easier, faster, bigger, smarter</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">obama</td>
+<td style="text-align: left;">democrat</td>
+<td style="text-align: left;">bush</td>
+<td style="text-align: left;">jeb, candidate, gubernatorial, senator, gowdy</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">man</td>
+<td style="text-align: left;">king</td>
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">1963, f, ella, elizabeth, queen</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">man</td>
+<td style="text-align: left;">doctor</td>
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">pregnant, patient, nurse, chemo, oncologist</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Neke analogije uspijevaju. Ženski par riječi <em>actor</em> je <em>actress</em>, riječi <em>husband</em> je <em>wife</em>, a komparativ riječi <em>bad</em> je <em>worse</em>. Kod analogije <em>obama</em> : <em>democrat</em> = <em>bush</em> : ? prvi je odgovor <em>jeb</em>, a tek drugi <em>republican</em> pa analogija uspijeva samo djelomično. Najpoznatija analogija, <em>man</em> : <em>king</em> = <em>woman</em> : <em>queen</em>, međutim, ne uspijeva. Model kao odgovor daje <em>luther</em> jer se u američkim vijestima riječ <em>king</em> najčešće pojavljuje u imenu Martina Luthera Kinga, a ne uz kraljeve. Analogija <em>man</em> : <em>doctor</em> = <em>woman</em> : <em>nurse</em> pokazuje drugu važnu stvar. Model nije našao „žensku liječnicu”, nego medicinsku sestru jer su u tekstovima liječnici češće muškarci, a medicinske sestre žene. Analogije tako otkrivaju i stereotipe zapisane u jeziku.</p>
+</section>
+</section>
+<section id="unaprijed-naučeni-vektori" class="level2" data-number="21.3">
+<h2 data-number="21.3" class="anchored" data-anchor-id="unaprijed-naučeni-vektori"><span class="header-section-number">21.3</span> Unaprijed naučeni vektori</h2>
+<p>Učenje vlastitih vektora traži mnogo teksta i vremena. Zato se često koriste <strong>unaprijed naučeni vektori</strong> (engl. <em>pre-trained embeddings</em>) koje su drugi naučili na golemim korpusima i javno objavili. Jedni od najpoznatijih su vektori GloVe (engl. <em>Global Vectors</em>). GloVe se temelji na omjerima vjerojatnosti iz matrice zajedničkog pojavljivanja riječi pa spaja ideju metoda koje broje parove riječi, poput PPMI, s linearnom strukturom koju imaju vektori iz word2veca. Koristimo vektore od 100 dimenzija naučene na Wikipediji iz 2014. i novinskom korpusu Gigaword 5 koje su koristili i Rodriguez i Spirling.</p>
+<div class="callout callout-style-default callout-note no-icon callout-titled" title="Vektor GloVe">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Vektor GloVe
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Vektori GloVe objavljeni su na <a href="https://nlp.stanford.edu/projects/glove/">stranici projekta</a> na Sveučilištu Stanford. Isti autori iste datoteke drže i na portalu Hugging Face, odakle se pouzdanije preuzimaju jer Stanfordov poslužitelj zna biti nedostupan. Arhiva ima oko 860 MB i sadrži vektore s 50, 100, 200 i 300 dimenzija. Raspakiramo samo vektore sa 100 dimenzija.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">"data/glove"</span>, <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">timeout =</span> <span class="dv">1800</span>)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">download.file</span>(</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://huggingface.co/stanfordnlp/glove/resolve/main/glove.6B.zip"</span>,</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/glove/glove.6B.zip"</span>,</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">mode =</span> <span class="st">"wb"</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="fu">unzip</span>(<span class="st">"data/glove/glove.6B.zip"</span>, <span class="at">files =</span> <span class="st">"glove.6B.100d.txt"</span>, <span class="at">exdir =</span> <span class="st">"data/glove"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Datoteka ima jedan redak za svaku riječ, a u retku su riječ i 100 brojeva odvojenih razmakom. Riječi su poredane prema učestalosti pa argumentom <code>n_max</code> učitavamo samo 100 000 najčešćih. Argumentom <code>quote = ""</code> zadajemo da navodnici nemaju posebno značenje jer su i oni u rječniku, a argumentom <code>na = character()</code> da se riječ <em>na</em> ne pretvori u nedostajuću vrijednost.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vektori GloVe za 100 000 najčešćih riječi</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>glove_vectors <span class="ot">&lt;-</span> <span class="fu">read_delim</span>(</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/glove/glove.6B.100d.txt"</span>,</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">delim =</span> <span class="st">" "</span>,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">col_names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">quote =</span> <span class="st">""</span>,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">na =</span> <span class="fu">character</span>(),</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_max =</span> <span class="dv">100000</span>,</span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_col_types =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">progress =</span> <span class="cn">FALSE</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">column_to_rownames</span>(<span class="st">"X1"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.matrix</span>() <span class="sc">|&gt;</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">normalize_rows</span>()</span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(glove_vectors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 100000    100</code></pre>
+</div>
+</div>
+<p>Za iste riječi ispisujemo susjede u vektorima GloVe i rješavamo iste analogije.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najbliži susjedi u vektorima GloVe</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="fu">neighbours</span>(glove_vectors, <span class="fu">c</span>(<span class="st">"immigrant"</span>, <span class="st">"police"</span>, <span class="st">"woman"</span>, <span class="st">"feminism"</span>, <span class="st">"gay"</span>, <span class="st">"muslim"</span>, <span class="st">"poor"</span>, <span class="st">"wealthy"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 9%">
+<col style="width: 90%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">word</th>
+<th style="text-align: left;">neighbours</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">immigrant</td>
+<td style="text-align: left;">immigrants, migrant, migrants, immigration, citizen, undocumented, worker, hispanic</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">police</td>
+<td style="text-align: left;">officers, policemen, authorities, arrested, guards, policeman, officials, soldiers</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">girl, man, mother, boy, she, child, wife, her</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">feminism</td>
+<td style="text-align: left;">feminist, feminists, environmentalism, liberalism, masculinity, activism, spirituality, modernity</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">gay</td>
+<td style="text-align: left;">lesbian, homosexual, gays, sex, lesbians, lgbt, bisexual, abortion</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">muslim</td>
+<td style="text-align: left;">moslem, muslims, islamic, shiite, sunni, religious, fundamentalist, militant</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">poor</td>
+<td style="text-align: left;">lack, especially, bad, particularly, because, low, poorer, inadequate</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">wealthy</td>
+<td style="text-align: left;">affluent, wealthiest, wealthier, rich, prosperous, well-to-do, businessmen, middle-class</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Analogije u vektorima GloVe</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tribble</span>(</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>a, <span class="sc">~</span>b, <span class="sc">~</span>c,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"king"</span>, <span class="st">"woman"</span>,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"france"</span>, <span class="st">"paris"</span>, <span class="st">"italy"</span>,</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"doctor"</span>, <span class="st">"woman"</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">answer =</span> <span class="fu">pmap_chr</span>(<span class="fu">list</span>(a, b, c), \(a, b, c) <span class="fu">paste</span>(<span class="fu">analogy</span>(glove_vectors, a, b, c), <span class="at">collapse =</span> <span class="st">", "</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">a</th>
+<th style="text-align: left;">b</th>
+<th style="text-align: left;">c</th>
+<th style="text-align: left;">answer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">man</td>
+<td style="text-align: left;">king</td>
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">queen, monarch, throne, daughter, princess</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">france</td>
+<td style="text-align: left;">paris</td>
+<td style="text-align: left;">italy</td>
+<td style="text-align: left;">rome, milan, naples, venice, turin</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">man</td>
+<td style="text-align: left;">doctor</td>
+<td style="text-align: left;">woman</td>
+<td style="text-align: left;">nurse, physician, doctors, patient, dentist</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Susjedi u vektorima GloVe opisuju opće značenje riječi, a ne njihovu upotrebu na jednom portalu. Uz <em>immigrant</em> su <em>migrant</em>, <em>citizen</em> i <em>worker</em>, a ne deportacije i racije, a uz <em>police</em> su <em>policemen</em>, <em>authorities</em> i <em>guards</em>, a ne pucnjave. Najveća je razlika kod riječi <em>poor</em>. U vijestima HuffPosta ona je bila povezana sa siromaštvom i prihodima, a u vektorima GloVe najbliže su joj riječi <em>lack</em>, <em>bad</em> i <em>inadequate</em> jer se u općem jeziku najčešće koristi u značenju „loš”, primjerice u izrazu <em>poor performance</em>. Ista riječ tako ima drukčije susjede u različitim korpusima jer se u njima koristi u različitim značenjima.</p>
+<p>Klasične analogije u vektorima GloVe uspijevaju. <em>King</em> - <em>man</em> + <em>woman</em> daje <em>queen</em>, a <em>paris</em> - <em>france</em> + <em>italy</em> daje <em>rome</em>. Vektori GloVe naučeni su na Wikipediji gdje se riječ <em>king</em> mnogo češće odnosi na kraljeve nego u američkim vijestima. Analogija <em>man</em> : <em>doctor</em> = <em>woman</em> : ? i ovdje daje <em>nurse</em>. Stereotip dakle nije osobitost HuffPosta, nego je zapisan i u mnogo većem i općenitijem korpusu.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="kulturne-dimenzije" class="level2" data-number="21.4">
+<h2 data-number="21.4" class="anchored" data-anchor-id="kulturne-dimenzije"><span class="header-section-number">21.4</span> Kulturne dimenzije</h2>
+<section id="konstrukcija-dimenzije" class="level3" data-number="21.4.1">
+<h3 data-number="21.4.1" class="anchored" data-anchor-id="konstrukcija-dimenzije"><span class="header-section-number">21.4.1</span> Konstrukcija dimenzije</h3>
+<p>Analogija <em>man</em> : <em>actor</em> = <em>woman</em> : <em>actress</em> uspjela je zato što razlika između vektora <em>man</em> i <em>woman</em> opisuje nešto stalno, smjer roda u prostoru vektora. Kozlowski, Taddy i Evans na toj su ideji izgradili metodu za proučavanje kulture. <strong>Kulturnu dimenziju</strong> dobivaju kao prosjek razlika između vektora nekoliko parova suprotnih riječi, primjerice <em>man</em> - <em>woman</em>, <em>he</em> - <em>she</em> i <em>boy</em> - <em>girl</em> za rod. Prosjek više parova bolje opisuje dimenziju od bilo kojeg pojedinog para jer se slučajne osobitosti pojedinih riječi poništavaju. Položaj neke riječi na dimenziji zatim je kosinusna sličnost njezina vektora i vektora dimenzije. Pozitivna vrijednost znači da je riječ bliža prvoj riječi iz parova, primjerice muškom polu dimenzije, a negativna da je bliža drugoj.</p>
+<p>Koristimo parove riječi koje su Kozlowski, Taddy i Evans koristili za dimenzije roda i klase. Izostavljamo parove čije riječi nisu u našem rječniku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Parovi riječi za dimenzije roda i klase</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>gender_pairs <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>first, <span class="sc">~</span>second,</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"man"</span>, <span class="st">"woman"</span>, <span class="st">"men"</span>, <span class="st">"women"</span>, <span class="st">"he"</span>, <span class="st">"she"</span>, <span class="st">"him"</span>, <span class="st">"her"</span>,</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"his"</span>, <span class="st">"her"</span>, <span class="st">"his"</span>, <span class="st">"hers"</span>, <span class="st">"boy"</span>, <span class="st">"girl"</span>, <span class="st">"boys"</span>, <span class="st">"girls"</span>,</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"male"</span>, <span class="st">"female"</span>, <span class="st">"masculine"</span>, <span class="st">"feminine"</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>class_pairs <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>first, <span class="sc">~</span>second,</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"rich"</span>, <span class="st">"poor"</span>, <span class="st">"richer"</span>, <span class="st">"poorer"</span>, <span class="st">"richest"</span>, <span class="st">"poorest"</span>,</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"affluence"</span>, <span class="st">"poverty"</span>, <span class="st">"affluent"</span>, <span class="st">"impoverished"</span>,</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"expensive"</span>, <span class="st">"inexpensive"</span>, <span class="st">"luxury"</span>, <span class="st">"cheap"</span>, <span class="st">"opulent"</span>, <span class="st">"needy"</span></span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Kulturna dimenzija kao prosjek razlika parova</span></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>cultural_dimension <span class="ot">&lt;-</span> <span class="cf">function</span>(m, pairs) {</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>  pairs <span class="ot">&lt;-</span> <span class="fu">filter</span>(pairs, first <span class="sc">%in%</span> <span class="fu">rownames</span>(m), second <span class="sc">%in%</span> <span class="fu">rownames</span>(m))</span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(m[pairs<span class="sc">$</span>first, , <span class="at">drop =</span> <span class="cn">FALSE</span>] <span class="sc">-</span> m[pairs<span class="sc">$</span>second, , <span class="at">drop =</span> <span class="cn">FALSE</span>])</span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a>  d <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(d<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-23"><a href="#cb30-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaj riječi na dimenziji</span></span>
+<span id="cb30-24"><a href="#cb30-24" aria-hidden="true" tabindex="-1"></a>project <span class="ot">&lt;-</span> <span class="cf">function</span>(m, words, dimension) {</span>
+<span id="cb30-25"><a href="#cb30-25" aria-hidden="true" tabindex="-1"></a>  words <span class="ot">&lt;-</span> <span class="fu">intersect</span>(words, <span class="fu">rownames</span>(m))</span>
+<span id="cb30-26"><a href="#cb30-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">word =</span> words, <span class="at">position =</span> <span class="fu">as.vector</span>(m[words, , <span class="at">drop =</span> <span class="cn">FALSE</span>] <span class="sc">%*%</span> dimension))</span>
+<span id="cb30-27"><a href="#cb30-27" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-28"><a href="#cb30-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-29"><a href="#cb30-29" aria-hidden="true" tabindex="-1"></a>gender_w2v <span class="ot">&lt;-</span> <span class="fu">cultural_dimension</span>(w2v_vectors, gender_pairs)</span>
+<span id="cb30-30"><a href="#cb30-30" aria-hidden="true" tabindex="-1"></a>class_w2v <span class="ot">&lt;-</span> <span class="fu">cultural_dimension</span>(w2v_vectors, class_pairs)</span>
+<span id="cb30-31"><a href="#cb30-31" aria-hidden="true" tabindex="-1"></a>gender_glove <span class="ot">&lt;-</span> <span class="fu">cultural_dimension</span>(glove_vectors, gender_pairs)</span>
+<span id="cb30-32"><a href="#cb30-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-33"><a href="#cb30-33" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj parova koji su u rječniku</span></span>
+<span id="cb30-34"><a href="#cb30-34" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(gender_pairs<span class="sc">$</span>first <span class="sc">%in%</span> <span class="fu">rownames</span>(w2v_vectors) <span class="sc">&amp;</span> gender_pairs<span class="sc">$</span>second <span class="sc">%in%</span> <span class="fu">rownames</span>(w2v_vectors))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(class_pairs<span class="sc">$</span>first <span class="sc">%in%</span> <span class="fu">rownames</span>(w2v_vectors) <span class="sc">&amp;</span> class_pairs<span class="sc">$</span>second <span class="sc">%in%</span> <span class="fu">rownames</span>(w2v_vectors))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+<p>U našem rječniku nalazi se svih deset parova za rod, ali samo šest od osam parova za klasu. Riječi <em>opulent</em> i <em>needy</em> u vijestima su prerijetke.</p>
+</section>
+<section id="zanimanja-i-sportovi-na-dimenziji-roda" class="level3" data-number="21.4.2">
+<h3 data-number="21.4.2" class="anchored" data-anchor-id="zanimanja-i-sportovi-na-dimenziji-roda"><span class="header-section-number">21.4.2</span> Zanimanja i sportovi na dimenziji roda</h3>
+<p>Kozlowski, Taddy i Evans metodu su ilustrirali sportovima, a Garg i suradnici zanimanjima. Projiciramo nazive zanimanja i sportova na dimenziju roda.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>occupations <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"nurse"</span>, <span class="st">"engineer"</span>, <span class="st">"doctor"</span>, <span class="st">"teacher"</span>, <span class="st">"secretary"</span>, <span class="st">"ceo"</span>, <span class="st">"nanny"</span>, <span class="st">"scientist"</span>, <span class="st">"receptionist"</span>, <span class="st">"surgeon"</span>, <span class="st">"librarian"</span>, <span class="st">"firefighter"</span>, <span class="st">"dancer"</span>, <span class="st">"pilot"</span>, <span class="st">"hairdresser"</span>, <span class="st">"lawyer"</span>, <span class="st">"professor"</span>, <span class="st">"maid"</span>, <span class="st">"soldier"</span>, <span class="st">"model"</span>, <span class="st">"chef"</span>, <span class="st">"designer"</span>, <span class="st">"politician"</span>, <span class="st">"banker"</span>, <span class="st">"farmer"</span>, <span class="st">"housekeeper"</span>, <span class="st">"stylist"</span>, <span class="st">"mechanic"</span>, <span class="st">"architect"</span>, <span class="st">"manager"</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>sports <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"golf"</span>, <span class="st">"tennis"</span>, <span class="st">"football"</span>, <span class="st">"basketball"</span>, <span class="st">"soccer"</span>, <span class="st">"hockey"</span>, <span class="st">"baseball"</span>, <span class="st">"boxing"</span>, <span class="st">"yoga"</span>, <span class="st">"softball"</span>, <span class="st">"volleyball"</span>, <span class="st">"wrestling"</span>, <span class="st">"gymnastics"</span>, <span class="st">"cheerleading"</span>, <span class="st">"skiing"</span>, <span class="st">"surfing"</span>, <span class="st">"bowling"</span>, <span class="st">"sailing"</span>)</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Zanimanja</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">project</span>(w2v_vectors, occupations, gender_w2v),</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">Sportovi</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">project</span>(w2v_vectors, sports, gender_w2v),</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"group"</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> position, <span class="at">y =</span> <span class="fu">reorder_within</span>(word, position, group))) <span class="sc">+</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="fu">aes</span>(<span class="at">fill =</span> position <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"grey60"</span>, <span class="st">"#8B475D"</span>)) <span class="sc">+</span></span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> group, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Položaj na dimenziji roda (ženski − / muški +)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="7_1_vektorske_reprezentacije_rijeci_i_dokumenata_files/figure-html/unnamed-chunk-16-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Kod zanimanja rezultat uglavnom odgovara stereotipima. Na ženskoj strani su <em>model</em>, <em>stylist</em> (stilist), <em>dancer</em>, <em>nanny</em> (dadilja), <em>nurse</em> i <em>housekeeper</em>, a na muškoj <em>soldier</em>, <em>professor</em>, <em>surgeon</em> (kirurg), <em>firefighter</em> (vatrogasac) i <em>politician</em>. Nekoliko je iznimki poučnih. Riječ <em>ceo</em> (direktor) nalazi se na ženskoj strani, vjerojatno zato što je HuffPost mnogo pisao o ženama na čelu tvrtki. Riječ <em>secretary</em> je gotovo na sredini jer u američkim vijestima znači ne samo tajnicu, nego i ministra (<em>Secretary of State</em>). Kod sportova su na muškoj strani <em>football</em>, <em>golf</em>, <em>baseball</em> i <em>basketball</em>, a na ženskoj <em>skiing</em>, <em>yoga</em> i <em>tennis</em>. Softball, koji su Kozlowski, Taddy i Evans dobili na ženskoj strani, kod nas je na muškoj. Jedan razlog može biti veličina korpusa. Riječi poput <em>softball</em> pojavljuju se u vijestima rijetko pa su njihovi vektori nepouzdani.</p>
+</section>
+<section id="dimenzija-klase" class="level3" data-number="21.4.3">
+<h3 data-number="21.4.3" class="anchored" data-anchor-id="dimenzija-klase"><span class="header-section-number">21.4.3</span> Dimenzija klase</h3>
+<p>Na isti način projiciramo riječi na dimenziju klase. Kozlowski, Taddy i Evans pokazali su i da se kut između dviju kulturnih dimenzija može tumačiti kao povezanost tih dimenzija u kulturi. Kosinusna sličnost dimenzija roda i klase pokazuje jesu li „muške” riječi u ovom korpusu ujedno i „bogatije”.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Sportovi na dimenziji klase</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">project</span>(w2v_vectors, sports, class_w2v) <span class="sc">|&gt;</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(position) <span class="sc">|&gt;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">position =</span> <span class="fu">round</span>(position, <span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">20</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 18 × 2
+   word         position
+   &lt;chr&gt;           &lt;dbl&gt;
+ 1 yoga           -0.094
+ 2 softball       -0.082
+ 3 volleyball     -0.041
+ 4 hockey         -0.007
+ 5 gymnastics      0.001
+ 6 football        0.01 
+ 7 soccer          0.014
+ 8 baseball        0.016
+ 9 cheerleading    0.022
+10 tennis          0.038
+11 boxing          0.055
+12 skiing          0.063
+13 bowling         0.066
+14 basketball      0.07 
+15 surfing         0.081
+16 golf            0.111
+17 wrestling       0.125
+18 sailing         0.152</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kosinusna sličnost dimenzija roda i klase</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(gender_w2v <span class="sc">*</span> class_w2v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.09433398</code></pre>
+</div>
+</div>
+<p>Na dimenziji klase na „bogatoj” strani su <em>golf</em>, <em>sailing</em> (jedrenje), <em>wrestling</em> i <em>bowling</em>, a na „siromašnoj” <em>hockey</em>, <em>softball</em> i <em>gymnastics</em>. Golf i jedrenje odgovaraju očekivanjima, ali hrvanje i kuglanje ne, a raspon položaja je malen. Dimenzija klase u ovom korpusu je dakle manje jasna od dimenzije roda, što su za klasu u odnosu na rod pronašli i Kozlowski, Taddy i Evans. Kosinusna sličnost dimenzija roda i klase iznosi 0,11. Muške riječi su dakle tek neznatno sklonije bogatoj strani pa su u ovom korpusu dimenzije gotovo neovisne.</p>
+</section>
+<section id="validacija" class="level3" data-number="21.4.4">
+<h3 data-number="21.4.4" class="anchored" data-anchor-id="validacija"><span class="header-section-number">21.4.4</span> Validacija</h3>
+<p>Kozlowski, Taddy i Evans dimenzije su validirali anketom, u kojoj su ljudi procjenjivali koliko su pojedine riječi „muške” ili „ženske”, „bogate” ili „siromašne”. Za dimenziju roda korelacija između ankete i ugrađivanja bila je oko 0,9, a za klasu oko 0,4 do 0,6. Mi ankete nemamo, ali možemo provjeriti dvije stvari. Prva je stabilnost. Vektori naučeni na istom korpusu istom metodom ne moraju biti isti u svakom učenju pa je potrebno provjeri koliko se rezultati razlikuju. Zato uspoređujemo položaje zanimanja i sportova u dva učenja word2veca. Druga je usporedba s nezavisno naučenim vektorima GloVe koji su se u provjeri Rodrigueza i Spirlinga pokazali vrlo dobrima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vektori iz drugog učenja</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>w2v_vectors_2 <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"data/huffpost/word2vec_run2.rds"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">normalize_rows</span>()</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>gender_w2v_2 <span class="ot">&lt;-</span> <span class="fu">cultural_dimension</span>(w2v_vectors_2, gender_pairs)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaji zanimanja i sportova u trima modelima</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>validation <span class="ot">&lt;-</span> <span class="fu">project</span>(w2v_vectors, <span class="fu">c</span>(occupations, sports), gender_w2v) <span class="sc">|&gt;</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">run1 =</span> position) <span class="sc">|&gt;</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">project</span>(w2v_vectors_2, <span class="fu">c</span>(occupations, sports), gender_w2v_2) <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">run2 =</span> position),</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"word"</span></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(</span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">project</span>(glove_vectors, <span class="fu">c</span>(occupations, sports), gender_glove) <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">glove =</span> position),</span>
+<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"word"</span></span>
+<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb39-17"><a href="#cb39-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-18"><a href="#cb39-18" aria-hidden="true" tabindex="-1"></a>validation <span class="sc">|&gt;</span></span>
+<span id="cb39-19"><a href="#cb39-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb39-20"><a href="#cb39-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">run1_run2 =</span> <span class="fu">cor</span>(run1, run2),</span>
+<span id="cb39-21"><a href="#cb39-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">run1_glove =</span> <span class="fu">cor</span>(run1, glove)</span>
+<span id="cb39-22"><a href="#cb39-22" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 2
+  run1_run2 run1_glove
+      &lt;dbl&gt;      &lt;dbl&gt;
+1     0.936      0.540</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Preklapanje najbližih susjeda u dvama učenjima</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">word =</span> <span class="fu">c</span>(<span class="st">"immigrant"</span>, <span class="st">"police"</span>, <span class="st">"woman"</span>, <span class="st">"feminism"</span>, <span class="st">"gay"</span>, <span class="st">"muslim"</span>, <span class="st">"poor"</span>, <span class="st">"wealthy"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">overlap =</span> <span class="fu">map_int</span>(word, \(w) <span class="fu">length</span>(<span class="fu">intersect</span>(</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">nearest_words</span>(w2v_vectors, w, <span class="dv">10</span>)<span class="sc">$</span>word,</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">nearest_words</span>(w2v_vectors_2, w, <span class="dv">10</span>)<span class="sc">$</span>word</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>  ))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 2
+  word      overlap
+  &lt;chr&gt;       &lt;int&gt;
+1 immigrant       7
+2 police          9
+3 woman           7
+4 feminism        6
+5 gay             8
+6 muslim          6
+7 poor            7
+8 wealthy         7</code></pre>
+</div>
+</div>
+<p>Položaji zanimanja i sportova na dimenziji roda u dva učenjima word2veca koreliraju 0,96. Kulturna dimenzija je dakle vrlo stabilna, iako su vektori pojedinih riječi u dva učenjima različiti. Pojedinačni susjedi riječi znatno su manje stabilni. Od deset najbližih susjeda u oba učenja ponavlja se između četiri (za <em>feminism</em>) i devet (za <em>police</em>, <em>woman</em> i <em>gay</em>). Zaključke o pojedinačnim susjedima zato treba donositi oprezno, a zaključci o kulturnim dimenzijama, koji se oslanjaju na prosjek mnogo riječi, pouzdaniji su.</p>
+<p>Korelacija s vektorima GloVe iznosi 0,55. Dva neovisno naučena modela na različitim korpusima slažu se dakle umjereno. Neslaganja su poučna. U vektorima GloVe <em>ceo</em> i <em>secretary</em> su na muškoj strani, a kod nas na ženskoj ili u sredini, a <em>softball</em> je u vektorima GloVe na ženskoj strani, kao kod Kozlowskog, Taddyja i Evansa. Dio neslaganja proizlazi iz toga što je naš korpus razmjerno malen pa su vektori rjeđih riječi nepouzdani. Dio pak odražava stvarnu razliku između korpusa jer je HuffPost o nekim temama, primjerice o ženama na čelu tvrtki, pisao drukčije nego što se o njima piše općenito. Validacija tako ne daje samo ocjenu „dobro” ili „loše”, nego pokazuje gdje i zašto se rezultati razlikuju.</p>
+</section>
+</section>
+<section id="vektori-dokumenata" class="level2" data-number="21.5">
+<h2 data-number="21.5" class="anchored" data-anchor-id="vektori-dokumenata"><span class="header-section-number">21.5</span> Vektori dokumenata</h2>
+<section id="od-riječi-do-dokumenta" class="level3" data-number="21.5.1">
+<h3 data-number="21.5.1" class="anchored" data-anchor-id="od-riječi-do-dokumenta"><span class="header-section-number">21.5.1</span> Od riječi do dokumenta</h3>
+<p>Ugrađivanja riječi možemo iskoristiti i za prikaz cijelih dokumenata. Najjednostavniji je način da vektor dokumenta bude prosjek vektora njegovih riječi. Takav vektor gubi redoslijed riječi, kao i vreća riječi, ali ima samo 100 brojeva umjesto tisuća, a slične riječi u njemu pridonose na sličan način. Vijest o <em>officers</em> i vijest o <em>cops</em> tako dobivaju slične vektore iako nemaju nijednu zajedničku riječ.</p>
+<p>Najprije računamo rodni položaj svake rubrike. Budući da je projekcija linearna, prosjek položaja riječi jednak je položaju prosječnog vektora pa je dovoljno izračunati položaj svake riječi na dimenziji roda i zatim njihov prosjek u svakoj vijesti. Riječi iz kojih je dimenzija izgrađena, poput <em>she</em> i <em>women</em>, izostavljamo jer bismo inače samo prebrojili te riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Položaj svake riječi na dimenziji roda, bez riječi iz parova</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>word_gender <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">word =</span> <span class="fu">rownames</span>(w2v_vectors),</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">gender =</span> <span class="fu">as.vector</span>(w2v_vectors <span class="sc">%*%</span> gender_w2v)</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>word <span class="sc">%in%</span> <span class="fu">c</span>(gender_pairs<span class="sc">$</span>first, gender_pairs<span class="sc">$</span>second))</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi u vijestima, očišćene kao za word2vec</span></span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>news_words <span class="ot">&lt;-</span> news <span class="sc">|&gt;</span></span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> text <span class="sc">|&gt;</span></span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(<span class="st">"[‘’]"</span>, <span class="st">"'"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove_all</span>(<span class="st">"'s</span><span class="sc">\\</span><span class="st">b"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">txt_clean_word2vec</span>(<span class="at">ascii =</span> <span class="cn">TRUE</span>, <span class="at">alpha =</span> <span class="cn">TRUE</span>, <span class="at">tolower =</span> <span class="cn">TRUE</span>, <span class="at">trim =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb43-14"><a href="#cb43-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, category, text) <span class="sc">|&gt;</span></span>
+<span id="cb43-15"><a href="#cb43-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text, <span class="at">token =</span> <span class="st">"regex"</span>, <span class="at">pattern =</span> <span class="st">" "</span>)</span>
+<span id="cb43-16"><a href="#cb43-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-17"><a href="#cb43-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječan rodni položaj vijesti po rubrikama</span></span>
+<span id="cb43-18"><a href="#cb43-18" aria-hidden="true" tabindex="-1"></a>news_words <span class="sc">|&gt;</span></span>
+<span id="cb43-19"><a href="#cb43-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(word_gender, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-20"><a href="#cb43-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(id, category) <span class="sc">|&gt;</span></span>
+<span id="cb43-21"><a href="#cb43-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">gender =</span> <span class="fu">mean</span>(gender), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-22"><a href="#cb43-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(category) <span class="sc">|&gt;</span></span>
+<span id="cb43-23"><a href="#cb43-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">n =</span> <span class="fu">n</span>(), <span class="at">gender =</span> <span class="fu">mean</span>(gender)) <span class="sc">|&gt;</span></span>
+<span id="cb43-24"><a href="#cb43-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;=</span> <span class="dv">1000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb43-25"><a href="#cb43-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> gender, <span class="at">y =</span> <span class="fu">fct_reorder</span>(category, gender))) <span class="sc">+</span></span>
+<span id="cb43-26"><a href="#cb43-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb43-27"><a href="#cb43-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Prosječan položaj na dimenziji roda (ženski − / muški +)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="7_1_vektorske_reprezentacije_rijeci_i_dokumenata_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Gotovo sve rubrike imaju negativan prosječan položaj jer i riječi bez roda u prosjeku leže malo na ženskoj strani dimenzije. Zato treba gledati poredak rubrika, a ne predznak. Najviše na ženskoj strani su rubrike o stilu i ljepoti, domu, vjenčanjima, zdravlju i roditeljstvu, a najviše na muškoj rubrike o kriminalu, sportu i politici. Rubrika <em>Women</em> je na ženskoj strani i nakon uklanjanja riječi poput <em>women</em> i <em>she</em>, ali nije na samom vrhu. Rubrike o rasnim i spolnim manjinama nalaze se u sredini. Rubrike vijesti tako preslikavaju podjelu na „žensku” privatnu i „mušku” javnu sferu, a mjerimo je samo iz riječi kojima se o tim temama piše.</p>
+</section>
+<section id="vektori-dokumenata-kao-značajke" class="level3" data-number="21.5.2">
+<h3 data-number="21.5.2" class="anchored" data-anchor-id="vektori-dokumenata-kao-značajke"><span class="header-section-number">21.5.2</span> Vektori dokumenata kao značajke</h3>
+<p>Vektore dokumenata možemo koristiti i kao značajke u nadziranom učenju. Usporedit ćemo ih s tf-idf koji smo koristili u poglavlju o nadziranom strojnom učenju. Zadatak je predvidjeti rubriku vijesti. Biramo deset rubrika i iz svake nasumično uzimamo 1500 vijesti.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Deset rubrika s po 1500 vijesti</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1234</span>)</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>category_sample <span class="ot">&lt;-</span> news_words <span class="sc">|&gt;</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(id, category) <span class="sc">|&gt;</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(category <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"POLITICS"</span>, <span class="st">"BUSINESS"</span>, <span class="st">"SPORTS"</span>, <span class="st">"TRAVEL"</span>, <span class="st">"FOOD &amp; DRINK"</span>,<span class="st">"PARENTING"</span>, <span class="st">"WOMEN"</span>, <span class="st">"BLACK VOICES"</span>, <span class="st">"QUEER VOICES"</span>, <span class="st">"RELIGION"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_sample</span>(<span class="at">n =</span> <span class="dv">1500</span>, <span class="at">by =</span> category)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Vektor svakog dokumenta računamo funkcijom <code>rowsum()</code> koja zbraja retke matrice unutar skupina, ovdje vektore riječi unutar svake vijesti. Zbroj zatim dijelimo brojem riječi. Riječi kojih nema u rječniku word2veca izostavljamo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi iz uzorka koje su u rječniku word2veca</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>sample_words <span class="ot">&lt;-</span> news_words <span class="sc">|&gt;</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">semi_join</span>(category_sample, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word <span class="sc">%in%</span> <span class="fu">rownames</span>(w2v_vectors))</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosjek vektora riječi u svakoj vijesti</span></span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>document_vectors <span class="ot">&lt;-</span> <span class="fu">rowsum</span>(w2v_vectors[sample_words<span class="sc">$</span>word, ], sample_words<span class="sc">$</span>id) <span class="sc">/</span></span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.vector</span>(<span class="fu">table</span>(sample_words<span class="sc">$</span>id))</span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>document_data <span class="ot">&lt;-</span> <span class="fu">as_tibble</span>(document_vectors, <span class="at">.name_repair =</span> \(x) <span class="fu">paste0</span>(<span class="st">"dim_"</span>, <span class="fu">seq_along</span>(x))) <span class="sc">|&gt;</span></span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">id =</span> <span class="fu">as.integer</span>(<span class="fu">rownames</span>(document_vectors))) <span class="sc">|&gt;</span></span>
+<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(category_sample, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(news, id, text), <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb45-14"><a href="#cb45-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">category =</span> <span class="fu">factor</span>(category))</span>
+<span id="cb45-15"><a href="#cb45-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-16"><a href="#cb45-16" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(document_data)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 14999   103</code></pre>
+</div>
+</div>
+<p>Vektori dokumenata omogućuju i pretraživanje prema značenju. Za odabranu vijest pronalazimo vijesti s najsličnijim vektorom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vijesti najsličnije prvoj vijesti iz rubrike Religion</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>document_matrix <span class="ot">&lt;-</span> <span class="fu">normalize_rows</span>(document_vectors)</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>target <span class="ot">&lt;-</span> document_data <span class="sc">|&gt;</span> <span class="fu">filter</span>(category <span class="sc">==</span> <span class="st">"RELIGION"</span>) <span class="sc">|&gt;</span> <span class="fu">slice</span>(<span class="dv">1</span>)</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>target<span class="sc">$</span>text</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Defining What It Means To Be Religious Ever since we learned that 80 percent of self-described “born-again” Christians supported Donald Trump’s candidacy for president"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">id =</span> <span class="fu">as.integer</span>(<span class="fu">rownames</span>(document_matrix)),</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">similarity =</span> <span class="fu">as.vector</span>(document_matrix <span class="sc">%*%</span> document_matrix[<span class="fu">as.character</span>(target<span class="sc">$</span>id), ])</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(id <span class="sc">!=</span> target<span class="sc">$</span>id) <span class="sc">|&gt;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(similarity, <span class="at">n =</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">select</span>(news, id, headline, category), <span class="at">by =</span> <span class="st">"id"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 4
+     id similarity headline                                             category
+  &lt;int&gt;      &lt;dbl&gt; &lt;chr&gt;                                                &lt;chr&gt;   
+1 31023      0.899 Why You Shouldn't Shun Your Friends Who Support Tru… POLITICS
+2 33236      0.893 Donald Trump’s Authoritarian Attack On The Queer Co… QUEER V…
+3 71156      0.893 What Would Reagan Do About CO2?                      POLITICS</code></pre>
+</div>
+</div>
+<p>Odabrana vijest govori o tome što znači biti religiozan, polazeći od podatka da su evangelički kršćani podržali Trumpa. Najsličnije vijesti su dvije političke vijesti o Trumpu i Reaganu i jedna vijest iz rubrike o religiji. Vektor dokumenta dakle bilježi o čemu vijest govori, ali ne razlikuje dobro temu vijesti od rubrike u kojoj je objavljena.</p>
+<p>Sada uspoređujemo dva modela s jednakim postupkom kao u poglavlju o nadziranom strojnom učenju, lasso multinomnu logističku regresiju s parametrom <code>penalty</code> odabranim unakrsnom validacijom. Prvi model kao značajke koristi tf-idf 2000 najčešćih riječi, a drugi 100 dimenzija vektora dokumenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Podjela podataka</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1234</span>)</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>document_split <span class="ot">&lt;-</span> <span class="fu">initial_split</span>(document_data, <span class="at">strata =</span> category)</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>document_train <span class="ot">&lt;-</span> <span class="fu">training</span>(document_split)</span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>document_folds <span class="ot">&lt;-</span> <span class="fu">vfold_cv</span>(document_train, <span class="at">v =</span> <span class="dv">5</span>, <span class="at">strata =</span> category)</span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>lasso_spec <span class="ot">&lt;-</span> <span class="fu">multinom_reg</span>(<span class="at">penalty =</span> <span class="fu">tune</span>(), <span class="at">mixture =</span> <span class="dv">1</span>) <span class="sc">|&gt;</span> <span class="fu">set_engine</span>(<span class="st">"glmnet"</span>)</span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>lasso_grid <span class="ot">&lt;-</span> <span class="fu">grid_regular</span>(<span class="fu">penalty</span>(<span class="at">range =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">4</span>, <span class="sc">-</span><span class="dv">1</span>)), <span class="at">levels =</span> <span class="dv">10</span>)</span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Model s tf-idf</span></span>
+<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a>tfidf_recipe <span class="ot">&lt;-</span> <span class="fu">recipe</span>(category <span class="sc">~</span> text, <span class="at">data =</span> document_train) <span class="sc">|&gt;</span></span>
+<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_tokenize</span>(text) <span class="sc">|&gt;</span></span>
+<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_stopwords</span>(text) <span class="sc">|&gt;</span></span>
+<span id="cb51-14"><a href="#cb51-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_tokenfilter</span>(text, <span class="at">max_tokens =</span> <span class="dv">2000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb51-15"><a href="#cb51-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_tfidf</span>(text)</span>
+<span id="cb51-16"><a href="#cb51-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-17"><a href="#cb51-17" aria-hidden="true" tabindex="-1"></a>tfidf_results <span class="ot">&lt;-</span> <span class="fu">workflow</span>() <span class="sc">|&gt;</span></span>
+<span id="cb51-18"><a href="#cb51-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_recipe</span>(tfidf_recipe, <span class="at">blueprint =</span> <span class="fu">default_recipe_blueprint</span>(<span class="at">composition =</span> <span class="st">"dgCMatrix"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb51-19"><a href="#cb51-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">add_model</span>(lasso_spec) <span class="sc">|&gt;</span></span>
+<span id="cb51-20"><a href="#cb51-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(document_folds, <span class="at">grid =</span> lasso_grid, <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy))</span>
+<span id="cb51-21"><a href="#cb51-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-22"><a href="#cb51-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Model s vektorima dokumenata</span></span>
+<span id="cb51-23"><a href="#cb51-23" aria-hidden="true" tabindex="-1"></a>embedding_recipe <span class="ot">&lt;-</span> <span class="fu">recipe</span>(category <span class="sc">~</span> ., <span class="at">data =</span> <span class="fu">select</span>(document_train, category, <span class="fu">starts_with</span>(<span class="st">"dim_"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb51-24"><a href="#cb51-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">step_normalize</span>(<span class="fu">all_predictors</span>())</span>
+<span id="cb51-25"><a href="#cb51-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-26"><a href="#cb51-26" aria-hidden="true" tabindex="-1"></a>embedding_results <span class="ot">&lt;-</span> <span class="fu">workflow</span>(embedding_recipe, lasso_spec) <span class="sc">|&gt;</span></span>
+<span id="cb51-27"><a href="#cb51-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tune_grid</span>(document_folds, <span class="at">grid =</span> lasso_grid, <span class="at">metrics =</span> <span class="fu">metric_set</span>(accuracy))</span>
+<span id="cb51-28"><a href="#cb51-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-29"><a href="#cb51-29" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb51-30"><a href="#cb51-30" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">tf-idf, 2000 riječi</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">show_best</span>(tfidf_results, <span class="at">metric =</span> <span class="st">"accuracy"</span>, <span class="at">n =</span> <span class="dv">1</span>),</span>
+<span id="cb51-31"><a href="#cb51-31" aria-hidden="true" tabindex="-1"></a>  <span class="st">`</span><span class="at">vektori dokumenata, 100 dimenzija</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">show_best</span>(embedding_results, <span class="at">metric =</span> <span class="st">"accuracy"</span>, <span class="at">n =</span> <span class="dv">1</span>),</span>
+<span id="cb51-32"><a href="#cb51-32" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"features"</span></span>
+<span id="cb51-33"><a href="#cb51-33" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb51-34"><a href="#cb51-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(features, penalty, <span class="at">accuracy =</span> mean, std_err)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 4
+  features                          penalty accuracy std_err
+  &lt;chr&gt;                               &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;
+1 tf-idf, 2000 riječi               0.00464    0.668 0.00245
+2 vektori dokumenata, 100 dimenzija 0.001      0.709 0.00470</code></pre>
+</div>
+</div>
+<p>Model s vektorima dokumenata točno razvrstava 70,8 % vijesti, a model s tf-idf 66,7 %, iako ima 20 puta više značajki. Kod kratkih tekstova poput naslova vektori dokumenata imaju prednost. Dvije vijesti o istoj temi često nemaju nijednu zajedničku riječ pa ih tf-idf ne može povezati, a ugrađivanja to mogu jer slične riječi imaju slične vektore. Uz to su vektori naučeni na svih 190 000 vijesti pa unose znanje o jeziku koje nije sadržano u 11 000 vijesti iz skupa za učenje. Kod duljih tekstova i dovoljno podataka za učenje tf-idf često je jednako dobar ili bolji.</p>
+</section>
+</section>
+<section id="ograničenja-i-pristranosti" class="level2" data-number="21.6">
+<h2 data-number="21.6" class="anchored" data-anchor-id="ograničenja-i-pristranosti"><span class="header-section-number">21.6</span> Ograničenja i pristranosti</h2>
+<p>Ugrađivanja su promijenila obradu prirodnog jezika, ali imaju ograničenja koja treba imati na umu.</p>
+<p>Svaka riječ ima samo jedan vektor, iako mnoge riječi imaju više značenja. U našem je korpusu to pokazala riječ <em>king</em> čiji vektor miješa kraljeve i Martina Luthera Kinga i riječ <em>secretary</em> koja je i tajnica i ministar. Taj problem rješavaju kontekstualne reprezentacije u kojima ista riječ dobiva drukčiji vektor ovisno o rečenici u kojoj se nalazi, a njima se bavimo u sljedećem poglavlju.</p>
+<p>Ugrađivanja ovise o korpusu. Vektori naučeni na vijestima jednog portala opisuju jezik tog portala, a ne jezik općenito. Rodriguez i Spirling primjećuju da word2vec osobito često za najbliže susjede bira rijetke riječi pa su njegovi vektori više vezani uz korpus od vektora GloVe. Za istraživača je to i prednost i nedostatak. Lokalni vektori pokazuju kako se jezik koristi upravo u tekstovima koje proučavamo, ali ih treba pažljivo provjeriti.</p>
+<p>Ugrađivanja su nestabilna. Kao što smo vidjeli, dva učenja na istim podacima daju malo drukčije vektore. Zaključci koji se oslanjaju na pojedinačne susjede pojedinih riječi zato su nepouzdani, a zaključci koji se oslanjaju na prosjeke, poput kulturnih dimenzija, pouzdaniji su.</p>
+<p>Na kraju, ugrađivanja nasljeđuju pristranosti iz tekstova iz kojih su naučena. Riječi o ženama u njima su povezane s obitelji i izgledom, a riječi o muškarcima s radom i moći, i to ponekad i jače nego u stvarnim podacima o zaposlenosti. Kad se takvi vektori koriste u sustavima koji odlučuju o ljudima, primjerice pri zapošljavanju, mogu te pristranosti prenijeti u odluke. Za sociologa su iste te pristranosti istodobno i podatak. Garg i suradnici pokazali su da rodna pristranost u ugrađivanjima zanimanja prati stvarni udio žena u tim zanimanjima kroz cijelo 20. stoljeće. Ugrađivanja tako mogu poslužiti kao mjera kulture, ali samo ako ih pažljivo validiramo.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./6_4_skaliranje_tekstova.html" class="pagination-link" aria-label="Skaliranje tekstova">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="pagination-link" aria-label="Transformeri i veliki jezični modeli">
+        <span class="nav-page-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

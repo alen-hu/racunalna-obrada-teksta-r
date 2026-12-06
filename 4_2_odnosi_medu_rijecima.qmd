@@ -91,7 +91,7 @@ walk2(articles, files, \(title, file) {
       format = "json",
       formatversion = 2
     ) |>
-    req_user_agent("Analiza teksta u R-u (udzbenik)") |>
+    req_user_agent("Racunalna obrada teksta u R-u") |>
     req_throttle(rate = 1) |>
     req_perform() |>
     resp_body_string() |>

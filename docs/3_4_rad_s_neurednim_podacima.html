@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Uredan format pokazao se praktičnim za sve što smo dosad radili, ali izvan paketa tidytext većina alata za analizu teksta radi s drugačijim strukturama kao što su matrica dokumenata i pojmova, rijetka matrica i korpusi. Mnogi gotovi skupovi tekstualnih podataka dolaze upravo u tim oblicima, a neke metode, poput tematskog modeliranja, bez njih ne mogu raditi. Zato nam ne treba izbor između urednih alata i ostalih paketa, nego način da podatke po potrebi prenosimo iz jednog oblika u drugi i natrag.">
+
+<title>9&nbsp; Rad s neurednim podacima – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./4_1_deskriptivna_analiza_teksta.html" rel="next">
+<link href="./3_3_lingvisticka_obrada_teksta.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./3_1_ucitavanje_teksta.html">OD IZVORA DO PODATAKA</a></li><li class="breadcrumb-item"><a href="./3_4_rad_s_neurednim_podacima.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./3_1_ucitavanje_teksta.html">OD IZVORA DO PODATAKA</a></li><li class="breadcrumb-item"><a href="./3_4_rad_s_neurednim_podacima.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></h1>
+                  <div>
+        <div class="description">
+          Uredan format pokazao se praktičnim za sve što smo dosad radili, ali izvan paketa <code>tidytext</code> većina alata za analizu teksta radi s drugačijim strukturama kao što su matrica dokumenata i pojmova, rijetka matrica i korpusi. Mnogi gotovi skupovi tekstualnih podataka dolaze upravo u tim oblicima, a neke metode, poput tematskog modeliranja, bez njih ne mogu raditi. Zato nam ne treba izbor između urednih alata i ostalih paketa, nego način da podatke po potrebi prenosimo iz jednog oblika u drugi i natrag.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#matrica-dokumenata-i-pojmova" id="toc-matrica-dokumenata-i-pojmova" class="nav-link active" data-scroll-target="#matrica-dokumenata-i-pojmova"><span class="header-section-number">9.1</span> Matrica dokumenata i pojmova</a>
+  <ul class="collapse">
+  <li><a href="#iz-urednog-formata-u-matricu" id="toc-iz-urednog-formata-u-matricu" class="nav-link" data-scroll-target="#iz-urednog-formata-u-matricu"><span class="header-section-number">9.1.1</span> Iz urednog formata u matricu</a></li>
+  <li><a href="#rad-s-matricom" id="toc-rad-s-matricom" class="nav-link" data-scroll-target="#rad-s-matricom"><span class="header-section-number">9.1.2</span> Rad s matricom</a></li>
+  <li><a href="#iz-matrice-natrag-u-uredni-format" id="toc-iz-matrice-natrag-u-uredni-format" class="nav-link" data-scroll-target="#iz-matrice-natrag-u-uredni-format"><span class="header-section-number">9.1.3</span> Iz matrice natrag u uredni format</a></li>
+  </ul></li>
+  <li><a href="#matrica-dokumenata-i-značajki" id="toc-matrica-dokumenata-i-značajki" class="nav-link" data-scroll-target="#matrica-dokumenata-i-značajki"><span class="header-section-number">9.2</span> Matrica dokumenata i značajki</a>
+  <ul class="collapse">
+  <li><a href="#iz-urednog-formata-u-matricu-1" id="toc-iz-urednog-formata-u-matricu-1" class="nav-link" data-scroll-target="#iz-urednog-formata-u-matricu-1"><span class="header-section-number">9.2.1</span> Iz urednog formata u matricu</a></li>
+  <li><a href="#rad-s-matricom-1" id="toc-rad-s-matricom-1" class="nav-link" data-scroll-target="#rad-s-matricom-1"><span class="header-section-number">9.2.2</span> Rad s matricom</a></li>
+  <li><a href="#iz-matrice-natrag-u-uredni-format-1" id="toc-iz-matrice-natrag-u-uredni-format-1" class="nav-link" data-scroll-target="#iz-matrice-natrag-u-uredni-format-1"><span class="header-section-number">9.2.3</span> Iz matrice natrag u uredni format</a></li>
+  </ul></li>
+  <li><a href="#rijetka-matrica" id="toc-rijetka-matrica" class="nav-link" data-scroll-target="#rijetka-matrica"><span class="header-section-number">9.3</span> Rijetka matrica</a>
+  <ul class="collapse">
+  <li><a href="#iz-urednog-formata-u-rijetku-matricu" id="toc-iz-urednog-formata-u-rijetku-matricu" class="nav-link" data-scroll-target="#iz-urednog-formata-u-rijetku-matricu"><span class="header-section-number">9.3.1</span> Iz urednog formata u rijetku matricu</a></li>
+  <li><a href="#rad-s-rijetkom-matricom" id="toc-rad-s-rijetkom-matricom" class="nav-link" data-scroll-target="#rad-s-rijetkom-matricom"><span class="header-section-number">9.3.2</span> Rad s rijetkom matricom</a></li>
+  <li><a href="#iz-rijetke-matrice-natrag-u-uredni-format" id="toc-iz-rijetke-matrice-natrag-u-uredni-format" class="nav-link" data-scroll-target="#iz-rijetke-matrice-natrag-u-uredni-format"><span class="header-section-number">9.3.3</span> Iz rijetke matrice natrag u uredni format</a></li>
+  </ul></li>
+  <li><a href="#korpus" id="toc-korpus" class="nav-link" data-scroll-target="#korpus"><span class="header-section-number">9.4</span> Korpus</a>
+  <ul class="collapse">
+  <li><a href="#iz-urednog-formata-u-korpus" id="toc-iz-urednog-formata-u-korpus" class="nav-link" data-scroll-target="#iz-urednog-formata-u-korpus"><span class="header-section-number">9.4.1</span> Iz urednog formata u korpus</a></li>
+  <li><a href="#rad-s-korpusom" id="toc-rad-s-korpusom" class="nav-link" data-scroll-target="#rad-s-korpusom"><span class="header-section-number">9.4.2</span> Rad s korpusom</a></li>
+  <li><a href="#iz-korpusa-natrag-u-uredni-format" id="toc-iz-korpusa-natrag-u-uredni-format" class="nav-link" data-scroll-target="#iz-korpusa-natrag-u-uredni-format"><span class="header-section-number">9.4.3</span> Iz korpusa natrag u uredni format</a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U prethodnim poglavljima tekst smo analizirali u urednom formatu, odnosno u tablici s jednim tokenom po dokumentu po retku. Većina R paketa za obradu prirodnog jezika, osim paketa <code>tidytext</code>, s tim formatom ne radi. <a href="https://cran.r-project.org/web/views/NaturalLanguageProcessing.html">CRAN Task View</a> za obradu prirodnog jezika navodi velik broj paketa koji kao ulaz primaju druge strukture podataka i rezultate vraćaju u njima. S gledišta paketa <code>tidytext</code> takve su strukture <strong>neuredne</strong> jer u njima jedan redak nije jedno opažanje. Ti su paketi vrlo korisni, a mnoge zbirke tekstova dostupne su upravo u njihovim formatima. Zato je važno znati kako se podaci iz urednog formata prenose u te strukture i kako se iz njih vraćaju u uredni format. Kad to znamo, za svaki korak analize možemo odabrati alat koji mu najbolje odgovara, a da pritom ne moramo odustati ni od urednih alata ni od ostalih paketa.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: The Federalist Papers">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: The Federalist Papers
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Kao primjer koristimo zbirku <strong><em>The Federalist Papers</em></strong>. To je 85 eseja koje su Alexander Hamilton, James Madison i John Jay 1787. i 1788. godine objavljivali u njujorškim novinama pod zajedničkim pseudonimom <em>Publius</em> kako bi stanovnike države New York uvjerili da prihvate novi ustav SAD-a. Eseji raspravljaju o odnosu saveza i država, o frakcijama, podjeli vlasti i predstavljanju pa su jedan od temeljnih tekstova američke političke misli. Za ovo su poglavlje pogodni jer zbirka ima mnogo dokumenata, a uz svaki dokument poznat je i autor. Matrica dokumenata i pojmova ima smisla tek kad dokumenata ima više, a metapodaci poput autora pokazuju kako se podaci o dokumentima prenose iz jednog formata u drugi.</p>
+<p>Zbirka <em>The Federalist Papers</em> nalazi se u javnom vlasništvu i dostupna je na Projektu Gutenberg pod brojem 1404. Kao i u prethodnom poglavlju, iz projekta GITenberg koji čuva preslike knjiga s Projekta Gutenberg kako bi tekst bio jednak onome na kojem je napisano ovo poglavlje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">download.file</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://raw.githubusercontent.com/GITenberg/The-Federalist-Papers_1404/master/1404.txt"</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">destfile =</span> <span class="st">"data/federalist_papers.txt"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Preuzeta datoteka sadrži cijelu zbirku kao običan tekst. Svaki esej počinje retkom poput <em>FEDERALIST No.&nbsp;1</em> nakon kojeg slijede naslov eseja, podatak o novinama u kojima je objavljen, prezime autora velikim slovima i obraćanje <em>To the People of the State of New York:</em>. Nakon obraćanja počinje tekst eseja. Na kraju datoteke nalazi se licenca Projekta Gutenberg koja počinje retkom <em>End of the Project Gutenberg EBook…</em>.</p>
+<p>Tekst najprije učitavamo funkcijom <code>read_lines()</code> i uklanjamo licencu na kraju. Funkcija <code>str_detect()</code> zatim za svaki redak provjerava je li početak eseja, a funkcija <code>cumsum()</code> zbraja te vrijednosti redom. Budući da se <code>TRUE</code> zbraja kao 1, a <code>FALSE</code> kao 0, zbroj se poveća za jedan na početku svakog eseja pa svaki redak dobiva redni broj eseja kojem pripada. Retci prije prvog eseja imaju broj 0 pa ih uklanjamo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje teksta</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>fed_lines <span class="ot">&lt;-</span> <span class="fu">read_lines</span>(<span class="st">"data/federalist_papers.txt"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Redak na kojem počinje licenca</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>book_end <span class="ot">&lt;-</span> <span class="fu">str_which</span>(fed_lines, <span class="st">"^End of the Project Gutenberg"</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Retci s rednim brojem eseja</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>fed_lines_df <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">text =</span> fed_lines[<span class="dv">1</span><span class="sc">:</span>(book_end <span class="sc">-</span> <span class="dv">1</span>)]) <span class="sc">|&gt;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">essay =</span> <span class="fu">cumsum</span>(<span class="fu">str_detect</span>(text, <span class="st">"^FEDERALIST No</span><span class="sc">\\</span><span class="st">. </span><span class="sc">\\</span><span class="st">d+"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(essay <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>fed_lines_df</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 19,358 × 2
+   text                                                      essay
+   &lt;chr&gt;                                                     &lt;int&gt;
+ 1 "FEDERALIST No. 1"                                            1
+ 2 ""                                                            1
+ 3 "General Introduction"                                        1
+ 4 ""                                                            1
+ 5 "For the Independent Journal. Saturday, October 27, 1787"     1
+ 6 ""                                                            1
+ 7 ""                                                            1
+ 8 "HAMILTON"                                                    1
+ 9 ""                                                            1
+10 "To the People of the State of New York:"                     1
+# ℹ 19,348 more rows</code></pre>
+</div>
+</div>
+<p>Retke svakog eseja zatim dijelimo na zaglavlje i tekst. Unutar svakog eseja funkcija <code>cumsum()</code> ponovno broji koliko se puta do tog retka pojavilo obraćanje pa stupac <code>body</code> ima vrijednost <code>TRUE</code> od retka s obraćanjem nadalje. Funkcijom <code>summarise()</code> za svaki esej stvaramo tri stupca. U stupac <code>header</code> spajamo retke zaglavlja. U stupac <code>author</code> funkcijom <code>str_subset()</code> izdvajamo redak koji počinje prezimenom jednog od autora. U stupac <code>text</code> spajamo retke teksta bez prvog retka, odnosno bez samog obraćanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Podjela svakog eseja na zaglavlje i tekst</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>fed_essays <span class="ot">&lt;-</span> fed_lines_df <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(essay) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">body =</span> <span class="fu">cumsum</span>(<span class="fu">str_detect</span>(text, <span class="st">"^To the People of the State of New York"</span>)) <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">header =</span> <span class="fu">str_c</span>(text[<span class="sc">!</span>body], <span class="at">collapse =</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>),</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">author =</span> <span class="fu">str_subset</span>(text, <span class="st">"^(HAMILTON|MADISON|JAY)"</span>)[<span class="dv">1</span>],</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_c</span>(text[body][<span class="sc">-</span><span class="dv">1</span>], <span class="at">collapse =</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Naslov je u zaglavlju drugi blok redaka, a blokovi su odvojeni praznim retkom. Neki se naslovi protežu kroz dva retka pa ih ne možemo uzeti iz jednog retka. Funkcija <code>str_split_i()</code> dijeli zaglavlje na mjestima na kojima je prazan redak i vraća dio s rednim brojem zadanim trećim argumentom, a funkcija <code>str_squish()</code> uklanja prijelome redaka i suvišne razmake. Prezimena autora funkcijom <code>case_match()</code> zapisujemo uobičajenim pravopisom, a tri eseja koje su prema ovom izdanju napisali Madison i Hamilton zajedno označavamo kao <em>Hamilton and Madison</em>. I tekst eseja funkcijom <code>str_squish()</code> zapisujemo u jednom retku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Naslov, autor i tekst svakog eseja</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>federalist <span class="ot">&lt;-</span> fed_essays <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">str_split_i</span>(header, <span class="st">"</span><span class="sc">\n\\</span><span class="st">s*</span><span class="sc">\n</span><span class="st">"</span>, <span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">str_squish</span>(),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">author =</span> <span class="fu">case_match</span>(</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>      author,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>      <span class="st">"HAMILTON"</span> <span class="sc">~</span> <span class="st">"Hamilton"</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>      <span class="st">"MADISON"</span> <span class="sc">~</span> <span class="st">"Madison"</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>      <span class="st">"JAY"</span> <span class="sc">~</span> <span class="st">"Jay"</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>      <span class="st">"MADISON, with HAMILTON"</span> <span class="sc">~</span> <span class="st">"Hamilton and Madison"</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_squish</span>(text)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(essay, author, title, text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: There was 1 warning in `mutate()`.
+ℹ In argument: `author = case_match(...)`.
+Caused by warning:
+! `case_match()` was deprecated in dplyr 1.2.0.
+ℹ Please use `recode_values()` instead.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled podatkovnog okvira</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>federalist</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 85 × 4
+   essay author   title                                                    text 
+   &lt;int&gt; &lt;chr&gt;    &lt;chr&gt;                                                    &lt;chr&gt;
+ 1     1 Hamilton General Introduction                                     "AFT…
+ 2     2 Jay      Concerning Dangers from Foreign Force and Influence      "WHE…
+ 3     3 Jay      The Same Subject Continued (Concerning Dangers From For… "IT …
+ 4     4 Jay      The Same Subject Continued (Concerning Dangers From For… "MY …
+ 5     5 Jay      The Same Subject Continued (Concerning Dangers From For… "QUE…
+ 6     6 Hamilton Concerning Dangers from Dissensions Between the States   "THE…
+ 7     7 Hamilton The Same Subject Continued (Concerning Dangers from Dis… "IT …
+ 8     8 Hamilton The Consequences of Hostilities Between the States       "ASS…
+ 9     9 Hamilton The Union as a Safeguard Against Domestic Faction and I… "A F…
+10    10 Madison  The Same Subject Continued (The Union as a Safeguard Ag… "AMO…
+# ℹ 75 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj eseja po autorima</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>federalist <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(author)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 2
+  author                   n
+  &lt;chr&gt;                &lt;int&gt;
+1 Hamilton                51
+2 Hamilton and Madison     3
+3 Jay                      5
+4 Madison                 26</code></pre>
+</div>
+</div>
+<p>Podatkovni okvir <code>federalist</code> ima 85 redaka, po jedan za svaki esej i četiri stupca s rednim brojem eseja, autorom, naslovom i tekstom. Hamilton je napisao 51 esej, Madison 26, Jay 5, a tri su eseja zajednička.</p>
+<p>Tekst zatim tokeniziramo na riječi, uklanjamo zaustavne riječi i tokene koji sadrže znamenke, poput brojeva bilježaka i za svaki esej brojimo koliko se puta pojavljuje svaka riječ. Tako dobivamo uredan podatkovni okvir s jednim retkom za svaku kombinaciju eseja i riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj pojavljivanja riječi u svakom eseju</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>fed_counts <span class="ot">&lt;-</span> federalist <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(stop_words, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">str_detect</span>(word, <span class="st">"</span><span class="sc">\\</span><span class="st">d"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(essay, word)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>fed_counts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 43,363 × 3
+   essay word            n
+   &lt;int&gt; &lt;chr&gt;       &lt;int&gt;
+ 1     1 absurd          1
+ 2     1 accident        1
+ 3     1 acknowledge     1
+ 4     1 act             1
+ 5     1 actuated        1
+ 6     1 add             1
+ 7     1 additional      1
+ 8     1 address         1
+ 9     1 admit           1
+10     1 adopt           1
+# ℹ 43,353 more rows</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>S gledišta paketa <code>tidytext</code> neuredna je svaka struktura u kojoj jedan redak nije jedno opažanje, odnosno jedan token u jednom dokumentu. Najčešće takve strukture u analizi teksta su matrica dokumenata i pojmova, rijetka matrica i korpus. Matrica dokumenata i pojmova i rijetka matrica sadrže tokenizirani tekst, ali ne kao popis tokena, nego kao tablicu u kojoj su dokumenti u retcima, a pojmovi u stupcima. Korpus sadrži tekst prije tokenizacije, zajedno s podacima o dokumentima.</p>
+<p>Paket <code>tidytext</code> za prelazak između tih struktura i urednog formata ima dvije vrste funkcija. Funkcija <code>tidy()</code> neuredni objekt pretvara u uredan podatkovni okvir. To je opća funkcija iz paketa <code>generics</code> koju koriste i drugi paketi, a paket <code>tidytext</code> dodaje joj metode za matrice dokumenata i pojmova i za korpuse. Funkcije <code>cast_</code> rade obrnuto i uredan podatkovni okvir s jednim pojmom po retku pretvaraju u matricu. Za korpuse takve funkcije nema, nego se korpus stvara funkcijama paketa kojem pripada.</p>
+<p>U ovom poglavlju koristimo pakete <code>tm</code> i <code>quanteda</code> zajedno pa treba paziti na funkcije istog imena. Oba paketa imaju funkciju <code>stopwords()</code>, a paket <code>quanteda</code> ima i funkciju <code>meta()</code> istog imena kao funkcija paketa <code>NLP</code> koju koristi paket <code>tm</code>. Kad je učitano više paketa s funkcijom istog imena, R koristi funkciju iz paketa koji je učitan posljednji. Zato takve funkcije pozivamo zajedno s imenom paketa, primjerice <code>quanteda::stopwords()</code> ili <code>NLP::meta()</code>.</p>
+<section id="matrica-dokumenata-i-pojmova" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="matrica-dokumenata-i-pojmova"><span class="header-section-number">9.1</span> Matrica dokumenata i pojmova</h2>
+<p><strong>Matrica dokumenata i pojmova</strong> (engl. <em>document-term matrix</em>, DTM) tablica je u kojoj svaki redak predstavlja jedan dokument, a svaki stupac jedan pojam. Vrijednost u ćeliji pokazuje koliko se puta pojam pojavljuje u dokumentu. Takva matrica sadrži iste podatke kao tablica riječi <code>fed_counts</code> samo u drugom obliku. U urednom je formatu svaka kombinacija dokumenta i pojma zaseban redak, a u matrici su dokumenti u retcima, a pojmovi u stupcima. Na matricama dokumenata i pojmova temelje se mnoge statističke metode analize teksta, primjerice tematsko modeliranje. Najčešće korištena inačica u R-u je klasa <code>DocumentTermMatrix</code> iz paketa <code>tm</code>.</p>
+<section id="iz-urednog-formata-u-matricu" class="level3" data-number="9.1.1">
+<h3 data-number="9.1.1" class="anchored" data-anchor-id="iz-urednog-formata-u-matricu"><span class="header-section-number">9.1.1</span> Iz urednog formata u matricu</h3>
+<p>Tablicu riječi u matricu paketa <code>tm</code> pretvaramo funkcijom <code>cast_dtm()</code>. Argumentom <code>document</code> zadajemo stupac s oznakom dokumenta, argumentom <code>term</code> stupac s pojmovima, a argumentom <code>value</code> stupac s brojem pojavljivanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje urednog formata u DocumentTermMatrix</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>fed_dtm <span class="ot">&lt;-</span> fed_counts <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_dtm</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">document =</span> essay,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">term =</span> word,</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">value =</span> n</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>fed_dtm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;&lt;DocumentTermMatrix (documents: 85, terms: 8086)&gt;&gt;
+Non-/sparse entries: 43363/643947
+Sparsity           : 94%
+Maximal term length: 19
+Weighting          : term frequency (tf)</code></pre>
+</div>
+</div>
+<p>Ispis sažeto opisuje matricu. Oznaka <code>documents: 85</code> znači da matrica ima 85 dokumenata, odnosno eseja, a oznaka <code>terms: 8086</code> da se u svim esejima zajedno pojavljuje 8086 različitih riječi. Matrica zato ima 85 × 8086 = 687.310 ćelija. Oznaka <code>Non-/sparse entries: 43363/643947</code> pokazuje da 43.363 ćelije sadrže vrijednost veću od nule, a 643.947 vrijednost nula. Udio ćelija s nulom je <strong>rijetkost</strong> (engl. <em>sparsity</em>) matrice, ovdje 94 %. Oznaka <code>Maximal term length</code> daje duljinu najdulje riječi, a oznaka <code>Weighting: term frequency (tf)</code> kaže da su vrijednosti u matrici učestalosti, odnosno broj pojavljivanja riječi u eseju.</p>
+</section>
+<section id="rad-s-matricom" class="level3" data-number="9.1.2">
+<h3 data-number="9.1.2" class="anchored" data-anchor-id="rad-s-matricom"><span class="header-section-number">9.1.2</span> Rad s matricom</h3>
+<p>Paket <code>tm</code> ima funkcije za osnovne podatke o matrici. Funkcije <code>nDocs()</code> i <code>nTerms()</code> vraćaju broj dokumenata i pojmova, a funkcije <code>Docs()</code> i <code>Terms()</code> njihove nazive. Nazivi dokumenata su redni brojevi eseja iz stupca <code>essay</code>, odnosno oznaka dokumenta koju smo prenijeli u matricu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj dokumenata i pojmova</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nDocs</span>(fed_dtm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 85</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nTerms</span>(fed_dtm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 8086</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nazivi prvih deset dokumenata i prvih deset pojmova</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">Docs</span>(fed_dtm)[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "1"  "2"  "3"  "4"  "5"  "6"  "7"  "8"  "9"  "10"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Terms</span>(fed_dtm)[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "absurd"      "accident"    "acknowledge" "act"         "actuated"   
+ [6] "add"         "additional"  "address"     "admit"       "adopt"      </code></pre>
+</div>
+</div>
+<p>Dio matrice možemo pogledati tako da izdvojimo retke i stupce kao kod obične matrice, a zatim ih funkcijom <code>as.matrix()</code> pretvorimo u običnu matricu. Redoslijed je pritom važan. Kad bismo najprije cijelu matricu pretvorili u običnu u memoriji bi nastala matrica sa 687.310 ćelija od kojih je većina nula.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prvih pet eseja i prvih osam riječi</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">as.matrix</span>(fed_dtm[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Terms
+Docs absurd accident acknowledge act actuated add additional address
+   1      1        1           1   1        1   1          1       1
+   2      0        0           0   0        0   0          0       0
+   3      0        0           0   1        0   0          0       0
+   4      0        0           0   1        0   0          0       1
+   5      0        0           0   0        0   0          0       0</code></pre>
+</div>
+</div>
+<p>Stupci matrice slijede redoslijed kojim su se riječi prvi put pojavile u tablici riječi pa su prvi stupci riječi iz prvog eseja. Već se na ovom isječku vidi koliko je matrica rijetka jer se većina riječi iz prvog eseja ne pojavljuje u sljedeća četiri.</p>
+<p>Funkcija <code>findFreqTerms()</code> vraća pojmove čiji je ukupan broj pojavljivanja u svim dokumentima najmanje onoliki koliko zadamo argumentom <code>lowfreq</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi koje se u svim esejima zajedno pojavljuju barem 300 puta</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">findFreqTerms</span>(fed_dtm, <span class="at">lowfreq =</span> <span class="dv">300</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "constitution" "federal"      "government"   "national"     "people"      
+[6] "power"        "union"       </code></pre>
+</div>
+</div>
+<p>Barem 300 puta pojavljuje se sedam riječi, <em>constitution</em>, <em>federal</em>, <em>government</em>, <em>national</em>, <em>people</em>, <em>power</em> i <em>union</em>, što dobro sažima temu zbirke.</p>
+</section>
+<section id="iz-matrice-natrag-u-uredni-format" class="level3" data-number="9.1.3">
+<h3 data-number="9.1.3" class="anchored" data-anchor-id="iz-matrice-natrag-u-uredni-format"><span class="header-section-number">9.1.3</span> Iz matrice natrag u uredni format</h3>
+<p>Matricu u uredni format vraćamo funkcijom <code>tidy()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje DocumentTermMatrix u uredni format</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>fed_dtm_tidy <span class="ot">&lt;-</span> <span class="fu">tidy</span>(fed_dtm)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>fed_dtm_tidy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 43,363 × 3
+   document term     count
+   &lt;chr&gt;    &lt;chr&gt;    &lt;dbl&gt;
+ 1 1        absurd       1
+ 2 15       absurd       1
+ 3 26       absurd       1
+ 4 29       absurd       1
+ 5 32       absurd       1
+ 6 34       absurd       1
+ 7 35       absurd       1
+ 8 83       absurd       2
+ 9 84       absurd       1
+10 1        accident     1
+# ℹ 43,353 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj redaka</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(fed_dtm_tidy)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 43363</code></pre>
+</div>
+</div>
+<p>Rezultat je uredan podatkovni okvir s tri stupca, <code>document</code>, <code>term</code> i <code>count</code>. U njemu su samo kombinacije dokumenata i pojmova s vrijednošću većom od nule pa je broj redaka jednak broju ćelija matrice s vrijednošću većom od nule. To je 43.363 retka, isto koliko ih ima tablica riječi <code>fed_counts</code>. Podaci su, dakle, ostali isti, ali su se promijenila tri stvari. Funkcija <code>tidy()</code> uvijek koristi nazive stupaca <code>document</code>, <code>term</code> i <code>count</code> bez obzira na to kako su se stupci zvali prije pretvorbe. Oznaka dokumenta zapisana je kao znakovni niz, a ne kao broj jer je u matrici bila naziv retka. Retci su složeni redoslijedom kojim su vrijednosti spremljene u matrici, odnosno riječ po riječ.</p>
+<p>Metapodataka o esejima nema jer matrica za njih nema mjesta. Vraćamo ih spajanjem s tablicom dokumenata. Funkcijom <code>rename()</code> najprije vraćamo izvorne nazive stupaca, a funkcijom <code>as.integer()</code> oznaku dokumenta pretvaramo u broj kako bi bila iste vrste kao stupac <code>essay</code> u tablici dokumenata. Funkcija <code>left_join()</code> zatim uz svaki redak dodaje autora i naslov eseja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vraćanje izvornih naziva stupaca i metapodataka</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>fed_dtm_tidy <span class="sc">|&gt;</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">essay =</span> document, <span class="at">word =</span> term, <span class="at">n =</span> count) <span class="sc">|&gt;</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">essay =</span> <span class="fu">as.integer</span>(essay)) <span class="sc">|&gt;</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(federalist <span class="sc">|&gt;</span> <span class="fu">select</span>(essay, author, title), <span class="at">by =</span> <span class="st">"essay"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 43,363 × 5
+   essay word         n author   title                                          
+   &lt;int&gt; &lt;chr&gt;    &lt;dbl&gt; &lt;chr&gt;    &lt;chr&gt;                                          
+ 1     1 absurd       1 Hamilton General Introduction                           
+ 2    15 absurd       1 Hamilton The Insufficiency of the Present Confederation…
+ 3    26 absurd       1 Hamilton The Idea of Restraining the Legislative Author…
+ 4    29 absurd       1 Hamilton Concerning the Militia                         
+ 5    32 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 6    34 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 7    35 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 8    83 absurd       2 Hamilton The Judiciary Continued in Relation to Trial b…
+ 9    84 absurd       1 Hamilton Certain General and Miscellaneous Objections t…
+10     1 accident     1 Hamilton General Introduction                           
+# ℹ 43,353 more rows</code></pre>
+</div>
+</div>
+<p>Bez pretvorbe oznake u broj spajanje ne bi uspjelo jer funkcija <code>left_join()</code> ne spaja stupce različitih vrsta podataka.</p>
+</section>
+</section>
+<section id="matrica-dokumenata-i-značajki" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="matrica-dokumenata-i-značajki"><span class="header-section-number">9.2</span> Matrica dokumenata i značajki</h2>
+<p>Paket <code>quanteda</code> ima vlastitu inačicu matrice dokumenata i pojmova koja se naziva <strong>matrica dokumenata i značajki</strong> (engl. <em>document-feature matrix</em>, dfm). Naziv <em>značajka</em> upućuje na to da stupci ne moraju biti samo riječi, nego i n-grami ili druge jedinice. Za razliku od matrice paketa <code>tm</code>, matrica paketa <code>quanteda</code> može uz svaki dokument čuvati i metapodatke. Paket ih naziva <strong>varijablama dokumenata</strong> (engl. <em>document variables</em>, docvars).</p>
+<section id="iz-urednog-formata-u-matricu-1" class="level3" data-number="9.2.1">
+<h3 data-number="9.2.1" class="anchored" data-anchor-id="iz-urednog-formata-u-matricu-1"><span class="header-section-number">9.2.1</span> Iz urednog formata u matricu</h3>
+<p>Tablicu riječi u matricu paketa <code>quanteda</code> pretvaramo funkcijom <code>cast_dfm()</code> koja ima iste argumente kao funkcija <code>cast_dtm()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje urednog formata u dfm</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>fed_dfm <span class="ot">&lt;-</span> fed_counts <span class="sc">|&gt;</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_dfm</span>(</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">document =</span> essay,</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">term =</span> word,</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">value =</span> n</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>fed_dfm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Document-feature matrix of: 85 documents, 8,086 features (93.69% sparse) and 0 docvars.
+    features
+docs absurd accident acknowledge act actuated add additional address admit
+   1      1        1           1   1        1   1          1       1     1
+   2      0        0           0   0        0   0          0       0     1
+   3      0        0           0   1        0   0          0       0     0
+   4      0        0           0   1        0   0          0       1     1
+   5      0        0           0   0        0   0          0       0     0
+   6      0        0           0   0        0   0          0       0     0
+    features
+docs adopt
+   1     1
+   2     2
+   3     1
+   4     0
+   5     0
+   6     1
+[ reached max_ndoc ... 79 more documents, reached max_nfeat ... 8,076 more features ]</code></pre>
+</div>
+</div>
+<p>Matrica ima isti sadržaj kao matrica paketa <code>tm</code>, odnosno 85 dokumenata i 8086 značajki samo je zapisana u drugoj klasi objekta. Paket <code>quanteda</code> ispisuje i rijetkost s dva decimalna mjesta te prvih nekoliko redaka i stupaca matrice.</p>
+<p>Funkcija <code>cast_dfm()</code> u matricu prenosi samo dokumente, pojmove i brojeve pojavljivanja pa matrica zasad nema varijabli dokumenata. Dodajemo ih funkcijom <code>docvars()</code>. Pritom moramo paziti da su metapodaci složeni istim redoslijedom kao dokumenti u matrici. Nazive dokumenata dohvaćamo funkcijom <code>docnames()</code>, a funkcija <code>match()</code> za svaki dokument pronalazi odgovarajući redak tablice dokumenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Retci tablice dokumenata koji odgovaraju dokumentima u matrici</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>doc_rows <span class="ot">&lt;-</span> <span class="fu">match</span>(<span class="fu">docnames</span>(fed_dfm), federalist<span class="sc">$</span>essay)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Dodavanje autora i naslova kao varijabli dokumenata</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="fu">docvars</span>(fed_dfm, <span class="st">"author"</span>) <span class="ot">&lt;-</span> federalist<span class="sc">$</span>author[doc_rows]</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a><span class="fu">docvars</span>(fed_dfm, <span class="st">"title"</span>) <span class="ot">&lt;-</span> federalist<span class="sc">$</span>title[doc_rows]</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>fed_dfm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Document-feature matrix of: 85 documents, 8,086 features (93.69% sparse) and 2 docvars.
+    features
+docs absurd accident acknowledge act actuated add additional address admit
+   1      1        1           1   1        1   1          1       1     1
+   2      0        0           0   0        0   0          0       0     1
+   3      0        0           0   1        0   0          0       0     0
+   4      0        0           0   1        0   0          0       1     1
+   5      0        0           0   0        0   0          0       0     0
+   6      0        0           0   0        0   0          0       0     0
+    features
+docs adopt
+   1     1
+   2     2
+   3     1
+   4     0
+   5     0
+   6     1
+[ reached max_ndoc ... 79 more documents, reached max_nfeat ... 8,076 more features ]</code></pre>
+</div>
+</div>
+<p>Ispis sada završava oznakom <code>and 2 docvars</code> jer matrica uz svaki dokument čuva autora i naslov.</p>
+</section>
+<section id="rad-s-matricom-1" class="level3" data-number="9.2.2">
+<h3 data-number="9.2.2" class="anchored" data-anchor-id="rad-s-matricom-1"><span class="header-section-number">9.2.2</span> Rad s matricom</h3>
+<p>Funkcije <code>ndoc()</code> i <code>nfeat()</code> vraćaju broj dokumenata i značajki, a funkcije <code>docnames()</code> i <code>featnames()</code> njihove nazive. Funkcija <code>docvars()</code> bez drugog argumenta vraća sve varijable dokumenata kao podatkovni okvir.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj dokumenata i značajki</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ndoc</span>(fed_dfm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 85</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nfeat</span>(fed_dfm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 8086</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nazivi prvih deset značajki</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="fu">featnames</span>(fed_dfm)[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "absurd"      "accident"    "acknowledge" "act"         "actuated"   
+ [6] "add"         "additional"  "address"     "admit"       "adopt"      </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Varijable prvih šest dokumenata</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">docvars</span>(fed_dfm))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    author
+1 Hamilton
+2      Jay
+3      Jay
+4      Jay
+5      Jay
+6 Hamilton
+                                                                             title
+1                                                             General Introduction
+2                              Concerning Dangers from Foreign Force and Influence
+3 The Same Subject Continued (Concerning Dangers From Foreign Force and Influence)
+4 The Same Subject Continued (Concerning Dangers From Foreign Force and Influence)
+5 The Same Subject Continued (Concerning Dangers From Foreign Force and Influence)
+6                           Concerning Dangers from Dissensions Between the States</code></pre>
+</div>
+</div>
+<p>Funkcija <code>topfeatures()</code> vraća najčešće značajke u matrici. Varijable dokumenata koriste se, primjerice, za izdvajanje dijela matrice. Funkcija <code>dfm_subset()</code> zadržava samo dokumente koji zadovoljavaju uvjet zadan na varijablama dokumenata, slično funkciji <code>filter()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Deset najčešćih riječi u svim esejima</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">topfeatures</span>(fed_dfm, <span class="at">n =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  government        power       people constitution        union     national 
+         829          603          527          463          363          342 
+     federal    authority       public       powers 
+         324          290          286          256 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica samo s Jayevim esejima</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>fed_dfm_jay <span class="ot">&lt;-</span> <span class="fu">dfm_subset</span>(fed_dfm, author <span class="sc">==</span> <span class="st">"Jay"</span>)</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>fed_dfm_jay</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Document-feature matrix of: 5 documents, 8,086 features (95.10% sparse) and 2 docvars.
+    features
+docs absurd accident acknowledge act actuated add additional address admit
+  2       0        0           0   0        0   0          0       0     1
+  3       0        0           0   1        0   0          0       0     0
+  4       0        0           0   1        0   0          0       1     1
+  5       0        0           0   0        0   0          0       0     0
+  64      0        0           0   3        1   0          0       0     1
+    features
+docs adopt
+  2      2
+  3      1
+  4      0
+  5      0
+  64     0
+[ reached max_nfeat ... 8,076 more features ]</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Deset najčešćih riječi u Jayevim esejima</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">topfeatures</span>(fed_dfm_jay, <span class="at">n =</span> <span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   government        people      national      treaties       nations 
+           45            43            31            30            29 
+      america         union           war         power confederacies 
+           23            22            20            19            18 </code></pre>
+</div>
+</div>
+<p>Matrica s Jayevim esejima ima pet dokumenata. Broj značajki ostao je isti jer funkcija <code>dfm_subset()</code> uklanja samo retke, a ne i stupce pa se u njoj nalaze i riječi koje Jay nije koristio. Uz riječi koje su česte u cijeloj zbirci, poput <em>government</em> i <em>people</em>, među najčešćim riječima u njegovim esejima su <em>treaties</em>, <em>nations</em>, <em>war</em> i <em>confederacies</em> jer je pisao o odnosima s drugim državama i opasnostima koje prijete izvana.</p>
+</section>
+<section id="iz-matrice-natrag-u-uredni-format-1" class="level3" data-number="9.2.3">
+<h3 data-number="9.2.3" class="anchored" data-anchor-id="iz-matrice-natrag-u-uredni-format-1"><span class="header-section-number">9.2.3</span> Iz matrice natrag u uredni format</h3>
+<p>Funkcija <code>tidy()</code> i ovu matricu vraća u uredni format.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje dfm-a u uredni format</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>fed_dfm_tidy <span class="ot">&lt;-</span> <span class="fu">tidy</span>(fed_dfm)</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>fed_dfm_tidy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 43,363 × 3
+   document term     count
+   &lt;chr&gt;    &lt;chr&gt;    &lt;dbl&gt;
+ 1 1        absurd       1
+ 2 15       absurd       1
+ 3 26       absurd       1
+ 4 29       absurd       1
+ 5 32       absurd       1
+ 6 34       absurd       1
+ 7 35       absurd       1
+ 8 83       absurd       2
+ 9 84       absurd       1
+10 1        accident     1
+# ℹ 43,353 more rows</code></pre>
+</div>
+</div>
+<p>Rezultat ima iste stupce kao kod matrice paketa <code>tm</code>, odnosno <code>document</code>, <code>term</code> i <code>count</code>. Iako je matrica čuvala autora i naslov, funkcija <code>tidy()</code> varijable dokumenata ne prenosi. Vraćamo ih na isti način kao prije, spajanjem s tablicom dokumenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vraćanje izvornih naziva stupaca i metapodataka</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>fed_dfm_tidy <span class="sc">|&gt;</span></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">essay =</span> document, <span class="at">word =</span> term, <span class="at">n =</span> count) <span class="sc">|&gt;</span></span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">essay =</span> <span class="fu">as.integer</span>(essay)) <span class="sc">|&gt;</span></span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(federalist <span class="sc">|&gt;</span> <span class="fu">select</span>(essay, author, title), <span class="at">by =</span> <span class="st">"essay"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 43,363 × 5
+   essay word         n author   title                                          
+   &lt;int&gt; &lt;chr&gt;    &lt;dbl&gt; &lt;chr&gt;    &lt;chr&gt;                                          
+ 1     1 absurd       1 Hamilton General Introduction                           
+ 2    15 absurd       1 Hamilton The Insufficiency of the Present Confederation…
+ 3    26 absurd       1 Hamilton The Idea of Restraining the Legislative Author…
+ 4    29 absurd       1 Hamilton Concerning the Militia                         
+ 5    32 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 6    34 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 7    35 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 8    83 absurd       2 Hamilton The Judiciary Continued in Relation to Trial b…
+ 9    84 absurd       1 Hamilton Certain General and Miscellaneous Objections t…
+10     1 accident     1 Hamilton General Introduction                           
+# ℹ 43,353 more rows</code></pre>
+</div>
+</div>
+<p>Umjesto tablice dokumenata mogli bismo koristiti i varijable dokumenata iz same matrice koje vraća funkcija <code>docvars()</code>. Tablica dokumenata ipak je pouzdaniji izvor jer sadrži sve metapodatke, a ne samo one koje smo dodali u matricu.</p>
+</section>
+</section>
+<section id="rijetka-matrica" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="rijetka-matrica"><span class="header-section-number">9.3</span> Rijetka matrica</h2>
+<p>Budući da se većina pojmova ne pojavljuje u većini dokumenata, većina vrijednosti u matrici dokumenata i pojmova jednaka je nuli. Zato se takve matrice pohranjuju kao <strong>rijetke matrice</strong> (engl. <em>sparse matrix</em>). S njima se može raditi kao s običnim matricama, ali se čuvaju samo vrijednosti koje nisu nula, zajedno s podatkom o tome u kojem su retku i stupcu. Matrice paketa <code>tm</code> i <code>quanteda</code> i same su rijetke matrice. Osim njih postoji i opća rijetka matrica iz paketa <code>Matrix</code> (objekti klase <code>dgCMatrix</code>) koja nije vezana uz analizu teksta. Nju koriste mnogi alati koji ne poznaju klase paketa <code>tm</code> ili <code>quanteda</code>, a osobito alati za strojno učenje.</p>
+<section id="iz-urednog-formata-u-rijetku-matricu" class="level3" data-number="9.3.1">
+<h3 data-number="9.3.1" class="anchored" data-anchor-id="iz-urednog-formata-u-rijetku-matricu"><span class="header-section-number">9.3.1</span> Iz urednog formata u rijetku matricu</h3>
+<p>Tablicu riječi u rijetku matricu paketa <code>Matrix</code> pretvaramo funkcijom <code>cast_sparse()</code>. Njezini su argumenti redom stupac s retcima matrice, stupac sa stupcima matrice i stupac s vrijednostima. Funkcija <code>class()</code> vraća klasu objekta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje urednog formata u rijetku matricu</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>fed_sparse <span class="ot">&lt;-</span> fed_counts <span class="sc">|&gt;</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_sparse</span>(essay, word, n)</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Klasa objekta</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(fed_sparse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "dgCMatrix"
+attr(,"package")
+[1] "Matrix"</code></pre>
+</div>
+</div>
+</section>
+<section id="rad-s-rijetkom-matricom" class="level3" data-number="9.3.2">
+<h3 data-number="9.3.2" class="anchored" data-anchor-id="rad-s-rijetkom-matricom"><span class="header-section-number">9.3.2</span> Rad s rijetkom matricom</h3>
+<p>S rijetkom matricom radi se kao s običnom matricom. Funkcija <code>dim()</code> vraća broj redaka i stupaca, a funkcije <code>rownames()</code> i <code>colnames()</code> njihove nazive. Retke i stupce izdvajamo uglatim zagradama.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj redaka i stupaca</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(fed_sparse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1]   85 8086</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prvih pet eseja i prvih šest riječi</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>fed_sparse[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>5 x 6 sparse Matrix of class "dgCMatrix"
+  absurd accident acknowledge act actuated add
+1      1        1           1   1        1   1
+2      .        .           .   .        .   .
+3      .        .           .   1        .   .
+4      .        .           .   1        .   .
+5      .        .           .   .        .   .</code></pre>
+</div>
+</div>
+<p>Rezultat je objekt klase <code>dgCMatrix</code> s 85 redaka i 8086 stupaca. Pri ispisu dijela matrice ćelije s nulom prikazuju se kao točke, a čime se naglašava da te vrijednosti nisu pohranjene. Na rijetku matricu mogu se primijeniti i funkcije za obične matrice. Funkcija <code>rowSums()</code>, primjerice, zbraja vrijednosti u svakom retku, odnosno broj riječi u svakom eseju nakon uklanjanja zaustavnih riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj riječi u prvih deset eseja</span></span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rowSums</span>(fed_sparse)[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   1    2    3    4    5    6    7    8    9   10 
+ 546  589  485  539  467  846  805  762  709 1025 </code></pre>
+</div>
+</div>
+<p>Koliko je rijetka matrica učinkovitija od obične, vidi se kad usporedimo koliko memorije zauzimaju. Funkcija <code>object.size()</code> vraća veličinu objekta u memoriji, a funkcija <code>format()</code> s argumentom <code>units = "MB"</code> ispisuje je u megabajtima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Veličina rijetke matrice</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(fed_sparse), <span class="at">units =</span> <span class="st">"MB"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "1.1 Mb"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Veličina iste matrice pohranjene kao obična matrica</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(<span class="fu">as.matrix</span>(fed_sparse)), <span class="at">units =</span> <span class="st">"MB"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "5.8 Mb"</code></pre>
+</div>
+</div>
+<p>Obična matrica zauzima oko pet puta više memorije od rijetke. Razlika raste s brojem dokumenata jer s njim raste i broj različitih riječi, a time i udio ćelija s nulom. Kod zbirke od nekoliko desetaka tisuća dokumenata obična matrica više ne bi stala u memoriju običnog računala.</p>
+</section>
+<section id="iz-rijetke-matrice-natrag-u-uredni-format" class="level3" data-number="9.3.3">
+<h3 data-number="9.3.3" class="anchored" data-anchor-id="iz-rijetke-matrice-natrag-u-uredni-format"><span class="header-section-number">9.3.3</span> Iz rijetke matrice natrag u uredni format</h3>
+<p>Za rijetke matrice paketa <code>Matrix</code> funkcija <code>tidy()</code> nema metodu pa ih u uredni format pretvaramo sami. Funkcija <code>summary()</code> vraća podatkovni okvir s tri stupca u kojem je svaka vrijednost različita od nule jedan redak. Stupac <code>i</code> sadrži redni broj retka, stupac <code>j</code> redni broj stupca, a stupac <code>x</code> vrijednost.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vrijednosti rijetke matrice različite od nule</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>fed_sparse_summary <span class="ot">&lt;-</span> <span class="fu">summary</span>(fed_sparse)</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(fed_sparse_summary)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>85 x 8086 sparse Matrix of class "dgCMatrix", with 43363 entries
+   i j x
+1  1 1 1
+2 15 1 1
+3 26 1 1
+4 29 1 1
+5 32 1 1
+6 34 1 1</code></pre>
+</div>
+</div>
+<p>Takav je zapis već gotovo uredan, samo su umjesto naziva eseja i riječi zapisani redni brojevi redaka i stupaca. Kad nazive redaka i stupaca indeksiramo stupcima <code>i</code> i <code>j</code>, dobivamo naziv eseja i riječi za svaku vrijednost. Stupcima odmah dajemo izvorne nazive, a oznaku eseja funkcijom <code>as.integer()</code> pretvaramo u broj. Metapodatke zatim, kao i kod drugih matrica, dodajemo spajanjem s tablicom dokumenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje rijetke matrice u uredni format</span></span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>fed_sparse_tidy <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">essay =</span> <span class="fu">as.integer</span>(<span class="fu">rownames</span>(fed_sparse)[fed_sparse_summary<span class="sc">$</span>i]),</span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">word =</span> <span class="fu">colnames</span>(fed_sparse)[fed_sparse_summary<span class="sc">$</span>j],</span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n =</span> fed_sparse_summary<span class="sc">$</span>x</span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb69-7"><a href="#cb69-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-8"><a href="#cb69-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Vraćanje metapodataka</span></span>
+<span id="cb69-9"><a href="#cb69-9" aria-hidden="true" tabindex="-1"></a>fed_sparse_tidy <span class="sc">|&gt;</span></span>
+<span id="cb69-10"><a href="#cb69-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(federalist <span class="sc">|&gt;</span> <span class="fu">select</span>(essay, author, title), <span class="at">by =</span> <span class="st">"essay"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 43,363 × 5
+   essay word         n author   title                                          
+   &lt;int&gt; &lt;chr&gt;    &lt;dbl&gt; &lt;chr&gt;    &lt;chr&gt;                                          
+ 1     1 absurd       1 Hamilton General Introduction                           
+ 2    15 absurd       1 Hamilton The Insufficiency of the Present Confederation…
+ 3    26 absurd       1 Hamilton The Idea of Restraining the Legislative Author…
+ 4    29 absurd       1 Hamilton Concerning the Militia                         
+ 5    32 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 6    34 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 7    35 absurd       1 Hamilton The Same Subject Continued (Concerning the Gen…
+ 8    83 absurd       2 Hamilton The Judiciary Continued in Relation to Trial b…
+ 9    84 absurd       1 Hamilton Certain General and Miscellaneous Objections t…
+10     1 accident     1 Hamilton General Introduction                           
+# ℹ 43,353 more rows</code></pre>
+</div>
+</div>
+<p>Dobili smo 43.363 retka, isto koliko ih ima tablica riječi <code>fed_counts</code> od koje smo matricu stvorili. Pretvorba u rijetku matricu i natrag, dakle, ne mijenja podatke, a metapodatke vraćamo iz tablice dokumenata.</p>
+</section>
+</section>
+<section id="korpus" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="korpus"><span class="header-section-number">9.4</span> Korpus</h2>
+<p><strong>Korpus</strong> je zbirka dokumenata u kojoj se uz tekst svakog dokumenta čuvaju i njegovi <strong>metapodaci</strong>, primjerice autor, naslov, datum ili jezik. Za razliku od matrica, korpus sadrži tekst prije tokenizacije s riječima redom kojim se pojavljuju i s interpunkcijom. Zato se najčešće koristi kao početna točka analize iz koje se zatim stvaraju druge strukture. Svoje vrste korpusa imaju, primjerice, paket <code>tm</code> (objekti klase <code>Corpus</code>) i paket <code>quanteda</code> (objekti klase <code>corpus</code>).</p>
+<section id="iz-urednog-formata-u-korpus" class="level3" data-number="9.4.1">
+<h3 data-number="9.4.1" class="anchored" data-anchor-id="iz-urednog-formata-u-korpus"><span class="header-section-number">9.4.1</span> Iz urednog formata u korpus</h3>
+<p>Korpus se ne stvara iz tablice riječi, nego iz tablice dokumenata u kojoj je jedan dokument jedan redak. I takva je tablica uredna, samo je jedinica analize dokument, a ne token. Funkcija <code>cast_</code> za korpus nema, nego ga stvaramo funkcijama paketa kojem pripada.</p>
+<p>U paketu <code>tm</code> korpus stvara funkcija <code>VCorpus()</code> iz izvora zadanog posebnom funkcijom. Funkcija <code>DataframeSource()</code> kao izvor koristi podatkovni okvir koji mora imati stupac <code>doc_id</code> s oznakom dokumenta i stupac <code>text</code> s tekstom, a ostale stupce sprema kao metapodatke. Zato funkcijom <code>transmute()</code> stvaramo podatkovni okvir s tim stupcima. Ona radi kao funkcija <code>mutate()</code>, ali zadržava samo stupce koje navedemo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Korpus paketa tm</span></span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>fed_corpus_tm <span class="ot">&lt;-</span> <span class="fu">VCorpus</span>(<span class="fu">DataframeSource</span>(</span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>  federalist <span class="sc">|&gt;</span></span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">transmute</span>(<span class="at">doc_id =</span> <span class="fu">as.character</span>(essay), text, author, title)</span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a>))</span>
+<span id="cb71-6"><a href="#cb71-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb71-7"><a href="#cb71-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb71-8"><a href="#cb71-8" aria-hidden="true" tabindex="-1"></a>fed_corpus_tm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;&lt;VCorpus&gt;&gt;
+Metadata:  corpus specific: 0, document level (indexed): 2
+Content:  documents: 85</code></pre>
+</div>
+</div>
+<p>U paketu <code>quanteda</code> korpus stvara funkcija <code>corpus()</code>. Argumentom <code>docid_field</code> zadajemo stupac s oznakom dokumenta, argumentom <code>text_field</code> stupac s tekstom, a ostali stupci postaju varijable dokumenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Korpus paketa quanteda</span></span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>fed_corpus_q <span class="ot">&lt;-</span> <span class="fu">corpus</span>(federalist, <span class="at">docid_field =</span> <span class="st">"essay"</span>, <span class="at">text_field =</span> <span class="st">"text"</span>)</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a>fed_corpus_q</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Corpus consisting of 85 documents and 2 docvars.
+1 :
+"AFTER an unequivocal experience of the inefficacy of the sub..."
+
+2 :
+"WHEN the people of America reflect that they are now called ..."
+
+3 :
+"IT IS not a new observation that the people of any country (..."
+
+4 :
+"MY LAST paper assigned several reasons why the safety of the..."
+
+5 :
+"QUEEN ANNE, in her letter of the 1st July, 1706, to the Scot..."
+
+6 :
+"THE three last numbers of this paper have been dedicated to ..."
+
+[ reached max_ndoc ... 79 more documents ]</code></pre>
+</div>
+</div>
+</section>
+<section id="rad-s-korpusom" class="level3" data-number="9.4.2">
+<h3 data-number="9.4.2" class="anchored" data-anchor-id="rad-s-korpusom"><span class="header-section-number">9.4.2</span> Rad s korpusom</h3>
+<p>Korpus paketa <code>tm</code> lista je u kojoj je svaki element jedan dokument. Dokument dohvaćamo dvostrukim uglatim zagradama, a njegov tekst funkcijom <code>content()</code>. Metapodatke korpusa dohvaćamo funkcijom <code>meta()</code> iz paketa <code>NLP</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prvih 300 znakova prvog eseja</span></span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a><span class="fu">content</span>(fed_corpus_tm[[<span class="dv">1</span>]]) <span class="sc">|&gt;</span></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">str_sub</span>(<span class="at">start =</span> <span class="dv">1</span>, <span class="at">end =</span> <span class="dv">300</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "AFTER an unequivocal experience of the inefficacy of the subsisting federal government, you are called upon to deliberate on a new Constitution for the United States of America. The subject speaks its own importance; comprehending in its consequences nothing less than the existence of the UNION, the"</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Metapodaci korpusa</span></span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(NLP<span class="sc">::</span><span class="fu">meta</span>(fed_corpus_tm))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  author   title                                                                
+  &lt;chr&gt;    &lt;chr&gt;                                                                
+1 Hamilton General Introduction                                                 
+2 Jay      Concerning Dangers from Foreign Force and Influence                  
+3 Jay      The Same Subject Continued (Concerning Dangers From Foreign Force an…
+4 Jay      The Same Subject Continued (Concerning Dangers From Foreign Force an…
+5 Jay      The Same Subject Continued (Concerning Dangers From Foreign Force an…
+6 Hamilton Concerning Dangers from Dissensions Between the States               </code></pre>
+</div>
+</div>
+<p>Paket <code>quanteda</code> ima funkciju <code>summary()</code> koja za svaki dokument u korpusu vraća broj različitih riječi (<code>Types</code>), broj tokena (<code>Tokens</code>) i broj rečenica (<code>Sentences</code>), zajedno s varijablama dokumenata. Argumentom <code>n</code> određujemo za koliko dokumenata. Funkcijom <code>corpus_subset()</code> izdvajamo dio korpusa, kao funkcijom <code>dfm_subset()</code> kod matrice.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Sažetak prvih pet dokumenata</span></span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fed_corpus_q, <span class="at">n =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Corpus consisting of 85 documents, showing 5 documents:
+
+ Text Types Tokens Sentences   author
+    1   666   1777        49 Hamilton
+    2   657   1847        44      Jay
+    3   532   1611        38      Jay
+    4   611   1829        42      Jay
+    5   559   1481        39      Jay
+                                                                            title
+                                                             General Introduction
+                              Concerning Dangers from Foreign Force and Influence
+ The Same Subject Continued (Concerning Dangers From Foreign Force and Influence)
+ The Same Subject Continued (Concerning Dangers From Foreign Force and Influence)
+ The Same Subject Continued (Concerning Dangers From Foreign Force and Influence)</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Korpus samo s Madisonovim esejima</span></span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a><span class="fu">corpus_subset</span>(fed_corpus_q, author <span class="sc">==</span> <span class="st">"Madison"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Corpus consisting of 26 documents and 2 docvars.
+10 :
+"AMONG the numerous advantages promised by a well constructed..."
+
+14 :
+"WE HAVE seen the necessity of the Union, as our bulwark agai..."
+
+37 :
+"IN REVIEWING the defects of the existing Confederation, and ..."
+
+38 :
+"IT IS not a little remarkable that in every case reported by..."
+
+39 :
+"THE last paper having concluded the observations which were ..."
+
+40 :
+"THE SECOND point to be examined is, whether the convention w..."
+
+[ reached max_ndoc ... 20 more documents ]</code></pre>
+</div>
+</div>
+<p>Iz korpusa se zatim mogu stvoriti tokeni i matrice dokumenata i značajki, a varijable dokumenata pritom se automatski prenose. Zato je korpus u paketu <code>quanteda</code> uobičajena početna točka analize.</p>
+</section>
+<section id="iz-korpusa-natrag-u-uredni-format" class="level3" data-number="9.4.3">
+<h3 data-number="9.4.3" class="anchored" data-anchor-id="iz-korpusa-natrag-u-uredni-format"><span class="header-section-number">9.4.3</span> Iz korpusa natrag u uredni format</h3>
+<p>Funkcija <code>tidy()</code> korpus pretvara u podatkovni okvir s jednim dokumentom po retku u kojem su tekst i metapodaci stupci.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje korpusa paketa tm u uredni format</span></span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(fed_corpus_tm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 85 × 8
+   author datetimestamp       description heading id    language origin text    
+   &lt;lgl&gt;  &lt;dttm&gt;              &lt;lgl&gt;       &lt;lgl&gt;   &lt;chr&gt; &lt;chr&gt;    &lt;lgl&gt;  &lt;chr&gt;   
+ 1 NA     2026-12-06 00:25:57 NA          NA      1     en       NA     "AFTER …
+ 2 NA     2026-12-06 00:25:57 NA          NA      2     en       NA     "WHEN t…
+ 3 NA     2026-12-06 00:25:57 NA          NA      3     en       NA     "IT IS …
+ 4 NA     2026-12-06 00:25:57 NA          NA      4     en       NA     "MY LAS…
+ 5 NA     2026-12-06 00:25:57 NA          NA      5     en       NA     "QUEEN …
+ 6 NA     2026-12-06 00:25:57 NA          NA      6     en       NA     "THE th…
+ 7 NA     2026-12-06 00:25:57 NA          NA      7     en       NA     "IT IS …
+ 8 NA     2026-12-06 00:25:57 NA          NA      8     en       NA     "ASSUMI…
+ 9 NA     2026-12-06 00:25:57 NA          NA      9     en       NA     "A FIRM…
+10 NA     2026-12-06 00:25:57 NA          NA      10    en       NA     "AMONG …
+# ℹ 75 more rows</code></pre>
+</div>
+</div>
+<p>Ispis pokazuje da korpus može imati metapodatke, a da ih funkcija <code>tidy()</code> ipak ne vrati. Paket <code>tm</code> svaki dokument sprema sa skupom standardnih metapodataka, poput autora (<code>author</code>), vremena stvaranja (<code>datetimestamp</code>), naslova (<code>heading</code>), oznake (<code>id</code>) i jezika (<code>language</code>), a funkcija <code>tidy()</code> vraća upravo te metapodatke. Podatke o autoru i naslovu koje smo zadali u funkciji <code>DataframeSource()</code> paket <code>tm</code>, međutim, nije spremio uz svaki dokument, nego u zasebnu tablicu na razini korpusa. Zato je stupac <code>author</code> prazan, a u stupcu <code>datetimestamp</code> nije datum objave eseja, nego trenutak u kojem smo stvorili korpus. Oznaka dokumenta ipak je sačuvana u stupcu <code>id</code> pa metapodatke možemo vratiti spajanjem s tablicom dokumenata. Funkcija <code>tidy()</code> uz to svakom elementu stupca <code>text</code> daje ime. Takva imena zbunjuju funkciju <code>unnest_tokens()</code> koja zbog njih javlja upozorenje pa ih uklanjamo funkcijom <code>unname()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uredni podatkovni okvir s oznakom, tekstom i metapodacima</span></span>
+<span id="cb85-2"><a href="#cb85-2" aria-hidden="true" tabindex="-1"></a>fed_corpus_tm_tidy <span class="ot">&lt;-</span> <span class="fu">tidy</span>(fed_corpus_tm) <span class="sc">|&gt;</span></span>
+<span id="cb85-3"><a href="#cb85-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">essay =</span> <span class="fu">as.integer</span>(id), <span class="at">text =</span> <span class="fu">unname</span>(text)) <span class="sc">|&gt;</span></span>
+<span id="cb85-4"><a href="#cb85-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(federalist <span class="sc">|&gt;</span> <span class="fu">select</span>(essay, author, title), <span class="at">by =</span> <span class="st">"essay"</span>)</span>
+<span id="cb85-5"><a href="#cb85-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb85-6"><a href="#cb85-6" aria-hidden="true" tabindex="-1"></a>fed_corpus_tm_tidy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 85 × 4
+   essay text                                                       author title
+   &lt;int&gt; &lt;chr&gt;                                                      &lt;chr&gt;  &lt;chr&gt;
+ 1     1 "AFTER an unequivocal experience of the inefficacy of the… Hamil… Gene…
+ 2     2 "WHEN the people of America reflect that they are now cal… Jay    Conc…
+ 3     3 "IT IS not a new observation that the people of any count… Jay    The …
+ 4     4 "MY LAST paper assigned several reasons why the safety of… Jay    The …
+ 5     5 "QUEEN ANNE, in her letter of the 1st July, 1706, to the … Jay    The …
+ 6     6 "THE three last numbers of this paper have been dedicated… Hamil… Conc…
+ 7     7 "IT IS sometimes asked, with an air of seeming triumph, w… Hamil… The …
+ 8     8 "ASSUMING it therefore as an established truth that the s… Hamil… The …
+ 9     9 "A FIRM Union will be of the utmost moment to the peace a… Hamil… The …
+10    10 "AMONG the numerous advantages promised by a well constru… Madis… The …
+# ℹ 75 more rows</code></pre>
+</div>
+</div>
+<p>Korpus paketa <code>quanteda</code> funkcijom <code>tidy()</code> pretvaramo na isti način.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb87"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje korpusa paketa quanteda u uredni format</span></span>
+<span id="cb87-2"><a href="#cb87-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(fed_corpus_q)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 85 × 3
+   text                                                             author title
+   &lt;chr&gt;                                                            &lt;chr&gt;  &lt;chr&gt;
+ 1 "AFTER an unequivocal experience of the inefficacy of the subsi… Hamil… Gene…
+ 2 "WHEN the people of America reflect that they are now called up… Jay    Conc…
+ 3 "IT IS not a new observation that the people of any country (if… Jay    The …
+ 4 "MY LAST paper assigned several reasons why the safety of the p… Jay    The …
+ 5 "QUEEN ANNE, in her letter of the 1st July, 1706, to the Scotch… Jay    The …
+ 6 "THE three last numbers of this paper have been dedicated to an… Hamil… Conc…
+ 7 "IT IS sometimes asked, with an air of seeming triumph, what in… Hamil… The …
+ 8 "ASSUMING it therefore as an established truth that the several… Hamil… The …
+ 9 "A FIRM Union will be of the utmost moment to the peace and lib… Hamil… The …
+10 "AMONG the numerous advantages promised by a well constructed U… Madis… The …
+# ℹ 75 more rows</code></pre>
+</div>
+</div>
+<p>Ovdje su varijable dokumenata sačuvane, ali je izgubljena oznaka dokumenta. Vraćamo je funkcijom <code>docnames()</code> koja nazive dokumenata vraća istim redoslijedom kojim su dokumenti u korpusu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vraćanje oznake dokumenta</span></span>
+<span id="cb89-2"><a href="#cb89-2" aria-hidden="true" tabindex="-1"></a>fed_corpus_q_tidy <span class="ot">&lt;-</span> <span class="fu">tidy</span>(fed_corpus_q) <span class="sc">|&gt;</span></span>
+<span id="cb89-3"><a href="#cb89-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">essay =</span> <span class="fu">as.integer</span>(<span class="fu">docnames</span>(fed_corpus_q)), <span class="at">.before =</span> <span class="dv">1</span>)</span>
+<span id="cb89-4"><a href="#cb89-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb89-5"><a href="#cb89-5" aria-hidden="true" tabindex="-1"></a>fed_corpus_q_tidy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 85 × 4
+   essay text                                                       author title
+   &lt;int&gt; &lt;chr&gt;                                                      &lt;chr&gt;  &lt;chr&gt;
+ 1     1 "AFTER an unequivocal experience of the inefficacy of the… Hamil… Gene…
+ 2     2 "WHEN the people of America reflect that they are now cal… Jay    Conc…
+ 3     3 "IT IS not a new observation that the people of any count… Jay    The …
+ 4     4 "MY LAST paper assigned several reasons why the safety of… Jay    The …
+ 5     5 "QUEEN ANNE, in her letter of the 1st July, 1706, to the … Jay    The …
+ 6     6 "THE three last numbers of this paper have been dedicated… Hamil… Conc…
+ 7     7 "IT IS sometimes asked, with an air of seeming triumph, w… Hamil… The …
+ 8     8 "ASSUMING it therefore as an established truth that the s… Hamil… The …
+ 9     9 "A FIRM Union will be of the utmost moment to the peace a… Hamil… The …
+10    10 "AMONG the numerous advantages promised by a well constru… Madis… The …
+# ℹ 75 more rows</code></pre>
+</div>
+</div>
+<p>Argument <code>.before = 1</code> funkcije <code>mutate()</code> novi stupac stavlja na prvo mjesto. Dobili smo tablicu dokumenata jednaku onoj s kojom smo počeli pa tekst dalje možemo tokenizirati funkcijom <code>unnest_tokens()</code> kao u prethodnim poglavljima.</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./3_3_lingvisticka_obrada_teksta.html" class="pagination-link" aria-label="Lingvistička obrada teksta">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./4_1_deskriptivna_analiza_teksta.html" class="pagination-link" aria-label="Deskriptivna analiza teksta">
+        <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Literatura – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./references.html">Literatura</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        
+    <div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Literatura</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-agic2013" class="csl-entry" role="listitem">
+Agić, Željko, Nikola Ljubešić, i Danijela Merkler. 2013. <span>„Lemmatization and Morphosyntactic Tagging of <span>Croatian</span> and <span>Serbian</span>“</span>. <em>Proceedings of the 4th Biennial International Workshop on Balto-Slavic Natural Language Processing</em>, 48–57. <a href="https://aclanthology.org/W13-2408">https://aclanthology.org/W13-2408</a>.
+</div>
+<div id="ref-angelov2020" class="csl-entry" role="listitem">
+Angelov, Dimo. 2020. <em><span>Top2Vec</span>: Distributed Representations of Topics</em>. <a href="https://arxiv.org/abs/2008.09470">https://arxiv.org/abs/2008.09470</a>.
+</div>
+<div id="ref-bailey2017" class="csl-entry" role="listitem">
+Bailey, Michael A., Anton Strezhnev, i Erik Voeten. 2017. <span>„Estimating Dynamic State Preferences from <span>United Nations</span> Voting Data“</span>. <em>Journal of Conflict Resolution</em> 61 (2): 430–56. <a href="https://doi.org/10.1177/0022002715595700">https://doi.org/10.1177/0022002715595700</a>.
+</div>
+<div id="ref-baturo2017" class="csl-entry" role="listitem">
+Baturo, Alexander, Niheer Dasandi, i Slava J. Mikhaylov. 2017. <span>„Understanding State Preferences with Text as Data: Introducing the <span>UN General Debate</span> Corpus“</span>. <em>Research &amp; Politics</em> 4 (2). <a href="https://doi.org/10.1177/2053168017712821">https://doi.org/10.1177/2053168017712821</a>.
+</div>
+<div id="ref-bender2018" class="csl-entry" role="listitem">
+Bender, Emily M., i Batya Friedman. 2018. <span>„Data statements for natural language processing: Toward mitigating system bias and enabling better science“</span>. <em>Transactions of the Association for Computational Linguistics</em> 6: 587–604. <a href="https://doi.org/10.1162/tacl_a_00041">https://doi.org/10.1162/tacl_a_00041</a>.
+</div>
+<div id="ref-bender2021" class="csl-entry" role="listitem">
+Bender, Emily M., Timnit Gebru, Angelina McMillan-Major, i Shmargaret Shmitchell. 2021. <span>„On the dangers of stochastic parrots: Can language models be too big?“</span> <em>Proceedings of the 2021 ACM Conference on Fairness, Accountability, and Transparency</em>, 610–23. <a href="https://doi.org/10.1145/3442188.3445922">https://doi.org/10.1145/3442188.3445922</a>.
+</div>
+<div id="ref-bender2020" class="csl-entry" role="listitem">
+Bender, Emily M., i Alexander Koller. 2020. <span>„Climbing towards <span>NLU</span>: On Meaning, Form, and Understanding in the Age of Data“</span>. <em>Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics</em>, 5185–98. <a href="https://doi.org/10.18653/v1/2020.acl-main.463">https://doi.org/10.18653/v1/2020.acl-main.463</a>.
+</div>
+<div id="ref-bommasani2021" class="csl-entry" role="listitem">
+<span class="nocase">Bommasani, Rishi i sur.</span> 2021. <em>On the Opportunities and Risks of Foundation Models</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2108.07258">https://doi.org/10.48550/arXiv.2108.07258</a>.
+</div>
+<div id="ref-bonikowski2022" class="csl-entry" role="listitem">
+Bonikowski, Bart, i Laura K. Nelson. 2022. <span>„From Ends to Means: The Promise of Computational Text Analysis for Theoretically Driven Sociological Research“</span>. <em>Sociological Methods &amp; Research</em> 51 (4): 1469–83.
+</div>
+<div id="ref-breiman2001" class="csl-entry" role="listitem">
+Breiman, Leo. 2001. <span>„Statistical Modeling: The Two Cultures“</span>. <em>Statistical Science</em> 16 (3): 199–231. <a href="https://doi.org/10.1214/ss/1009213726">https://doi.org/10.1214/ss/1009213726</a>.
+</div>
+<div id="ref-brown2020" class="csl-entry" role="listitem">
+<span class="nocase">Brown, Tom B. i sur.</span> 2020. <span>„Language Models are Few-Shot Learners“</span>. <em>Advances in Neural Information Processing Systems 33</em>, 1877–901. <a href="https://doi.org/10.48550/arXiv.2005.14165">https://doi.org/10.48550/arXiv.2005.14165</a>.
+</div>
+<div id="ref-chen2024" class="csl-entry" role="listitem">
+Chen, Jianlv, Shitao Xiao, Peitian Zhang, Kun Luo, Defu Lian, i Zheng Liu. 2024. <span>„<span>M3-Embedding</span>: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation“</span>. <em>Findings of the Association for Computational Linguistics: ACL 2024</em>, 2318–35. <a href="https://doi.org/10.18653/v1/2024.findings-acl.137">https://doi.org/10.18653/v1/2024.findings-acl.137</a>.
+</div>
+<div id="ref-demszky2020" class="csl-entry" role="listitem">
+Demszky, Dorottya, Dana Movshovitz-Attias, Jeongwoo Ko, Alan Cowen, Gaurav Nemade, i Sujith Ravi. 2020. <span>„<span>GoEmotions</span>: A Dataset of Fine-Grained Emotions“</span>. <em>Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics</em>, 4040–54. <a href="https://doi.org/10.18653/v1/2020.acl-main.372">https://doi.org/10.18653/v1/2020.acl-main.372</a>.
+</div>
+<div id="ref-dimaggio2015" class="csl-entry" role="listitem">
+DiMaggio, Paul. 2015. <span>„Adapting Computational Text Analysis to Social Science (and Vice Versa)“</span>. <em>Big Data &amp; Society</em> 2 (2).
+</div>
+<div id="ref-dsm2019" class="csl-entry" role="listitem">
+<em>Direktiva (EU) 2019/790 Europskog parlamenta i Vijeća od 17. travnja 2019. o autorskom pravu i srodnim pravima na jedinstvenom digitalnom tržištu i izmjeni direktiva 96/9/EZ i 2001/29/EZ</em>. 2019. Službeni list Europske unije, L 130, 92–125.
+</div>
+<div id="ref-dobrovoljc2019" class="csl-entry" role="listitem">
+Dobrovoljc, Kaja, i Nikola Ljubešić. 2019. <span>„What does Neural Bring? Analysing Improvements in Morphosyntactic Annotation and Lemmatisation of <span>Slovenian</span>, <span>Croatian</span> and <span>Serbian</span>“</span>. <em>Proceedings of the 7th Workshop on Balto-Slavic Natural Language Processing</em>, 29–34. <a href="https://doi.org/10.18653/v1/W19-3704">https://doi.org/10.18653/v1/W19-3704</a>.
+</div>
+<div id="ref-doshi2024" class="csl-entry" role="listitem">
+Doshi, Anil R., i Oliver P. Hauser. 2024. <span>„Generative <span>AI</span> Enhances Individual Creativity but Reduces the Collective Diversity of Novel Content“</span>. <em>Science Advances</em> 10 (28): eadn5290. <a href="https://doi.org/10.1126/sciadv.adn5290">https://doi.org/10.1126/sciadv.adn5290</a>.
+</div>
+<div id="ref-egger2022" class="csl-entry" role="listitem">
+Egger, Roman, i Joanne Yu. 2022. <span>„A Topic Modeling Comparison Between <span>LDA</span>, <span>NMF</span>, <span>Top2Vec</span>, and <span>BERTopic</span> to Demystify <span>Twitter</span> Posts“</span>. <em>Frontiers in Sociology</em> 7: 886498. <a href="https://doi.org/10.3389/fsoc.2022.886498">https://doi.org/10.3389/fsoc.2022.886498</a>.
+</div>
+<div id="ref-eisenstein2019" class="csl-entry" role="listitem">
+Eisenstein, Jacob. 2019. <em>Introduction to Natural Language Processing</em>. MIT Press.
+</div>
+<div id="ref-eloundou2023" class="csl-entry" role="listitem">
+Eloundou, Tyna, Sam Manning, Pamela Mishkin, i Daniel Rock. 2023. <em><span>GPTs</span> are <span>GPTs</span>: An Early Look at the Labor Market Impact Potential of Large Language Models</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2303.10130">https://doi.org/10.48550/arXiv.2303.10130</a>.
+</div>
+<div id="ref-erjavec2023" class="csl-entry" role="listitem">
+Erjavec, Tomaž, Maciej Ogrodniczuk, Petya Osenova, i sur. 2023. <span>„The <span>ParlaMint</span> Corpora of Parliamentary Proceedings“</span>. <em>Language Resources and Evaluation</em> 57: 415–48. <a href="https://doi.org/10.1007/s10579-021-09574-0">https://doi.org/10.1007/s10579-021-09574-0</a>.
+</div>
+<div id="ref-fiesler2018" class="csl-entry" role="listitem">
+Fiesler, Casey, i Nicholas Proferes. 2018. <span>„<span>‚Participant‘</span> perceptions of <span>Twitter</span> research ethics“</span>. <em>Social Media + Society</em> 4 (1): 1–14. <a href="https://doi.org/10.1177/2056305118763366">https://doi.org/10.1177/2056305118763366</a>.
+</div>
+<div id="ref-franzke2020" class="csl-entry" role="listitem">
+<span class="nocase">franzke, aline shakti, Anja Bechmann, Michael Zimmer, Charles Ess, i Association of Internet Researchers</span>. 2020. <em>Internet Research: Ethical Guidelines 3.0</em>. Association of Internet Researchers. <a href="https://aoir.org/reports/ethics3.pdf">https://aoir.org/reports/ethics3.pdf</a>.
+</div>
+<div id="ref-garg2018" class="csl-entry" role="listitem">
+Garg, Nikhil, Londa Schiebinger, Dan Jurafsky, i James Zou. 2018. <span>„Word Embeddings Quantify 100 Years of Gender and Ethnic Stereotypes“</span>. <em>Proceedings of the National Academy of Sciences</em> 115 (16): E3635–44. <a href="https://doi.org/10.1073/pnas.1720347115">https://doi.org/10.1073/pnas.1720347115</a>.
+</div>
+<div id="ref-gebru2021" class="csl-entry" role="listitem">
+Gebru, Timnit, Jamie Morgenstern, Briana Vecchione, i sur. 2021. <em>Datasheets for Datasets</em>. arXiv:1803.09010v8. <a href="https://doi.org/10.48550/arXiv.1803.09010">https://doi.org/10.48550/arXiv.1803.09010</a>.
+</div>
+<div id="ref-gilardi2023" class="csl-entry" role="listitem">
+Gilardi, Fabrizio, Meysam Alizadeh, i Maël Kubli. 2023. <span>„<span>ChatGPT</span> Outperforms Crowd Workers for Text-Annotation Tasks“</span>. <em>Proceedings of the National Academy of Sciences</em> 120 (30): e2305016120. <a href="https://doi.org/10.1073/pnas.2305016120">https://doi.org/10.1073/pnas.2305016120</a>.
+</div>
+<div id="ref-glavas2012" class="csl-entry" role="listitem">
+Glavaš, Goran, Jan Šnajder, i Bojana Dalbelo Bašić. 2012. <span>„Semi-Supervised Acquisition of <span>Croatian</span> Sentiment Lexicon“</span>. U <em>Text, Speech and Dialogue: TSD 2012</em>, uredio Petr Sojka, Aleš Horák, Ivan Kopeček, i Karel Pala, sv. 7499. Lecture Notes Computer Science. Springer. <a href="https://doi.org/10.1007/978-3-642-32790-2_20">https://doi.org/10.1007/978-3-642-32790-2_20</a>.
+</div>
+<div id="ref-graham2009" class="csl-entry" role="listitem">
+Graham, Jesse, Jonathan Haidt, i Brian A. Nosek. 2009. <span>„Liberals and Conservatives Rely on Different Sets of Moral Foundations“</span>. <em>Journal of Personality and Social Psychology</em> 96 (5): 1029–46. <a href="https://doi.org/10.1037/a0015141">https://doi.org/10.1037/a0015141</a>.
+</div>
+<div id="ref-grimmer2022" class="csl-entry" role="listitem">
+Grimmer, Justin, Margaret E. Roberts, i Brandon M. Stewart. 2022. <em>Text as Data: A New Framework for Machine Learning and the Social Sciences</em>. Princeton University Press.
+</div>
+<div id="ref-grimmer2013" class="csl-entry" role="listitem">
+Grimmer, Justin, i Brandon M. Stewart. 2013. <span>„Text as Data: The Promise and Pitfalls of Automatic Content Analysis Methods for Political Texts“</span>. <em>Political Analysis</em> 21 (3): 267–97.
+</div>
+<div id="ref-grootendorst2022" class="csl-entry" role="listitem">
+Grootendorst, Maarten. 2022. <em><span>BERTopic</span>: Neural Topic Modeling with a Class-Based <span>TF-IDF</span> Procedure</em>. <a href="https://arxiv.org/abs/2203.05794">https://arxiv.org/abs/2203.05794</a>.
+</div>
+<div id="ref-harnad1990" class="csl-entry" role="listitem">
+Harnad, Stevan. 1990. <span>„The Symbol Grounding Problem“</span>. <em>Physica D: Nonlinear Phenomena</em> 42 (1–3): 335–46. <a href="https://doi.org/10.1016/0167-2789(90)90087-6">https://doi.org/10.1016/0167-2789(90)90087-6</a>.
+</div>
+<div id="ref-hu2004" class="csl-entry" role="listitem">
+Hu, Minqing, i Bing Liu. 2004. <span>„Mining and Summarizing Customer Reviews“</span>. <em>Proceedings of the Tenth <span>ACM</span> <span>SIGKDD</span> International Conference on Knowledge Discovery and Data Mining</em>, 168–77. <a href="https://doi.org/10.1145/1014052.1014073">https://doi.org/10.1145/1014052.1014073</a>.
+</div>
+<div id="ref-hvitfeldt2022" class="csl-entry" role="listitem">
+Hvitfeldt, Emil, i Julia Silge. 2022. <em>Supervised Machine Learning for Text Analysis in <span>R</span></em>. CRC Press. <a href="https://doi.org/10.1201/9781003093459">https://doi.org/10.1201/9781003093459</a>.
+</div>
+<div id="ref-james2021" class="csl-entry" role="listitem">
+James, Gareth, Daniela Witten, Trevor Hastie, i Robert Tibshirani. 2021. <em>An Introduction to Statistical Learning: With Applications in <span>R</span></em>. 2. izd. Springer. <a href="https://doi.org/10.1007/978-1-0716-1418-1">https://doi.org/10.1007/978-1-0716-1418-1</a>.
+</div>
+<div id="ref-jankin2025" class="csl-entry" role="listitem">
+Jankin, Slava, Alexander Baturo, i Niheer Dasandi. 2025. <span>„Words to Unite Nations: The Complete <span>United Nations General Debate</span> Corpus, 1946–Present“</span>. <em>Journal of Peace Research</em> 62 (4): 1339–51. <a href="https://doi.org/10.1177/00223433241275335">https://doi.org/10.1177/00223433241275335</a>.
+</div>
+<div id="ref-jelinek2005" class="csl-entry" role="listitem">
+Jelinek, Frederick. 2005. <span>„Some of My Best Friends are Linguists“</span>. <em>Language Resources and Evaluation</em> 39 (1): 25–34. <a href="https://doi.org/10.1007/s10579-005-2693-4">https://doi.org/10.1007/s10579-005-2693-4</a>.
+</div>
+<div id="ref-joshi2020" class="csl-entry" role="listitem">
+Joshi, Pratik, Sebastin Santy, Amar Budhiraja, Kalika Bali, i Monojit Choudhury. 2020. <span>„The State and Fate of Linguistic Diversity and Inclusion in the <span>NLP</span> World“</span>. <em>Proceedings of the 58th Annual Meeting of the Association for Computational Linguistics</em>, 6282–93. <a href="https://doi.org/10.18653/v1/2020.acl-main.560">https://doi.org/10.18653/v1/2020.acl-main.560</a>.
+</div>
+<div id="ref-joyce2021" class="csl-entry" role="listitem">
+Joyce, Kelly, Laurel Smith-Doerr, Sharla Alegria, i sur. 2021. <span>„Toward a Sociology of Artificial Intelligence: A Call for Research on Inequalities and Structural Change“</span>. <em>Socius</em> 7. <a href="https://doi.org/10.1177/2378023121999581">https://doi.org/10.1177/2378023121999581</a>.
+</div>
+<div id="ref-jurafsky2023" class="csl-entry" role="listitem">
+Jurafsky, Daniel, i James H. Martin. 2023. <em>Speech and Language Processing</em>. 3. izd. <a href="https://web.stanford.edu/~jurafsky/slp3/">https://web.stanford.edu/~jurafsky/slp3/</a>.
+</div>
+<div id="ref-jurafsky2026" class="csl-entry" role="listitem">
+Jurafsky, Daniel, i James H. Martin. 2026. <em>Speech and Language Processing</em>. 3. izd. <a href="https://web.stanford.edu/~jurafsky/slp3/">https://web.stanford.edu/~jurafsky/slp3/</a>.
+</div>
+<div id="ref-karpukhin2020" class="csl-entry" role="listitem">
+Karpukhin, Vladimir, Barlas Oğuz, Sewon Min, i sur. 2020. <span>„Dense Passage Retrieval for Open-Domain Question Answering“</span>. <em>Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)</em>, 6769–81. <a href="https://doi.org/10.18653/v1/2020.emnlp-main.550">https://doi.org/10.18653/v1/2020.emnlp-main.550</a>.
+</div>
+<div id="ref-kennedy2020" class="csl-entry" role="listitem">
+Kennedy, Chris J., Geoff Bacon, Alexander Sahn, i Claudia von Vacano. 2020. <em>Constructing Interval Variables via Faceted <span>Rasch</span> Measurement and Multitask Deep Learning: A Hate Speech Application</em>. <a href="https://doi.org/10.48550/arXiv.2009.10277">https://doi.org/10.48550/arXiv.2009.10277</a>.
+</div>
+<div id="ref-kobak2025" class="csl-entry" role="listitem">
+Kobak, Dmitry, Rita González-Márquez, Emőke-Ágnes Horvát, i Jan Lause. 2025. <span>„Delving into <span>LLM</span>-Assisted Writing in Biomedical Publications through Excess Vocabulary“</span>. <em>Science Advances</em> 11 (27): eadt3813. <a href="https://doi.org/10.1126/sciadv.adt3813">https://doi.org/10.1126/sciadv.adt3813</a>.
+</div>
+<div id="ref-kozlowski2018" class="csl-entry" role="listitem">
+Kozlowski, Austin C., Matt Taddy, i James A. Evans. 2018. <em>The Geometry of Culture: Analyzing Meaning through Word Embeddings</em>. <a href="https://doi.org/10.48550/arXiv.1803.09288">https://doi.org/10.48550/arXiv.1803.09288</a>.
+</div>
+<div id="ref-krippendorff2004" class="csl-entry" role="listitem">
+Krippendorff, Klaus. 2004. <em>Content Analysis: An Introduction to Its Methodology</em>. 2. izd. SAGE.
+</div>
+<div id="ref-kuhn2022" class="csl-entry" role="listitem">
+Kuhn, Max, i Julia Silge. 2022. <em>Tidy Modeling with <span>R</span>: A Framework for Modeling in the Tidyverse</em>. O’Reilly. <a href="https://www.tmwr.org">https://www.tmwr.org</a>.
+</div>
+<div id="ref-laver2003" class="csl-entry" role="listitem">
+Laver, Michael, Kenneth Benoit, i John Garry. 2003. <span>„Extracting Policy Positions from Political Texts Using Words as Data“</span>. <em>American Political Science Review</em> 97 (2): 311–31. <a href="https://doi.org/10.1017/S0003055403000698">https://doi.org/10.1017/S0003055403000698</a>.
+</div>
+<div id="ref-lewis2020" class="csl-entry" role="listitem">
+Lewis, Patrick, Ethan Perez, Aleksandra Piktus, i sur. 2020. <span>„Retrieval-Augmented Generation for Knowledge-Intensive <span>NLP</span> Tasks“</span>. <em>Advances in Neural Information Processing Systems 33</em>, 9459–74. <a href="https://arxiv.org/abs/2005.11401">https://arxiv.org/abs/2005.11401</a>.
+</div>
+<div id="ref-loughran2011" class="csl-entry" role="listitem">
+Loughran, Tim, i Bill McDonald. 2011. <span>„When Is a Liability Not a Liability? Textual Analysis, Dictionaries, and 10-<span>K</span>s“</span>. <em>The Journal of Finance</em> 66 (1): 35–65. <a href="https://doi.org/10.1111/j.1540-6261.2010.01625.x">https://doi.org/10.1111/j.1540-6261.2010.01625.x</a>.
+</div>
+<div id="ref-ljubesic2021" class="csl-entry" role="listitem">
+Ljubešić, Nikola, i Davor Lauc. 2021. <span>„<span>BERTi<span>ć</span></span> – The Transformer Language Model for <span>Bosnian, Croatian, Montenegrin and Serbian</span>“</span>. <em>Proceedings of the 8th Workshop on Balto-Slavic Natural Language Processing</em>, 37–42. <a href="https://aclanthology.org/2021.bsnlp-1.5">https://aclanthology.org/2021.bsnlp-1.5</a>.
+</div>
+<div id="ref-macanovic2022" class="csl-entry" role="listitem">
+Macanovic, Ana. 2022. <span>„Text Mining for Social Science – The State and the Future of Computational Text Analysis in Sociology“</span>. <em>Social Science Research</em> 108: 102784.
+</div>
+<div id="ref-mahowald2024" class="csl-entry" role="listitem">
+Mahowald, Kyle, Anna A. Ivanova, Idan A. Blank, Nancy Kanwisher, Joshua B. Tenenbaum, i Evelina Fedorenko. 2024. <span>„Dissociating Language and Thought in Large Language Models“</span>. <em>Trends in Cognitive Sciences</em> 28 (6): 517–40. <a href="https://doi.org/10.1016/j.tics.2024.01.011">https://doi.org/10.1016/j.tics.2024.01.011</a>.
+</div>
+<div id="ref-manning2022" class="csl-entry" role="listitem">
+Manning, Christopher D. 2022. <span>„Human Language Understanding &amp; Reasoning“</span>. <em>Daedalus</em> 151 (2): 127–38.
+</div>
+<div id="ref-demarneffe2021" class="csl-entry" role="listitem">
+Marneffe, Marie-Catherine de, Christopher D. Manning, Joakim Nivre, i Daniel Zeman. 2021. <span>„Universal <span>Dependencies</span>“</span>. <em>Computational Linguistics</em> 47 (2): 255–308. <a href="https://doi.org/10.1162/coli_a_00402">https://doi.org/10.1162/coli_a_00402</a>.
+</div>
+<div id="ref-martins2025" class="csl-entry" role="listitem">
+<span class="nocase">Martins, Pedro Henrique i sur.</span> 2025. <em><span>EuroLLM-9B</span>: Technical Report</em>. arXiv. <a href="https://doi.org/10.48550/arXiv.2506.04079">https://doi.org/10.48550/arXiv.2506.04079</a>.
+</div>
+<div id="ref-mcinnes2018" class="csl-entry" role="listitem">
+McInnes, Leland, John Healy, i James Melville. 2018. <em><span>UMAP</span>: Uniform Manifold Approximation and Projection for Dimension Reduction</em>. <a href="https://arxiv.org/abs/1802.03426">https://arxiv.org/abs/1802.03426</a>.
+</div>
+<div id="ref-menshikova2025" class="csl-entry" role="listitem">
+Menshikova, Anastasia. 2025. <span>„Cultural Change: Studying Social Interdependencies in Public Discourse with Computational Text Analysis“</span>. Doktorska disertacija, Linköping University.
+</div>
+<div id="ref-mikolov2013" class="csl-entry" role="listitem">
+Mikolov, Tomas, Kai Chen, Greg Corrado, i Jeffrey Dean. 2013. <em>Efficient Estimation of Word Representations in Vector Space</em>. <a href="https://doi.org/10.48550/arXiv.1301.3781">https://doi.org/10.48550/arXiv.1301.3781</a>.
+</div>
+<div id="ref-misra2022" class="csl-entry" role="listitem">
+Misra, Rishabh. 2022. <em>News Category Dataset</em>. <a href="https://doi.org/10.48550/arXiv.2209.11429">https://doi.org/10.48550/arXiv.2209.11429</a>.
+</div>
+<div id="ref-mitchell2023" class="csl-entry" role="listitem">
+Mitchell, Melanie, i David C. Krakauer. 2023. <span>„The Debate over Understanding in <span>AI</span>’s Large Language Models“</span>. <em>Proceedings of the National Academy of Sciences</em> 120 (13): e2215907120. <a href="https://doi.org/10.1073/pnas.2215907120">https://doi.org/10.1073/pnas.2215907120</a>.
+</div>
+<div id="ref-mochtak2022" class="csl-entry" role="listitem">
+Mochtak, Michal, Peter Rupnik, i Nikola Ljubešić. 2022. <span>„The <span>ParlaSent-BCS</span> Dataset of Sentiment-Annotated Parliamentary Debates from <span>Bosnia and Herzegovina</span>, <span>Croatia</span>, and <span>Serbia</span>“</span>. <em>Proceedings of the Conference on Language Technologies and Digital Humanities 2022</em> (Ljubljana), 132–40.
+</div>
+<div id="ref-mochtak2024" class="csl-entry" role="listitem">
+Mochtak, Michal, Peter Rupnik, i Nikola Ljubešić. 2024. <span>„The <span>ParlaSent</span> Multilingual Training Dataset for Sentiment Identification in Parliamentary Proceedings“</span>. <em>Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation (<span>LREC-COLING</span> 2024)</em>, 16024–36. <a href="https://aclanthology.org/2024.lrec-main.1393">https://aclanthology.org/2024.lrec-main.1393</a>.
+</div>
+<div id="ref-mohammad2013" class="csl-entry" role="listitem">
+Mohammad, Saif M., i Peter D. Turney. 2013. <span>„Crowdsourcing a Word–Emotion Association Lexicon“</span>. <em>Computational Intelligence</em> 29 (3): 436–65. <a href="https://doi.org/10.1111/j.1467-8640.2012.00460.x">https://doi.org/10.1111/j.1467-8640.2012.00460.x</a>.
+</div>
+<div id="ref-munzert2015" class="csl-entry" role="listitem">
+Munzert, Simon, Christian Rubba, Peter Meißner, i Dominic Nyhuis. 2015. <em>Automated Data Collection with R: A Practical Guide to Web Scraping and Text Mining</em>. Wiley.
+</div>
+<div id="ref-nelson2020" class="csl-entry" role="listitem">
+Nelson, Laura K. 2020. <span>„Computational Grounded Theory: A Methodological Framework“</span>. <em>Sociological Methods &amp; Research</em> 49 (1): 3–42.
+</div>
+<div id="ref-neuendorf2002" class="csl-entry" role="listitem">
+Neuendorf, Kimberly A. 2002. <em>The Content Analysis Guidebook</em>. SAGE.
+</div>
+<div id="ref-nielsen2011" class="csl-entry" role="listitem">
+Nielsen, Finn Årup. 2011. <span>„A New <span>ANEW</span>: Evaluation of a Word List for Sentiment Analysis in Microblogs“</span>. <em>Proceedings of the <span>ESWC2011</span> Workshop on <span>„Making Sense of Microposts“</span>: Big Things Come in Small Packages</em>, CEUR Workshop Proceedings, sv. 718: 93–98. <a href="https://arxiv.org/abs/1103.2903">https://arxiv.org/abs/1103.2903</a>.
+</div>
+<div id="ref-norvig2011" class="csl-entry" role="listitem">
+Norvig, Peter. 2011. <em>On <span>Chomsky</span> and the Two Cultures of Statistical Learning</em>. <a href="https://norvig.com/chomsky.html">https://norvig.com/chomsky.html</a>.
+</div>
+<div id="ref-ouyang2022" class="csl-entry" role="listitem">
+<span class="nocase">Ouyang, Long i sur.</span> 2022. <span>„Training Language Models to Follow Instructions with Human Feedback“</span>. <em>Advances in Neural Information Processing Systems 35</em>, 27730–44. <a href="https://doi.org/10.48550/arXiv.2203.02155">https://doi.org/10.48550/arXiv.2203.02155</a>.
+</div>
+<div id="ref-qwen2024" class="csl-entry" role="listitem">
+Qwen Team. 2024. <em><span>Qwen2.5</span> Technical Report</em>. arXiv:2412.15115v2. <a href="https://doi.org/10.48550/arXiv.2412.15115">https://doi.org/10.48550/arXiv.2412.15115</a>.
+</div>
+<div id="ref-roberts2019" class="csl-entry" role="listitem">
+Roberts, Margaret E., Brandon M. Stewart, i Dustin Tingley. 2019. <span>„<span>stm</span>: An <span>R</span> Package for Structural Topic Models“</span>. <em>Journal of Statistical Software</em> 91 (2): 1–40. <a href="https://doi.org/10.18637/jss.v091.i02">https://doi.org/10.18637/jss.v091.i02</a>.
+</div>
+<div id="ref-robertson2009" class="csl-entry" role="listitem">
+Robertson, Stephen, i Hugo Zaragoza. 2009. <span>„The Probabilistic Relevance Framework: <span>BM25</span> and Beyond“</span>. <em>Foundations and Trends in Information Retrieval</em> 3 (4): 333–89. <a href="https://doi.org/10.1561/1500000019">https://doi.org/10.1561/1500000019</a>.
+</div>
+<div id="ref-rodriguez2022" class="csl-entry" role="listitem">
+Rodriguez, Pedro L., i Arthur Spirling. 2022. <span>„Word Embeddings: What Works, What Doesn’t, and How to Tell the Difference for Applied Research“</span>. <em>The Journal of Politics</em> 84 (1): 101–15. <a href="https://doi.org/10.1086/715162">https://doi.org/10.1086/715162</a>.
+</div>
+<div id="ref-rooduijn2013" class="csl-entry" role="listitem">
+Rooduijn, Matthijs. 2013. <span>„A Populist Zeitgeist? The Impact of Populism on Parties, Media and the Public in <span>W</span>estern <span>E</span>urope“</span>. Doktorska disertacija, Universiteit van Amsterdam.
+</div>
+<div id="ref-sachdeva2022" class="csl-entry" role="listitem">
+Sachdeva, Pratik, Renata Barreto, Geoff Bacon, Alexander Sahn, Claudia von Vacano, i Chris Kennedy. 2022. <span>„The Measuring Hate Speech Corpus: Leveraging <span>Rasch</span> Measurement Theory for Data Perspectivism“</span>. <em>Proceedings of the 1st Workshop on Perspectivist Approaches to NLP @LREC2022</em> (Marseille, France), 83–94. <a href="https://aclanthology.org/2022.nlperspectives-1.11">https://aclanthology.org/2022.nlperspectives-1.11</a>.
+</div>
+<div id="ref-santurkar2023" class="csl-entry" role="listitem">
+Santurkar, Shibani, Esin Durmus, Faisal Ladhak, Cinoo Lee, Percy Liang, i Tatsunori Hashimoto. 2023. <span>„Whose Opinions Do Language Models Reflect?“</span> <em>Proceedings of the 40th International Conference on Machine Learning</em>, Proceedings of Machine Learning Research, sv. 202: 29971–30004.
+</div>
+<div id="ref-schaeffer2023" class="csl-entry" role="listitem">
+Schaeffer, Rylan, Brando Miranda, i Sanmi Koyejo. 2023. <span>„Are Emergent Abilities of Large Language Models a Mirage?“</span> <em>Advances in Neural Information Processing Systems 36</em>. <a href="https://doi.org/10.48550/arXiv.2304.15004">https://doi.org/10.48550/arXiv.2304.15004</a>.
+</div>
+<div id="ref-schofield2016" class="csl-entry" role="listitem">
+Schofield, Alexandra, i David Mimno. 2016. <span>„Comparing Apples to Apple: The Effects of Stemmers on Topic Models“</span>. <em>Transactions of the Association for Computational Linguistics</em> 4: 287–300. <a href="https://doi.org/10.1162/tacl_a_00099">https://doi.org/10.1162/tacl_a_00099</a>.
+</div>
+<div id="ref-searle1980" class="csl-entry" role="listitem">
+Searle, John R. 1980. <span>„Minds, Brains, and Programs“</span>. <em>Behavioral and Brain Sciences</em> 3 (3): 417–57. <a href="https://doi.org/10.1017/S0140525X00005756">https://doi.org/10.1017/S0140525X00005756</a>.
+</div>
+<div id="ref-shumailov2024" class="csl-entry" role="listitem">
+Shumailov, Ilia, Zakhar Shumaylov, Yiren Zhao, Nicolas Papernot, Ross Anderson, i Yarin Gal. 2024. <span>„<span>AI</span> Models Collapse when Trained on Recursively Generated Data“</span>. <em>Nature</em> 631 (8022): 755–59. <a href="https://doi.org/10.1038/s41586-024-07566-y">https://doi.org/10.1038/s41586-024-07566-y</a>.
+</div>
+<div id="ref-silge2017" class="csl-entry" role="listitem">
+Silge, Julia, i David Robinson. 2017. <em>Text Mining with R: A Tidy Approach</em>. O’Reilly.
+</div>
+<div id="ref-slapin2008" class="csl-entry" role="listitem">
+Slapin, Jonathan B., i Sven-Oliver Proksch. 2008. <span>„A Scaling Model for Estimating Time-Series Party Positions from Texts“</span>. <em>American Journal of Political Science</em> 52 (3): 705–22. <a href="https://doi.org/10.1111/j.1540-5907.2008.00338.x">https://doi.org/10.1111/j.1540-5907.2008.00338.x</a>.
+</div>
+<div id="ref-spirling2023" class="csl-entry" role="listitem">
+Spirling, Arthur. 2023. <span>„Open generative <span>AI</span> models are a way forward for science“</span>. <em>Nature</em> 616: 413. <a href="https://doi.org/10.1038/d41586-023-01295-4">https://doi.org/10.1038/d41586-023-01295-4</a>.
+</div>
+<div id="ref-straka2017" class="csl-entry" role="listitem">
+Straka, Milan, i Jana Straková. 2017. <span>„Tokenizing, <span>POS</span> Tagging, Lemmatizing and Parsing <span>UD</span> 2.0 with <span>UDPipe</span>“</span>. <em>Proceedings of the <span>CoNLL</span> 2017 Shared Task: Multilingual Parsing from Raw Text to Universal Dependencies</em>, 88–99. <a href="https://doi.org/10.18653/v1/K17-3009">https://doi.org/10.18653/v1/K17-3009</a>.
+</div>
+<div id="ref-tornberg2024" class="csl-entry" role="listitem">
+Törnberg, Petter. 2024. <span>„Best Practices for Text Annotation with Large Language Models“</span>. <em>Sociologica</em> 18 (2): 67–85. <a href="https://doi.org/10.6092/issn.1971-8853/19461">https://doi.org/10.6092/issn.1971-8853/19461</a>.
+</div>
+<div id="ref-turing1950" class="csl-entry" role="listitem">
+Turing, Alan M. 1950. <span>„Computing Machinery and Intelligence“</span>. <em>Mind</em> 59 (236): 433–60. <a href="https://doi.org/10.1093/mind/LIX.236.433">https://doi.org/10.1093/mind/LIX.236.433</a>.
+</div>
+<div id="ref-gdpr2016" class="csl-entry" role="listitem">
+<em>Uredba (EU) 2016/679 Europskog parlamenta i Vijeća od 27. travnja 2016. o zaštiti pojedinaca u vezi s obradom osobnih podataka i o slobodnom kretanju takvih podataka te o stavljanju izvan snage Direktive 95/46/EZ (Opća uredba o zaštiti podataka)</em>. 2016. Službeni list Europske unije, L 119, 1–88.
+</div>
+<div id="ref-dsa2022" class="csl-entry" role="listitem">
+<em>Uredba (EU) 2022/2065 Europskog parlamenta i Vijeća od 19. listopada 2022. o jedinstvenom tržištu digitalnih usluga i izmjeni Direktive 2000/31/EZ (Akt o digitalnim uslugama)</em>. 2022. Službeni list Europske unije, L 277, 1–102.
+</div>
+<div id="ref-aiact2024" class="csl-entry" role="listitem">
+<em>Uredba (EU) 2024/1689 Europskog parlamenta i Vijeća od 13. lipnja 2024. o utvrđivanju usklađenih pravila o umjetnoj inteligenciji (Akt o umjetnoj inteligenciji)</em>. 2024. Službeni list Europske unije, L, 2024/1689.
+</div>
+<div id="ref-wei2022" class="csl-entry" role="listitem">
+<span class="nocase">Wei, Jason i sur.</span> 2022. <span>„Emergent Abilities of Large Language Models“</span>. <em>Transactions on Machine Learning Research</em>, advance online publication. <a href="https://doi.org/10.48550/arXiv.2206.07682">https://doi.org/10.48550/arXiv.2206.07682</a>.
+</div>
+<div id="ref-welbers2017" class="csl-entry" role="listitem">
+Welbers, Kasper, Wouter Van Atteveldt, i Kenneth Benoit. 2017. <span>„Text Analysis in R“</span>. <em>Communication Methods and Measures</em> 11 (4): 245–65.
+</div>
+<div id="ref-wickham2023" class="csl-entry" role="listitem">
+Wickham, Hadley, Mine Çetinkaya-Rundel, i Garrett Grolemund. 2023. <em>R for Data Science: Import, Tidy, Transform, Visualize, and Model Data</em>. 2. izd. O’Reilly.
+</div>
+<div id="ref-young2012" class="csl-entry" role="listitem">
+Young, Lori, i Stuart Soroka. 2012. <span>„Affective News: The Automated Coding of Sentiment in Political Texts“</span>. <em>Political Communication</em> 29 (2): 205–31. <a href="https://doi.org/10.1080/10584609.2012.671234">https://doi.org/10.1080/10584609.2012.671234</a>.
+</div>
+<div id="ref-zapsp2021" class="csl-entry" role="listitem">
+<em>Zakon o autorskom pravu i srodnim pravima</em>. 2021. Narodne novine, 111/21.
+</div>
+<div id="ref-ziems2024" class="csl-entry" role="listitem">
+Ziems, Caleb, William Held, Omar Shaikh, Jiaao Chen, Zhehao Zhang, i Diyi Yang. 2024. <span>„Can Large Language Models Transform Computational Social Science?“</span> <em>Computational Linguistics</em> 50 (1): 237–91. <a href="https://doi.org/10.1162/coli_a_00502">https://doi.org/10.1162/coli_a_00502</a>.
+</div>
+<div id="ref-zimmer2010" class="csl-entry" role="listitem">
+Zimmer, Michael. 2010. <span>„<span>‚But the data is already public‘</span>: On the ethics of research in <span>Facebook</span>“</span>. <em>Ethics and Information Technology</em> 12 (4): 313–25. <a href="https://doi.org/10.1007/s10676-010-9227-5">https://doi.org/10.1007/s10676-010-9227-5</a>.
+</div>
+</div>
+
+
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="pagination-link" aria-label="Obrada prirodnog jezika i umjetna inteligencija">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

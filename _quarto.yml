@@ -6,8 +6,8 @@ book:
   title: "Računalna obrada teksta u R-u za društvene znanosti"
   author: "Alen Husnjak"
   date: "Zagreb, prosinac 2026."
-  cover-image: images/rotR.svg
-  favicon: images/rotR.png
+  cover-image: rotR.svg
+  favicon: rotR.svg
   site-url: https://alen-hu.github.io/racunalna-obrada-teksta-r/
   repo-url: https://github.com/alen-hu/racunalna-obrada-teksta-r
   repo-actions: [issue]

@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Čišćenjem teksta, tokenizacijom, uklanjanjem zaustavnih riječi i lematizacijom ispunjene su temeljne pretpostavke za analizu teksta koja se sada može provesti na dobivenom podatkovnom okviru. Sljedeći korak je jednostavna deskriptivna analiza teksta. Najjednostavniji je njezin oblik brojanje riječi, a iz njega slijede relativna učestalost i usporedba tekstova po rječniku. Pritom se pokazuje da najčešće riječi rijetko govore najviše o tekstu jer učestalost riječi slijedi Zipfov zakon, a koje su riječi za pojedini tekst doista karakteristične otkriva mjera tf-idf.">
+
+<title>10&nbsp; Deskriptivna analiza teksta – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./4_2_odnosi_medu_rijecima.html" rel="next">
+<link href="./3_4_rad_s_neurednim_podacima.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./4_1_deskriptivna_analiza_teksta.html">OPISIVANJE TEKSTA</a></li><li class="breadcrumb-item"><a href="./4_1_deskriptivna_analiza_teksta.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./4_1_deskriptivna_analiza_teksta.html">OPISIVANJE TEKSTA</a></li><li class="breadcrumb-item"><a href="./4_1_deskriptivna_analiza_teksta.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></h1>
+                  <div>
+        <div class="description">
+          Čišćenjem teksta, tokenizacijom, uklanjanjem zaustavnih riječi i lematizacijom ispunjene su temeljne pretpostavke za analizu teksta koja se sada može provesti na dobivenom podatkovnom okviru. Sljedeći korak je jednostavna deskriptivna analiza teksta. Najjednostavniji je njezin oblik brojanje riječi, a iz njega slijede relativna učestalost i usporedba tekstova po rječniku. Pritom se pokazuje da najčešće riječi rijetko govore najviše o tekstu jer učestalost riječi slijedi Zipfov zakon, a koje su riječi za pojedini tekst doista karakteristične otkriva mjera tf-idf.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#brojanje-riječi" id="toc-brojanje-riječi" class="nav-link active" data-scroll-target="#brojanje-riječi"><span class="header-section-number">10.1</span> Brojanje riječi</a></li>
+  <li><a href="#relativna-učestalost-riječi" id="toc-relativna-učestalost-riječi" class="nav-link" data-scroll-target="#relativna-učestalost-riječi"><span class="header-section-number">10.2</span> Relativna učestalost riječi</a>
+  <ul class="collapse">
+  <li><a href="#korelacija-relativnih-učestalosti" id="toc-korelacija-relativnih-učestalosti" class="nav-link" data-scroll-target="#korelacija-relativnih-učestalosti"><span class="header-section-number">10.2.1</span> Korelacija relativnih učestalosti</a></li>
+  </ul></li>
+  <li><a href="#zipfov-zakon" id="toc-zipfov-zakon" class="nav-link" data-scroll-target="#zipfov-zakon"><span class="header-section-number">10.3</span> Zipfov zakon</a></li>
+  <li><a href="#tf-idf-analiza" id="toc-tf-idf-analiza" class="nav-link" data-scroll-target="#tf-idf-analiza"><span class="header-section-number">10.4</span> tf-idf analiza</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: inauguracijski govori američkih predsjednika">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: inauguracijski govori američkih predsjednika
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>U ovom poglavlju analiziramo deset inauguracijskih govora američkih predsjednika, od govora Georgea Busha iz 1989. do govora Donalda Trumpa iz 2025. godine. Inauguracijski govor predsjednik održava na dan stupanja na dužnost. U njemu se obraća cijeloj naciji i iznosi viziju zemlje za svoj mandat pa je dobar izvor za proučavanje političkog jezika i vrijednosti na koje se predsjednici pozivaju. Govori se nalaze u paketu <code>quanteda</code>, a kao djela američke savezne vlade u javnom su vlasništvu. Tekstove smo tokenizirali, uklonili zaustavne riječi i lematizirali na način opisan u prethodnim poglavljima pa radimo s podatkovnim okvirom <code>inaugural_words</code> u kojem je jedan token po retku. Stupac <code>speech</code> sadrži oznaku govora sastavljenu od godine i prezimena predsjednika, stupac <code>word</code> riječ u izvornom obliku, a stupac <code>lemma</code> lematiziranu riječ.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Deset najnovijih inauguracijskih govora</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>inaugural_speeches <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">speech =</span> <span class="fu">docnames</span>(data_corpus_inaugural),</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">text =</span> <span class="fu">unname</span>(<span class="fu">as.character</span>(data_corpus_inaugural))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_tail</span>(<span class="at">n =</span> <span class="dv">10</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Uklanjanje oznaka reakcija publike</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">str_remove_all</span>(text, <span class="fu">regex</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">((applause|laughter)</span><span class="sc">\\</span><span class="st">.?</span><span class="sc">\\</span><span class="st">)"</span>, <span class="at">ignore_case =</span> <span class="cn">TRUE</span>)))</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Tokenizacija</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>inaugural_tokens <span class="ot">&lt;-</span> inaugural_speeches <span class="sc">|&gt;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Uklanjanje zaustavnih riječi i lematizacija</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="ot">&lt;-</span> inaugural_tokens <span class="sc">|&gt;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(stop_words, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">lemma =</span> <span class="fu">lemmatize_words</span>(word))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+<section id="brojanje-riječi" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="brojanje-riječi"><span class="header-section-number">10.1</span> Brojanje riječi</h2>
+<p>Najjednostavnija analiza teksta je brojanje koliko se puta pojedina riječ pojavljuje u tekstu. Takva se analiza provodi na tokenima, odnosno na riječima ili drugim jedinicama na koje je tekst podijeljen.</p>
+<p>Pritom možemo brojati riječi u obliku u kojem se pojavljuju u tekstu ili njihove lematizirane oblike, odnosno rječničke oblike. Riječi u izvornom obliku bolje je brojati kad nas zanima kako je tekst napisan jer one čuvaju gramatičke oblike poput broja (jednina ili množina) ili glagolskog vremena. Tada su, primjerice, <em>citizen</em> i <em>citizens</em> dvije različite riječi pa možemo vidjeti govori li tekst češće o pojedinom građaninu ili o građanima kao skupini. Lematizirane je oblike bolje brojati kad nas zanima o čemu tekst govori jer se tada svi oblici iste riječi broje zajedno, odnosno, <em>citizen</em> i <em>citizens</em> ubrajaju se u istu riječ, <em>citizen</em>.</p>
+<p>Brojanje se provodi funkcijom <code>count()</code> iz paketa <code>dplyr</code>. Argument <code>sort = TRUE</code> slaže rezultat od najčešće prema najrjeđoj riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Brojanje riječi u izvornom obliku</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2,831 × 2
+   word           n
+   &lt;chr&gt;      &lt;int&gt;
+ 1 america      121
+ 2 nation       100
+ 3 people        82
+ 4 world         82
+ 5 american      62
+ 6 time          62
+ 7 americans     58
+ 8 country       57
+ 9 freedom       53
+10 government    47
+# ℹ 2,821 more rows</code></pre>
+</div>
+</div>
+<p>Ispis prikazuje sve riječi koje se pojavljuju u govorima, ukupno njih 2829 različitih, i koliko se puta svaka od njih pojavljuje. Najčešća je riječ <em>america</em> (121 pojavljivanje), a slijede <em>nation</em> (100) te <em>people</em> i <em>world</em> (po 82). Riječi <em>american</em> i <em>time</em> pojavljuju se po 62 puta, a <em>americans</em> 58 puta. Već i ovakav jednostavan popis dobro odražava vrstu teksta. Predsjednik se u inauguracijskom govoru obraća cijeloj naciji pa su najčešće riječi <em>america</em>, <em>nation</em>, <em>people</em> i <em>americans</em>, a riječi poput <em>world</em>, <em>freedom</em> i <em>government</em> upućuju na teme kojima se govori bave, odnosno na ulogu zemlje u svijetu, slobodu i vlast.</p>
+<p>Ako brojimo lematizirane oblike, rezultat se mijenja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Brojanje lematiziranih riječi</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2,238 × 2
+   lemma          n
+   &lt;chr&gt;      &lt;int&gt;
+ 1 america      121
+ 2 american     120
+ 3 nation       116
+ 4 people        84
+ 5 world         82
+ 6 time          72
+ 7 country       62
+ 8 freedom       55
+ 9 citizen       51
+10 government    51
+# ℹ 2,228 more rows</code></pre>
+</div>
+</div>
+<p>Brojanjem lema broj različitih riječi smanjio se s 2829 na 2236 jer su se različiti oblici iste riječi spojili u jednu lematiziranu. Promijenio se i redoslijed najčešćih riječi. Najviše se ističe riječ <em>american</em> koja se kao lema pojavljuje 120 puta, dok se u izvornom obliku pojavljivala 62 puta jer su joj pribrojena i pojavljivanja riječi <em>americans</em>. Zato je s petog mjesta došla na drugo, odmah iza riječi <em>america</em>. Slično tome, lema <em>citizen</em> pojavljuje se 51 put i nalazi se među deset najčešćih, iako riječ <em>citizen</em> u izvornom obliku među njima nije bila. To znači da se znatan dio pojavljivanja tih riječi odnosi na njihove druge oblike, najčešće na množinu. Koji su to oblici, možemo provjeriti tako da funkcijom <code>filter()</code> iz paketa <code>dplyr</code> zadržimo samo retke s određenom lematiziranom riječju i zatim prebrojimo riječi u izvornom obliku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Oblici u kojima se pojavljuje lematizirana riječ "citizen"</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lemma <span class="sc">==</span> <span class="st">"citizen"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  word         n
+  &lt;chr&gt;    &lt;int&gt;
+1 citizens    46
+2 citizen      5</code></pre>
+</div>
+</div>
+<p>Riječ <em>citizens</em> pojavljuje se 46 puta, a <em>citizen</em> samo pet puta. Predsjednici se, dakle, gotovo uvijek obraćaju građanima kao zajednici, a rijetko pojedinom građaninu.</p>
+<p>Ovakvi su ispisi korisni za rad, ali nisu pregledni za predstavljanje rezultata. Zato je rezultate bolje prikazati grafički, paketom <code>ggplot2</code>. Funkcija <code>slice_max()</code> zadržava deset najčešćih riječi, a <code>fct_reorder()</code> slaže riječi na osi y prema broju pojavljivanja kako bi najčešća riječ bila na vrhu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz deset najčešćih lematiziranih riječi</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">10</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> n, <span class="at">y =</span> <span class="fu">fct_reorder</span>(lemma, n))) <span class="sc">+</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Broj pojavljivanja u govorima"</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Lematizirana riječ"</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_1_deskriptivna_analiza_teksta_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Brojanje riječi možemo provesti i za svaki govor zasebno. Za to funkciji <code>count()</code> uz lematiziranu riječ navodimo i stupac <code>speech</code> pa se riječi broje unutar svakog govora.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Brojanje lema po govorima</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(speech, lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4,778 × 3
+   speech       lemma        n
+   &lt;chr&gt;        &lt;chr&gt;    &lt;int&gt;
+ 1 2005-Bush    freedom     25
+ 2 1997-Clinton century     21
+ 3 2025-Trump   american    20
+ 4 2025-Trump   nation      19
+ 5 1993-Clinton world       18
+ 6 2017-Trump   america     18
+ 7 2021-Biden   america     18
+ 8 2021-Biden   american    18
+ 9 2025-Trump   america     18
+10 2025-Trump   country     17
+# ℹ 4,768 more rows</code></pre>
+</div>
+</div>
+<p>Najčešće riječi u svakom govoru najpreglednije je prikazati u zasebnim grafovima, funkcijom <code>facet_wrap()</code>. Budući da je redoslijed riječi u svakom govoru drugačiji za slaganje riječi unutar svakog grafa koriste se funkcije <code>reorder_within()</code> i <code>scale_y_reordered()</code> iz paketa <code>tidytext</code>. Funkcija <code>slice_max()</code> pritom zadržava osam najčešćih riječi u svakom govoru. Ako više riječi ima jednak broj pojavljivanja, prikazuju se sve pa neki grafovi mogu imati više od osam riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz najčešćih lema po govorima</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(speech, lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(speech) <span class="sc">|&gt;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">8</span>) <span class="sc">|&gt;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> n, <span class="at">y =</span> <span class="fu">reorder_within</span>(lemma, n, speech), <span class="at">fill =</span> speech)) <span class="sc">+</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>speech, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Broj pojavljivanja"</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Lematizirana riječ"</span>,</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Najčešće riječi u svakom govoru"</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_1_deskriptivna_analiza_teksta_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Grafovi jasno pokazuju po čemu se govori razlikuju. U govoru Georgea W. Busha iz 2005. daleko je najčešća riječ <em>freedom</em> (25 pojavljivanja), uz <em>liberty</em> (15), jer je govor bio posvećen širenju slobode u svijetu. U Clintonovu govoru iz 1997. najčešća je riječ <em>century</em> (21) jer je govorio o ulasku u 21. stoljeće, a u njegovu govoru iz 1993. <em>world</em> (18) i <em>change</em>. U Bidenovu govoru iz 2021. među najčešćima je riječ <em>democracy</em> (10), a u oba Trumpova govora <em>america</em>, <em>american</em>, <em>country</em> i <em>nation</em>, uz riječ <em>dream</em> u govoru iz 2017. i <em>government</em> u govoru iz 2025. U nekoliko govora ima više od osam riječi jer ih nekoliko ima jednak broj pojavljivanja.</p>
+<p>Konačno, može nas zanimati i neka određena riječ, primjerice <em>freedom</em> i u kojim se govorima i koliko često pojavljuje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učestalost riječi "freedom" po govorima</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(speech, lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lemma <span class="sc">==</span> <span class="st">"freedom"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 3
+  speech       lemma       n
+  &lt;chr&gt;        &lt;chr&gt;   &lt;int&gt;
+1 2005-Bush    freedom    25
+2 2013-Obama   freedom     7
+3 1989-Bush    freedom     6
+4 2001-Bush    freedom     5
+5 1993-Clinton freedom     3
+6 2009-Obama   freedom     3
+7 2025-Trump   freedom     3
+8 1997-Clinton freedom     2
+9 2017-Trump   freedom     1</code></pre>
+</div>
+</div>
+<p>Lema <em>freedom</em> pojavljuje se u devet od deset govora, ukupno 55 puta, ali vrlo neravnomjerno. Najčešća je u Bushovu govoru iz 2005. (25 pojavljivanja), dok se u ostalim govorima pojavljuje od jednom do sedam puta. U Bidenovu govoru iz 2021. nema je uopće, a u Trumpovu govoru iz 2017. pojavljuje se samo jednom. Pritom treba imati na umu da su govori različite duljine pa apsolutni broj pojavljivanja ne govori nužno koliko je neka riječ važna u pojedinom govoru. Zato ćemo u sljedećem odjeljku govore usporediti prema relativnoj učestalosti riječi.</p>
+</section>
+<section id="relativna-učestalost-riječi" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="relativna-učestalost-riječi"><span class="header-section-number">10.2</span> Relativna učestalost riječi</h2>
+<p>Broj pojavljivanja riječi ovisi i o duljini teksta jer se u duljem govoru gotovo svaka riječ pojavljuje češće. Zato je govore bolje uspoređivati prema <strong>relativnoj učestalosti</strong>, odnosno udjelu pojedine riječi u ukupnom broju riječi u govoru.</p>
+<p>Relativna se učestalost računa u nekoliko koraka.</p>
+<ol type="1">
+<li><p>Iz podataka uklanjamo tokene koji nisu riječi, poput brojeva. Funkcija <code>str_detect()</code> s uzorkom <code>"^[\\p{L}']+$"</code> zadržava samo one riječi koje se od početka (<code>^</code>) do kraja (<code>$</code>) sastoje isključivo od slova i apostrofa.</p></li>
+<li><p>Funkcijom <code>count()</code> brojimo pojavljivanja svake riječi u svakom govoru.</p></li>
+<li><p>Podatke grupiramo prema govoru i za svaku riječ računamo udio u ukupnom broju riječi u tom govoru (<code>n / sum(n)</code>).</p></li>
+<li><p>Uklanjamo apsolutni broj pojavljivanja i slažemo riječi od najveće prema najmanjoj relativnoj učestalosti.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>inaugural_frequency <span class="ot">&lt;-</span> inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Zadržavanje lema koje se sastoje samo od slova i apostrofa (bez brojeva)</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">str_detect</span>(lemma, <span class="st">"^[</span><span class="sc">\\</span><span class="st">p{L}']+$"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Broj pojavljivanja svake leme u svakom govoru</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(speech, lemma) <span class="sc">|&gt;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Grupiranje prema govoru</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(speech) <span class="sc">|&gt;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Udio leme u ukupnom broju riječi u govoru</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">proportion =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Uklanjanje apsolutnog broja pojavljivanja</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>n) <span class="sc">|&gt;</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Slaganje od najveće prema najmanjoj relativnoj učestalosti</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(proportion))</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>inaugural_frequency</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4,733 × 3
+   speech       lemma    proportion
+   &lt;chr&gt;        &lt;chr&gt;         &lt;dbl&gt;
+ 1 2017-Trump   america      0.0338
+ 2 1993-Clinton world        0.0309
+ 3 2005-Bush    freedom      0.0302
+ 4 2017-Trump   american     0.0281
+ 5 1997-Clinton century      0.0264
+ 6 1993-Clinton america      0.0258
+ 7 2017-Trump   country      0.0225
+ 8 2021-Biden   america      0.0224
+ 9 2021-Biden   american     0.0224
+10 1993-Clinton american     0.0223
+# ℹ 4,723 more rows</code></pre>
+</div>
+</div>
+<p>Rezultat je tablica s 4733 retka u kojoj svaki redak sadrži relativnu učestalost jedne lematizirane riječi u jednom govoru. Najveću relativnu učestalost ima riječ <em>america</em> u Trumpovu govoru iz 2017. (0,0338), a u istom su govoru visoko i riječi <em>american</em> (0,0281) i <em>country</em> (0,0225). Slijede <em>world</em> u Clintonovu govoru iz 1993. (0,0309), <em>freedom</em> u Bushovu govoru iz 2005. (0,0302) i <em>century</em> u Clintonovu govoru iz 1997. (0,0264). U Bidenovu govoru najistaknutije su riječi <em>america</em> i <em>american</em> (po 0,0224). Najviše vrijednosti tako izdvajaju središnje teme pojedinih govora, Ameriku kod Trumpa iz 2017., svijet i promjene kod Clintona iz 1993. i slobodu kod Busha iz 2005. Trumpov govor iz 2025. ne pojavljuje se među deset najviših vrijednosti, iako se u njemu riječi <em>american</em> i <em>nation</em> pojavljuju vrlo često. Razlog je u tome što je to najdulji od deset govora pa svaka riječ u njemu čini manji udio.</p>
+<p>Pritom je važno ispravno protumačiti relativnu učestalost. Vrijednost 0,0338 za riječ <em>america</em> u Trumpovu govoru iz 2017. znači da ta riječ čini 3,38 % svih riječi u govoru nakon uklanjanja zaustavnih riječi. Drugim riječima, otprilike je svaka trideseta riječ u tom govoru <em>america</em>. To je i očekivano jer je Trump govor izgradio oko gesla <em>America first</em>. Ista riječ pokazuje i zašto apsolutni i relativni broj ne moraju dati isti poredak. Riječ <em>america</em> pojavljuje se u Trumpovim govorima iz 2017. i 2025. jednak broj puta, po 18 puta. Ipak, u govoru iz 2017. ima dvostruko veću relativnu učestalost. Budući da je govor iz 2017. znatno kraći, isti broj pojavljivanja u njemu čini veći udio svih riječi.</p>
+<p>Može nas zanimati i frekvencija pojedinih riječi u različitim govorima što možemo jednostavnije vidjeti filtriranjem pojedine riječi, primjerice riječi <em>freedom</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Relativna učestalost riječi "freedom" po govorima</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>inaugural_frequency <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(lemma <span class="sc">==</span> <span class="st">"freedom"</span>, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 3
+  speech       lemma   proportion
+  &lt;chr&gt;        &lt;chr&gt;        &lt;dbl&gt;
+1 2005-Bush    freedom    0.0302 
+2 2013-Obama   freedom    0.00857
+3 2001-Bush    freedom    0.00840
+4 1989-Bush    freedom    0.00820
+5 1993-Clinton freedom    0.00515
+6 2009-Obama   freedom    0.00337
+7 2025-Trump   freedom    0.00275
+8 1997-Clinton freedom    0.00252
+9 2017-Trump   freedom    0.00188</code></pre>
+</div>
+</div>
+<p>Ovdje su vidljive razlike među govorima. Riječ <em>freedom</em> ima najveću relativnu učestalost u Bushovu govoru iz 2005. (0,0302) u kojem čini oko 3 % svih riječi. Slijede Obamin govor iz 2013. (0,0086) te Bushovi govori iz 2001. i 1989. (oko 0,0084 i 0,0082), a najmanja je u Trumpovim govorima iz 2025. (0,0028) i 2017. (0,0019). Clintonov govor iz 1993. i Trumpov iz 2025. dobro pokazuju razliku između apsolutne i relativne učestalosti. Riječ <em>freedom</em> u oba se govora pojavljuje po tri puta, ali je u Clintonovu govoru relativno gotovo dvostruko češća (0,0052 prema 0,0028). Razlog je u duljini govora. Iz broja pojavljivanja i relativne učestalosti može se procijeniti da Clintonov govor ima oko 580 riječi (nakon uklanjanja zaustavnih riječi), a Trumpov oko 1090, odnosno gotovo dvostruko više. Isti broj pojavljivanja u kraćem govoru zato čini veći udio. Upravo zbog toga se govori različite duljine bolje uspoređuju prema relativnoj nego prema apsolutnoj učestalosti.</p>
+<p>Relativne učestalosti svih riječi u dva govora najpreglednije je usporediti dijagramom raspršenja. Kao referentni govor uzet ćemo najnoviji, Trumpov govor iz 2025., i s njim usporediti svaki od ostalih devet govora. Za to podatke najprije treba preoblikovati u tri koraka.</p>
+<ol type="1">
+<li><p>Funkcijom <code>pivot_wider()</code> podatke pretvaramo u široki oblik u kojem je svaki govor zaseban stupac, a svaki redak jedna riječ. Tako su relativne učestalosti iste riječi u različitim govorima u istom retku.</p></li>
+<li><p>Funkcijom <code>pivot_longer()</code> ostalih devet govora vraćamo u dugi oblik, dok stupac referentnog govora ostaje zaseban. Svaki redak tada sadrži riječ, njezinu relativnu učestalost u referentnom govoru i njezinu relativnu učestalost u jednom od ostalih govora.</p></li>
+<li><p>Uklanjamo retke u kojima neka od dvije vrijednosti nedostaje (<code>NA</code>), odnosno riječi koje se ne pojavljuju u oba govora.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Priprema podataka za usporedbu s Trumpovim govorom iz 2025.</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>inaugural_frequency_compare <span class="ot">&lt;-</span> inaugural_frequency <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Svaki govor postaje zaseban stupac</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> speech, <span class="at">values_from =</span> proportion) <span class="sc">|&gt;</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Ostali govori vraćaju se u dugi oblik, referentni govor ostaje stupac</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> <span class="sc">-</span><span class="fu">c</span>(lemma, <span class="st">`</span><span class="at">2025-Trump</span><span class="st">`</span>),</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">"speech"</span>,</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">"proportion"</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Zadržavanje lema koje se pojavljuju u oba govora</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(proportion), <span class="sc">!</span><span class="fu">is.na</span>(<span class="st">`</span><span class="at">2025-Trump</span><span class="st">`</span>))</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>inaugural_frequency_compare</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1,427 × 4
+   lemma   `2025-Trump` speech       proportion
+   &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;             &lt;dbl&gt;
+ 1 america      0.0165  2017-Trump      0.0338 
+ 2 america      0.0165  1993-Clinton    0.0258 
+ 3 america      0.0165  2005-Bush       0.0145 
+ 4 america      0.0165  1997-Clinton    0.0139 
+ 5 america      0.0165  2021-Biden      0.0224 
+ 6 america      0.0165  2009-Obama      0.00898
+ 7 america      0.0165  2001-Bush       0.0134 
+ 8 america      0.0165  1989-Bush       0.00956
+ 9 america      0.0165  2013-Obama      0.00734
+10 world        0.00917 2017-Trump      0.0113 
+# ℹ 1,417 more rows</code></pre>
+</div>
+</div>
+<p>Tablica ima 1427 redaka. Svaki redak sadrži jednu riječ, njezinu relativnu učestalost u Trumpovu govoru iz 2025. i njezinu relativnu učestalost u jednom od ostalih govora. Riječ <em>freedom</em>, primjerice, pojavljuje se u osam redaka, po jednom za svaki govor s kojim se uspoređuje i u kojem se ta riječ pojavljuje, a u svakom je retku njezina vrijednost u Trumpovu govoru ista (0,0028). U tablici su samo riječi koje se pojavljuju u oba govora pa riječi karakteristične samo za jedan govor u usporedbi ne sudjeluju. Zato u njoj nema ni para s Bidenovim govorom u kojem se riječ <em>freedom</em> ne pojavljuje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dijagram raspršenja relativnih učestalosti</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  inaugural_frequency_compare,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(<span class="at">x =</span> proportion, <span class="at">y =</span> <span class="st">`</span><span class="at">2025-Trump</span><span class="st">`</span>, <span class="at">color =</span> speech)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">+</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Dijagonala kao referentna crta</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">color =</span> <span class="st">"gray40"</span>, <span class="at">lty =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Točke s malim nasumičnim pomakom, kako se ne bi preklapale</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_jitter</span>(<span class="at">alpha =</span> <span class="fl">0.3</span>, <span class="at">size =</span> <span class="fl">2.5</span>, <span class="at">width =</span> <span class="fl">0.3</span>, <span class="at">height =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Natpisi s lemama</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> lemma), <span class="at">check_overlap =</span> <span class="cn">TRUE</span>, <span class="at">vjust =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Logaritamske skale s postocima</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>()) <span class="sc">+</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>()) <span class="sc">+</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Zaseban graf za svaki govor</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>speech, <span class="at">ncol =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Sakrivanje legende</span></span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Nazivi osi</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>,</span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Trump, 2025."</span></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_1_deskriptivna_analiza_teksta_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Uzmimo za primjer riječ <em>freedom</em> i graf za Bushov govor iz 2005. U tablici za tu riječ i govor stoje dvije vrijednosti, u Bushovu govoru riječ čini 3,02 % riječi, a u Trumpovu govoru iz 2025. 0,28 %. Prva vrijednost određuje položaj točke na osi x, a druga na osi y. Točku zato tražimo desno na osi x (oko 3 %) i nisko na osi y (oko 0,3 %). Položaj ispod dijagonale znači da je riječ relativno češća u govoru na osi x nego u govoru na osi y. Koliko je češća dobivamo dijeljenjem dviju vrijednosti, 3,02 / 0,28 ≈ 11. Riječ <em>freedom</em> je, dakle, u Bushovu govoru relativno jedanaest puta češća nego u Trumpovu, a što je i očekivano jer je sloboda bila glavna tema Bushova govora.</p>
+<p>Suprotan primjer je riječ <em>border</em> na grafu za Bidenov govor iz 2021. U Bidenovu govoru čini samo 0,125 % riječi, a u Trumpovu 0,367 % pa se točka nalazi lijevo i iznad dijagonale. Omjer 0,367 / 0,125 ≈ 2,9 znači da je granica u Trumpovu govoru relativno tri puta češća tema. Na istom grafu točka vrlo blizu dijagonale je riječ <em>nation</em>, 1,49 % na osi x i 1,74 % na osi y, jer je omjer blizu jedan (1,74 / 1,49 ≈ 1,2). Nacija je, dakle, podjednako važna riječ u oba govora. Na grafu za Trumpov govor iz 2017. riječ <em>dream</em> nalazi se ispod dijagonale (1,13 % prema 0,73 %) pa je san o Americi relativno oko jedan i pol puta češći u Trumpovu prvom inauguracijskom govoru nego u drugom.</p>
+<p>Dakle, iz ovih primjera proizlaze tri pravila za čitanje grafa:</p>
+<ul>
+<li><p>Točka na dijagonali znači da riječ ima jednak udio u oba govora.</p></li>
+<li><p>Točka iznad dijagonale znači da je riječ relativno češća u Trumpovu govoru iz 2025., a točka ispod dijagonale da je češća u govoru navedenom iznad grafa.</p></li>
+<li><p>Što je točka dalje od dijagonale, to je razlika veća. Budući da obje osi imaju logaritamsku skalu, jednaka udaljenost od dijagonale znači jednak omjer, a ne jednaku razliku pa je riječ s udjelima 0,5 % i 1 % jednako udaljena od dijagonale kao riječ s udjelima 2 % i 4 %.</p></li>
+</ul>
+<p>Gledamo li grafove u cjelini, većina se točaka nalazi ispod dijagonale. To je dijelom posljedica duljine govora, odnosno toga da je Trumpov govor iz 2025. najdulji od deset govora pa svaka riječ u njemu čini manji udio nego u kraćim govorima. Zato pri tumačenju treba gledati prije svega točke koje su od dijagonale izrazito udaljene, poput riječi <em>freedom</em> na grafu za Bushov govor iz 2005. godine.</p>
+<section id="korelacija-relativnih-učestalosti" class="level3" data-number="10.2.1">
+<h3 data-number="10.2.1" class="anchored" data-anchor-id="korelacija-relativnih-učestalosti"><span class="header-section-number">10.2.1</span> Korelacija relativnih učestalosti</h3>
+<p>Sličnost dva govora po rječniku može se izraziti i brojem, <strong>koeficijentom korelacije relativnih učestalosti</strong>. Primjerice, možemo se pitati koliko su povezane relativne učestalosti riječi u dva najnovija govora, Bidenovu iz 2021. i Trumpovu iz 2025. godine. Za to se koristi Pearsonov koeficijent korelacije i funkcija <code>cor.test()</code> koja uz koeficijent provodi i test njegove statističke značajnosti.</p>
+<p>Ključno je da se pritom uspoređuju relativne učestalosti iste riječi u dva govora. Upravo je takav oblik podataka pripremljen u podatkovnom okviru <code>inaugural_frequency_compare</code> u kojem je u svakom retku jedna riječ, njezina relativna učestalost u Trumpovu govoru iz 2025. (stupac <code>2025-Trump</code>) i njezina relativna učestalost u jednom od ostalih govora (stupac <code>proportion</code>). Postupak zato ima samo dva koraka.</p>
+<ol type="1">
+<li><p>Funkcijom <code>filter()</code> iz podatkovnog okvira <code>inaugural_frequency_compare</code> izdvajamo retke za Bidenov govor iz 2021. i spremamo ih u novi objekt <code>biden_compare</code>. U njemu su sada samo riječi koje se pojavljuju u oba govora, a uz svaku stoje njezine dvije relativne učestalosti.</p></li>
+<li><p>Funkcijom <code>cor.test()</code> računamo Pearsonov koeficijent korelacije između te dvije vrijednosti i testiramo njegovu statističku značajnost. Stupce koje uspoređujemo zadajemo formulom <code>~ proportion +</code>2025-Trump`<code>u kojoj se nazivi stupaca navode iza znaka</code>~<code>i povezuju znakom</code>+<code>. Argumentom</code>data` navodimo podatkovni okvir u kojem se ti stupci nalaze. Budući da naziv drugog stupca počinje brojem i sadrži crticu, pišemo ga unutar obrnutih jednostrukih navodnika.</p></li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje usporedbe s Bidenovim govorom iz 2021.</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>biden_compare <span class="ot">&lt;-</span> inaugural_frequency_compare <span class="sc">|&gt;</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(speech <span class="sc">==</span> <span class="st">"2021-Biden"</span>)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Korelacija relativnih učestalosti lema u dvama govorima</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cor.test</span>(</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span> proportion <span class="sc">+</span> <span class="st">`</span><span class="at">2025-Trump</span><span class="st">`</span>,</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> biden_compare</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Pearson's product-moment correlation
+
+data:  proportion and 2025-Trump
+t = 11.747, df = 162, p-value &lt; 2.2e-16
+alternative hypothesis: true correlation is not equal to 0
+95 percent confidence interval:
+ 0.5858525 0.7531790
+sample estimates:
+      cor 
+0.6782113 </code></pre>
+</div>
+</div>
+<p>Koeficijent korelacije iznosi 0,68 što upućuje na razmjerno jaku pozitivnu povezanost relativnih učestalosti riječi u dva govora. Riječi koje su relativno česte u Trumpovu govoru uglavnom su relativno česte i u Bidenovu i obrnuto. Na dijagramu raspršenja to se vidi tako što se točke na grafu za Bidenov govor raspoređuju uz dijagonalu, od donjeg lijevog prema gornjem desnom kutu. Jedan od primjera je riječ <em>nation</em> koja je u oba govora među relativno češćim riječima (1,74 % i 1,49 %).</p>
+<p>Ostale vrijednosti u ispisu govore o tome može li se taj rezultat pripisati slučaju. Vrijednost <code>df = 162</code> broj je stupnjeva slobode koji je kod korelacije jednak broju parova umanjenom za dva pa se korelacija računala na 164 riječi zajedničke za oba govora. T-statistika iznosi 11,75, a p-vrijednost je manja od 2,2 × 10<sup>-16</sup>, odnosno najmanje vrijednosti koju R ispisuje. Budući da je p-vrijednost manja od 0,05, najčešće korištenog praga statističke značajnosti, možemo odbaciti nultu hipotezu prema kojoj korelacija ne postoji i zaključiti da je povezanost statistički značajna. Tako mala p-vrijednost znači da bi, kad korelacije stvarno ne bi bilo, dobivanje ovako jake ili jače korelacije samo slučajno bilo gotovo nemoguće.</p>
+<p>Kako bismo procijenili koliko je ta procjena precizna, koristimo 95 %-tni interval pouzdanosti koji se proteže od 0,59 do 0,75. Cijeli je interval iznad nule, a što potvrđuje da je povezanost pozitivna i razmjerno je uzak pa je možemo smatrati razmjerno jakom. Iako su govore održali predsjednici iz suprotnih stranaka, oni dijele velik dio rječnika koji je u oba relativno važan, poput riječi <em>america</em>, <em>american</em> i <em>nation</em>. To je i očekivano jer je inauguracijski govor ustaljena vrsta teksta u kojoj se predsjednici obraćaju cijeloj naciji. Razlike su ponajprije u riječima koje se pojavljuju samo u jednom od govora, poput riječi <em>democracy</em>, koja je česta kod Bidena, a u ovoj usporedbi sudjeluje samo zato što se kod Trumpa pojavljuje jednom.</p>
+</section>
+</section>
+<section id="zipfov-zakon" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="zipfov-zakon"><span class="header-section-number">10.3</span> Zipfov zakon</h2>
+<p>U prethodnim smo odjeljcima učestalost riječi analizirali brojanjem, odnosno računanjem koliko se puta pojedina riječ pojavljuje u tekstu i koliki je njezin udio u ukupnom broju riječi. Takva analiza govori koje su riječi česte, ali ne i koje su važne. Veći broj pojavljivanja ne znači nužno da je riječ važnija za sadržaj teksta. U nastavku ćemo najprije pogledati kako je učestalost riječi u tekstu raspoređena, a zatim upoznati mjeru koja pokušava izdvojiti riječi koje su za pojedini tekst doista karakteristične.</p>
+<p>Raspodjela učestalosti riječi u jeziku slijedi pravilnost poznatu kao <strong>Zipfov zakon</strong>, nazvan prema američkom lingvistu Georgeu Zipfu. Prema tom zakonu, učestalost riječi obrnuto je proporcionalna njezinu rangu, odnosno mjestu na popisu riječi poredanih od najčešće prema najrjeđoj. Drugim riječima, druga najčešća riječ pojavljuje se otprilike upola rjeđe od najčešće, treća otprilike trećinu toliko često i tako dalje. Matematički se to može zapisati ovako.</p>
+<p><span class="math inline">\(\text{Učestalost riječi} \propto \frac{1}{\text{rang riječi}}\)</span></p>
+<p>Primjerice, ako se u nekom velikom tekstu najčešća riječ pojavljuje 10000 puta, druga najčešća pojavit će se otprilike 5000 puta, a treća otprilike 3333 puta. Posljedica je da malobrojne riječi, uglavnom zaustavne riječi poput <em>the</em>, <em>and</em> ili <em>of</em>, čine velik dio svakog teksta, dok se velika većina riječi pojavljuje tek nekoliko puta ili samo jednom.</p>
+<p>Zipfov zakon možemo provjeriti na inauguracijskim govorima s nekoliko funkcija iz paketa <code>dplyr</code>. Budući da nas zanima raspodjela učestalosti svih riječi u tekstu, koristimo tokenizirani tekst u izvornom obliku, sa zaustavnim riječima (<code>inaugural_tokens</code>). Postupak ima tri koraka:</p>
+<ol type="1">
+<li><p>Funkcijom <code>count()</code> brojimo koliko se puta svaka riječ pojavljuje u svakom govoru. Argument <code>sort = TRUE</code> slaže riječi od najčešće prema najrjeđoj.</p></li>
+<li><p>Podatke grupiramo prema govoru kako bi se sljedeći izračuni provodili zasebno za svaki govor.</p></li>
+<li><p>Funkcijom <code>mutate()</code> stvaramo tri nova stupca:</p></li>
+</ol>
+<ul>
+<li><p><code>rank</code> - redni broj riječi na popisu poredanom prema učestalosti koji dobivamo funkcijom <code>row_number()</code>;</p></li>
+<li><p><code>total</code> - ukupan broj riječi u govoru i</p></li>
+<li><p><code>term_frequency</code> - relativnu učestalost riječi, odnosno njezin udio u ukupnom broju riječi u govoru.</p></li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rang i relativna učestalost riječi u svakom govoru</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>inaugural_freq_by_rank <span class="ot">&lt;-</span> inaugural_tokens <span class="sc">|&gt;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(speech, word, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(speech) <span class="sc">|&gt;</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Rang riječi unutar govora</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">rank =</span> <span class="fu">row_number</span>(),</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Ukupan broj riječi u govoru</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">total =</span> <span class="fu">sum</span>(n),</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Relativna učestalost riječi</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">term_frequency =</span> n <span class="sc">/</span> total</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>inaugural_freq_by_rank</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 7,272 × 6
+   speech       word      n  rank total term_frequency
+   &lt;chr&gt;        &lt;chr&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt;          &lt;dbl&gt;
+ 1 2025-Trump   and     144     1  2914         0.0494
+ 2 2005-Bush    the     142     1  2073         0.0685
+ 3 2009-Obama   the     135     1  2399         0.0563
+ 4 1997-Clinton the     133     1  2158         0.0616
+ 5 2025-Trump   the     126     2  2914         0.0432
+ 6 1989-Bush    the     121     1  2318         0.0522
+ 7 2005-Bush    of      116     2  2073         0.0560
+ 8 2009-Obama   and     111     2  2399         0.0463
+ 9 2005-Bush    and     108     3  2073         0.0521
+10 2013-Obama   the     104     1  2106         0.0494
+# ℹ 7,262 more rows</code></pre>
+</div>
+</div>
+<p>Stupac <code>rank</code> pokazuje mjesto svake riječi na popisu riječi u njezinu govoru, poredanom od najčešće prema najrjeđoj.</p>
+<p>Zipfov zakon najlakše je provjeriti na jednom govoru, primjerice na govoru Georgea W. Busha iz 2005. godine.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rang i relativna učestalost riječi u Bushovu govoru iz 2005.</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>inaugural_freq_by_rank <span class="sc">|&gt;</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(speech <span class="sc">==</span> <span class="st">"2005-Bush"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 724 × 6
+   speech    word      n  rank total term_frequency
+   &lt;chr&gt;     &lt;chr&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt;          &lt;dbl&gt;
+ 1 2005-Bush the     142     1  2073         0.0685
+ 2 2005-Bush of      116     2  2073         0.0560
+ 3 2005-Bush and     108     3  2073         0.0521
+ 4 2005-Bush in       51     4  2073         0.0246
+ 5 2005-Bush our      50     5  2073         0.0241
+ 6 2005-Bush to       38     6  2073         0.0183
+ 7 2005-Bush we       37     7  2073         0.0178
+ 8 2005-Bush is       30     8  2073         0.0145
+ 9 2005-Bush that     28     9  2073         0.0135
+10 2005-Bush a        27    10  2073         0.0130
+# ℹ 714 more rows</code></pre>
+</div>
+</div>
+<p>Bushov govor iz 2005. ima ukupno 2073 riječi od čega 724 različite. Najčešća riječ je <em>the</em> koja se pojavljuje 142 puta i čini 6,85 % svih riječi u govoru, pa je otprilike svaka petnaesta riječ <em>the</em>. Druga najčešća riječ, <em>of</em>, pojavljuje se 116 puta, a treća, <em>and</em>, 108 puta. Prema Zipfovu zakonu, riječ na rangu <em>r</em> trebala bi se pojavljivati otprilike 142 / <em>r</em> puta.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Rang</th>
+<th>Riječ</th>
+<th>Očekivano (142 / <em>r</em>)</th>
+<th>Opaženo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><em>the</em></td>
+<td>142</td>
+<td>142</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><em>of</em></td>
+<td>71</td>
+<td>116</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><em>and</em></td>
+<td>47</td>
+<td>108</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><em>in</em></td>
+<td>36</td>
+<td>51</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><em>our</em></td>
+<td>28</td>
+<td>50</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td><em>a</em></td>
+<td>14</td>
+<td>27</td>
+</tr>
+</tbody>
+</table>
+<p>Opažene se vrijednosti s onima koje predviđa Zipfov zakon slažu tek približno. Sve su riječi na rangovima od 2 do 10 češće od predviđenog, a riječi <em>of</em> i <em>and</em> pojavljuju se gotovo jednako često kao <em>the</em>, iako bi prema zakonu trebale biti upola, odnosno trećinu toliko česte. Zipfov zakon, dakle, opisuje opći oblik raspodjele, a ne točne vrijednosti, a u kratkim tekstovima odstupanja među najčešćim riječima mogu biti velika. Ispis pokazuje i drugu posljedicu Zipfova zakona. Svih deset najčešćih riječi zaustavne su riječi, a zajedno se pojavljuju 627 puta pa čine 30 % svih riječi u govoru. Gotovo trećina riječi u tekstu, dakle, otpada na riječi koje ne govore ništa o njegovu sadržaju. Među njima su i <em>our</em> i <em>we</em> koje su u političkim govorima osobito česte jer se govornik njima obraća zajednici kojoj pripada. Riječi koje se pojavljuju jednako često, poput <em>by</em> i <em>have</em> (po 24 puta), dobivaju različite rangove (12 i 13) jer funkcija <code>row_number()</code> svakoj riječi dodjeljuje drugi redni broj.</p>
+<p>Zipfov zakon obično se prikazuje grafom na kojem je rang na osi x, a relativna učestalost na osi y. Pritom obje osi imaju logaritamsku skalu. Na takvom grafu obrnuto proporcionalan odnos izgleda kao pravac s negativnim nagibom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(inaugural_freq_by_rank, <span class="fu">aes</span>(<span class="at">x =</span> rank, <span class="at">y =</span> term_frequency, <span class="at">colour =</span> speech)) <span class="sc">+</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">1.1</span>, <span class="at">alpha =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Rang"</span>,</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Relativna učestalost"</span>,</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">colour =</span> <span class="st">"Govor"</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>) <span class="sc">+</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">ncol =</span> <span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_1_deskriptivna_analiza_teksta_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Crte svih deset govora gotovo se preklapaju i spuštaju od gornjeg lijevog prema donjem desnom kutu. Najčešće riječi, na rangu 1, čine između 4 i 7 % svih riječi u govoru, dok se riječi na rangu od nekoliko stotina pojavljuju sa samo nekoliko stotinki postotka. Budući da obje osi imaju logaritamsku skalu, takav pad, koji je kroz veći dio raspona približno ravna crta, upravo je ono što predviđa Zipfov zakon. Odnos ranga i relativne učestalosti, dakle, gotovo je jednak u svim govorima bez obzira na to tko ih je održao i o čemu govore.</p>
+<p>Ipak, crte nisu posve ravne. Na desnom kraju pretvaraju se u vodoravne stube jer se mnogo rijetkih riječi pojavljuje jednako često, samo jednom ili dvaput, pa sve imaju istu relativnu učestalost. Crte su i različite duljine. Crta Trumpova govora iz 2017. završava ranije i na višoj vrijednosti od ostalih jer je to najkraći govor pa ima manje različitih riječi, a riječ koja se u njemu pojavi samo jednom čini veći udio svih riječi. Zato ćemo nagib izračunati za srednji dio raspona ranga u kojem je odnos najpravilniji. Za to koristimo funkciju <code>lm()</code> koja procjenjuje linearni model. Budući da je odnos linearan tek na logaritamskoj skali, u model unosimo logaritme ranga i relativne učestalosti (<code>log10()</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi srednjeg raspona ranga</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>inaugural_rank_subset <span class="ot">&lt;-</span> inaugural_freq_by_rank <span class="sc">|&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(rank <span class="sc">&gt;</span> <span class="dv">10</span>, rank <span class="sc">&lt;</span> <span class="dv">500</span>)</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Linearni model logaritma relativne učestalosti i logaritma ranga</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>inaugural_zipf_model <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log10</span>(term_frequency) <span class="sc">~</span> <span class="fu">log10</span>(rank), <span class="at">data =</span> inaugural_rank_subset)</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>inaugural_zipf_model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = log10(term_frequency) ~ log10(rank), data = inaugural_rank_subset)
+
+Coefficients:
+(Intercept)  log10(rank)  
+    -1.0459      -0.8777  </code></pre>
+</div>
+</div>
+<p>Ispis prikazuje dva koeficijenta. Odsječak (<code>(Intercept)</code>) iznosi -1,05, a nagib (koeficijent uz <code>log10(rank)</code>) -0,88. Nagib je najvažniji jer pokazuje koliko brzo relativna učestalost pada s porastom ranga. U klasičnom obliku Zipfova zakona nagib je -1, a što znači da se dvostrukim povećanjem ranga učestalost smanjuje upola. Nagib od -0,88 znači da pri dvostrukom povećanju ranga relativna učestalost pada na otprilike 54 % prethodne vrijednosti (2<sup>−0,88</sup> ≈ 0,54), a ne na 50 %. U inauguracijskim govorima, dakle, učestalost riječi u srednjem dijelu raspona pada nešto sporije nego što predviđa klasični Zipfov zakon, ali je obrazac i dalje jasno potencijski.</p>
+<p>Blaži nagib dijelom je posljedica kratkoće govora. Svaki govor ima tek nekoliko stotina različitih riječi, od 540 u Trumpovu govoru iz 2017. do 945 u njegovu govoru iz 2025. pa raspon ranga od 10 do 500 obuhvaća i velik broj riječi koje se pojavljuju samo jednom ili dvaput. Kao što smo vidjeli na grafu, takve riječi čine vodoravne stube pa u tom dijelu učestalost gotovo ne pada, a što ublažava procijenjeni nagib. U duljim tekstovima nagib je obično bliži -1.</p>
+<p>Procijenjeni pravac možemo ucrtati u graf. Funkcija <code>coef()</code> izdvaja koeficijente modela, prvi je odsječak na osi y (<code>intercept</code>), a drugi nagib (<code>slope</code>).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz Zipfova zakona s procijenjenim pravcem</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(inaugural_freq_by_rank, <span class="fu">aes</span>(<span class="at">x =</span> rank, <span class="at">y =</span> term_frequency, <span class="at">colour =</span> speech)) <span class="sc">+</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">intercept =</span> <span class="fu">coef</span>(inaugural_zipf_model)[<span class="dv">1</span>],</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">slope =</span> <span class="fu">coef</span>(inaugural_zipf_model)[<span class="dv">2</span>],</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">colour =</span> <span class="st">"gray50"</span>,</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">linetype =</span> <span class="dv">2</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">1.1</span>, <span class="at">alpha =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_log10</span>() <span class="sc">+</span></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Rang"</span>,</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Relativna učestalost"</span>,</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">colour =</span> <span class="st">"Govor"</span></span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_1_deskriptivna_analiza_teksta_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Ovakva se analiza može proširiti i na usporedbu različitih autora ili bilo kojih drugih zbirki tekstova, a zahvaljujući urednom obliku podataka provodi se istim postupkom.</p>
+</section>
+<section id="tf-idf-analiza" class="level2" data-number="10.4">
+<h2 data-number="10.4" class="anchored" data-anchor-id="tf-idf-analiza"><span class="header-section-number">10.4</span> tf-idf analiza</h2>
+<p>Zipfov zakon pokazuje da su najčešće riječi u tekstu uglavnom one koje o njegovu sadržaju govore najmanje, no, slijedeći prikazani zakon, ostaje pronaći riječi koje su za neki tekst doista važne. Dva su takva pristupa u analizi učestalosti riječi.</p>
+<p>Jedan je pristup <strong>učestalost pojma</strong> (engl. <em>term frequency</em>, <strong>tf</strong>), odnosno relativna učestalost riječi u dokumentu koju smo računali i u prethodnom odjeljku. Što se riječ češće pojavljuje u dokumentu, to je vjerojatnije da je za njega važna. No mnoge su riječi česte u svim dokumentima pa ne govore ništa o tome po čemu se pojedini dokument razlikuje od ostalih.</p>
+<p>Drugi je pristup <strong>inverzna učestalost dokumenata</strong> (engl. <em>inverse document frequency</em>, <strong>idf</strong>). Ona pokazuje u koliko se dokumenata u zbirci riječ pojavljuje. Pritom riječ koja se pojavljuje u svim dokumentima dobiva idf 0, a što je u manje dokumenata, to joj je idf veći. Računa se kao prirodni logaritam omjera ukupnog broja dokumenata i broja dokumenata koji sadrže riječ.</p>
+<p><span class="math inline">\(\text{idf} = \ln \left( \frac{\text{broj dokumenata}}{\text{broj dokumenata koji sadrže riječ}} \right)\)</span></p>
+<p>U našem slučaju dokumenti su govori pa riječ koja se pojavljuje u samo jednom od deset govora ima idf = ln(10/1) ≈ 2,30, riječ koja se pojavljuje u dva govora ln(10/2) ≈ 1,61, a riječ koja se pojavljuje u svih deset ln(10/10) = 0.</p>
+<p>Umnožak te dvije mjere je <strong>tf-idf</strong>, odnosno mjera prema kojoj riječ ima visok tf-idf ako se često pojavljuje u jednom dokumentu (visok tf), a rijetka je u ostalim dokumentima (visok idf). Tako tf-idf izdvaja riječi koje su karakteristične za pojedini dokument unutar zbirke dokumenata.</p>
+<p>Tf-idf se računa funkcijom <code>bind_tf_idf()</code> iz paketa <code>tidytext</code>. Funkcija kao ulaz očekuje tablicu u kojoj svaki redak sadrži jedan pojam iz jednog dokumenta i broj njegovih pojavljivanja u tom dokumentu. Zato najprije funkcijom <code>count()</code> prebrojimo lematizirane riječi u svakom govoru. Funkciji <code>bind_tf_idf()</code> zatim zadajemo tri argumenta.</p>
+<ul>
+<li><p><code>term</code> - stupac s riječima,</p></li>
+<li><p><code>document</code> - stupac s dokumentima (govori) i</p></li>
+<li><p><code>n</code> - stupac s brojem pojavljivanja.</p></li>
+</ul>
+<p>Funkcija tablici dodaje tri nova stupca, <code>tf</code>, <code>idf</code> i <code>tf_idf</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izračun tf-a, idf-a i tf-idf-a</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>inaugural_tf_idf <span class="ot">&lt;-</span> inaugural_words <span class="sc">|&gt;</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(speech, lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_tf_idf</span>(</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">term =</span> lemma,</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">document =</span> speech,</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">n =</span> n</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(tf_idf))</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>inaugural_tf_idf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4,778 × 6
+   speech       lemma           n      tf   idf tf_idf
+   &lt;chr&gt;        &lt;chr&gt;       &lt;int&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;
+ 1 2001-Bush    story           9 0.0151   1.20 0.0182
+ 2 1993-Clinton season          4 0.00686  2.30 0.0158
+ 3 1989-Bush    blow            5 0.00681  2.30 0.0157
+ 4 1989-Bush    breeze          5 0.00681  2.30 0.0157
+ 5 2001-Bush    civility        4 0.00671  2.30 0.0155
+ 6 2021-Biden   story           9 0.0111   1.20 0.0134
+ 7 1993-Clinton spring          3 0.00515  2.30 0.0118
+ 8 2021-Biden   virus           4 0.00494  2.30 0.0114
+ 9 1993-Clinton renewal         4 0.00686  1.61 0.0110
+10 2025-Trump   immediately     5 0.00445  2.30 0.0102
+# ℹ 4,768 more rows</code></pre>
+</div>
+</div>
+<p>Tablica prikazuje lematizirane riječi poredane od najveće prema najmanjoj vrijednosti tf-idf, a na vrhu su riječi koje su najkarakterističnije za svoj govor. Najveći tf-idf ima lema <em>story</em> u govoru Georgea W. Busha iz 2001. (0,0182). Ona ima visoku relativnu učestalost u tom govoru (tf = 0,0151) jer se Bush u njemu više puta pozivao na američku priču (<em>the American story</em>), a pojavljuje se u samo tri od deset govora pa ima visok idf (idf = ln(10/3) ≈ 1,20).</p>
+<p>Umnožak tih vrijednosti (0,0151 × 1,20 ≈ 0,018) čini je ključnom riječi koja opisuje taj govor i razlikuje ga od ostalih. Slično vrijedi i za ostale leme na vrhu tablice, primjerice <em>season</em> i <em>spring</em> za Clintonov govor iz 1993., <em>blow</em> i <em>breeze</em> za govor Georgea Busha iz 1989., u kojem je govorio o novom povjetarcu koji puše svijetom, <em>civility</em> za Bushov govor iz 2001., <em>virus</em> za Bidenov govor iz 2021. te <em>immediately</em> i <em>panama</em> za Trumpov govor iz 2025. Većina njih ima idf 2,30, a što znači da se svaka pojavljuje u samo jednom govoru.</p>
+<p>Kako idf mijenja poredak najbolje se vidi na lemi <em>freedom</em>. U Bushovu govoru iz 2005. ima treću najveću relativnu učestalost od svih lema u tablici (tf = 0,0302), višestruko veću od leme <em>story</em> u Bushovu govoru iz 2001. (0,0151). Ipak, u tablici je tek na 548. mjestu. Razlog je u tome što se pojavljuje u devet od deset govora pa njezin idf iznosi samo ln(10/9) ≈ 0,11, a tf-idf 0,0302 × 0,11 ≈ 0,003. Sloboda je, dakle, središnja tema Bushova govora iz 2005., ali riječ <em>freedom</em> ipak ne razlikuje taj govor od ostalih tako jasno kao riječ <em>story</em> razlikuje govor iz 2001.</p>
+<p>Na suprotnom kraju tablice nalaze se riječi koje se pojavljuju u svim govorima, poput <em>america</em>, <em>american</em>, <em>nation</em>, <em>people</em> i <em>world</em>. Njihov idf iznosi ln(10/10) = 0 pa je i tf-idf 0, bez obzira na to koliko su česte. Riječ <em>america</em> u Trumpovu govoru iz 2017. ima čak najveću relativnu učestalost od svih riječi u tablici (tf = 0,0336), ali je njezin tf-idf 0. Takve riječi, koliko god bile česte, ne pomažu razlikovati jedan govor od drugih.</p>
+<p>Iste podatke možemo prikazati i grafički, s deset riječi s najvećim tf-idf vrijednostima u svakom govoru.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s najvećim tf-idf vrijednostima po govorima</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>inaugural_tf_idf <span class="sc">|&gt;</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(speech) <span class="sc">|&gt;</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(tf_idf, <span class="at">n =</span> <span class="dv">10</span>) <span class="sc">|&gt;</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> tf_idf, <span class="at">y =</span> <span class="fu">reorder_within</span>(lemma, tf_idf, speech), <span class="at">fill =</span> speech)) <span class="sc">+</span></span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>speech, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"tf-idf"</span>,</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Riječ"</span>,</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Najkarakterističnije riječi po govoru"</span></span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_1_deskriptivna_analiza_teksta_files/figure-html/unnamed-chunk-21-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Graf pokazuje po čemu se govori međusobno razlikuju. Najkarakterističnije riječi uglavnom su povezane s povijesnim trenutkom u kojem je govor održan ili s porukom koju je predsjednik želio istaknuti. U govoru Georgea Busha iz 1989. to su povjetarac (<em>breeze</em>) koji puše (<em>blow</em>) na kraju Hladnog rata, u Clintonovu govoru iz 1993. godišnje doba (<em>season</em>), proljeće (<em>spring</em>), obnova (<em>renewal</em>) i promjena (<em>change</em>), a u njegovu govoru iz 1997. stoljeće (<em>century</em>) te <em>19th</em>, <em>20th</em> i <em>21st</em> jer je govorio o prelasku u novo stoljeće. U govoru Georgea W. Busha iz 2001. ističu se priča (<em>story</em>), uljudnost (<em>civility</em>) i suosjećanje (<em>compassion</em>), u Obaminu govoru iz 2013. riječi <em>evident</em> i <em>happiness</em> iz Deklaracije neovisnosti, a u Bidenovu govoru iz 2021., održanom za vrijeme pandemije bolesti COVID-19, virus (<em>virus</em>), pandemija (<em>pandemic</em>) i ekstremizam (<em>extremism</em>). U Trumpovu govoru iz 2025. ističu se <em>immediately</em>, <em>panama</em> i <em>canal</em> jer je najavio hitne mjere i povratak Panamskog kanala. Na grafu za taj govor nalaze se i riječi <em>america’s</em> i <em>that’s</em>, napisane sa zaobljenim apostrofom, a ne s ravnim kao u ostalim govorima. Zbog toga ih računalo smatra drugim riječima koje se pojavljuju samo u tom govoru pa imaju najveći mogući idf. To je dobar podsjetnik da se i takve sitnice u pripremi teksta odražavaju na rezultate analize.</p>
+<p>Graf pokazuje i koliko se govori razlikuju po tome koliko se jedna riječ ističe. U Clintonovu govoru iz 1993. riječ <em>season</em> ima vidljivo veći tf-idf od ostalih, a u govoru Georgea Busha iz 1989. riječi <em>blow</em> i <em>breeze</em> izrazito su ispred sljedećih. U Obaminu govoru iz 2009., naprotiv, deset riječi ima gotovo jednake vrijednosti pa taj govor ne određuje nijedna riječ posebno, nego ga opisuje skupina riječi. Na nekim je grafovima više od deset riječi jer ih nekoliko ima jednak tf-idf. To je i svrha mjere tf-idf, izdvojiti riječi koje su važne za jedan dokument unutar zbirke dokumenata, a koje ga ujedno razlikuju od ostalih dokumenata.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./3_4_rad_s_neurednim_podacima.html" class="pagination-link" aria-label="Rad s neurednim podacima">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./4_2_odnosi_medu_rijecima.html" class="pagination-link" aria-label="Odnosi među riječima">
+        <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

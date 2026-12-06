@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="U prethodnim smo poglavljima tekst analizirali prema sadržaju, odnosno prema tome koje se riječi u njemu pojavljuju i koliko često. Dva teksta o istoj temi mogu, međutim, biti napisana vrlo različito. Jedan autor piše kratke rečenice i jednostavne riječi, drugi duge rečenice pune stručnih izraza, a treći se stalno ponavlja. U ovom poglavlju bavimo se upravo takvim osobinama teksta. Najprije mjerimo leksičku raznolikost, odnosno koliko različitih riječi autor koristi. Zatim mjerimo čitljivost, odnosno koliko je tekst lako čitati. Na kraju se bavimo stilometrijom, mjerenjem stila kojim se može utvrditi tko je napisao neki tekst.">
+
+<title>12&nbsp; Stil i složenost teksta – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./4_4_vizualizacije_teksta.html" rel="next">
+<link href="./4_2_odnosi_medu_rijecima.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./4_1_deskriptivna_analiza_teksta.html">OPISIVANJE TEKSTA</a></li><li class="breadcrumb-item"><a href="./4_3_stil_i_slozenost_teksta.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./4_1_deskriptivna_analiza_teksta.html">OPISIVANJE TEKSTA</a></li><li class="breadcrumb-item"><a href="./4_3_stil_i_slozenost_teksta.html"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></h1>
+                  <div>
+        <div class="description">
+          U prethodnim smo poglavljima tekst analizirali prema sadržaju, odnosno prema tome koje se riječi u njemu pojavljuju i koliko često. Dva teksta o istoj temi mogu, međutim, biti napisana vrlo različito. Jedan autor piše kratke rečenice i jednostavne riječi, drugi duge rečenice pune stručnih izraza, a treći se stalno ponavlja. U ovom poglavlju bavimo se upravo takvim osobinama teksta. Najprije mjerimo leksičku raznolikost, odnosno koliko različitih riječi autor koristi. Zatim mjerimo čitljivost, odnosno koliko je tekst lako čitati. Na kraju se bavimo stilometrijom, mjerenjem stila kojim se može utvrditi tko je napisao neki tekst.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#leksička-raznolikost" id="toc-leksička-raznolikost" class="nav-link active" data-scroll-target="#leksička-raznolikost"><span class="header-section-number">12.1</span> Leksička raznolikost</a></li>
+  <li><a href="#čitljivost" id="toc-čitljivost" class="nav-link" data-scroll-target="#čitljivost"><span class="header-section-number">12.2</span> Čitljivost</a></li>
+  <li><a href="#stilometrija" id="toc-stilometrija" class="nav-link" data-scroll-target="#stilometrija"><span class="header-section-number">12.3</span> Stilometrija</a>
+  <ul class="collapse">
+  <li><a href="#učestalost-funkcijskih-riječi" id="toc-učestalost-funkcijskih-riječi" class="nav-link" data-scroll-target="#učestalost-funkcijskih-riječi"><span class="header-section-number">12.3.1</span> Učestalost funkcijskih riječi</a></li>
+  <li><a href="#udaljenost-među-odsječcima" id="toc-udaljenost-među-odsječcima" class="nav-link" data-scroll-target="#udaljenost-među-odsječcima"><span class="header-section-number">12.3.2</span> Udaljenost među odsječcima</a></li>
+  <li><a href="#grupiranje-odsječaka" id="toc-grupiranje-odsječaka" class="nav-link" data-scroll-target="#grupiranje-odsječaka"><span class="header-section-number">12.3.3</span> Grupiranje odsječaka</a></li>
+  <li><a href="#pripisivanje-autorstva" id="toc-pripisivanje-autorstva" class="nav-link" data-scroll-target="#pripisivanje-autorstva"><span class="header-section-number">12.3.4</span> Pripisivanje autorstva</a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: usporedba tweetova Donalda Trumpa">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: usporedba tweetova Donalda Trumpa
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Kao primjer koristimo tweetove Donalda Trumpa iz predsjedničke kampanje 2016. i prve godine njegova mandata. Trump je u tom razdoblju objavljivao tweetove s dva uređaja, s mobitela s operacijskim sustavom Android i s iPhonea. U javnosti se tada raširila pretpostavka da je tweetove s Androida pisao sam Trump, a one s iPhonea njegov tim za kampanju. Ako je to točno, tweetovi s dva uređaja trebali bi se razlikovati stilom, a ne samo temama. To je pitanje važno i izvan ovog primjera. Politička komunikacija na društvenim mrežama često se predstavlja kao izravno obraćanje političara građanima, a stvarnost je da mnoge objave piše netko drugi. Pritom treba imati na umu da uređaj nije autor. Pretpostavka o autorstvu tweetova nije potvrđena pa je u ovom poglavlju tretiramo kao hipotezu koju provjeravamo, a ne kao činjenicu.</p>
+<p>Tweetove preuzimamo iz arhive Trump Twitter Archive čiji je autor cijelu kolekciju objavio u repozitoriju <a href="https://github.com/bpb27/trump_tweet_data_archive"><code>bpb27/trump_tweet_data_archive</code></a> na GitHubu. Tweetovi za svaku godinu nalaze se u zasebnoj komprimiranoj datoteci JSON. Za svaki tweet zapisani su tekst, vrijeme objave, broj retweetova i oznaka <code>source</code> koja pokazuje s kojeg je uređaja tweet poslan. Preuzimamo datoteke za 2015., 2016. i 2017. godinu i raspakiravamo ih u mapu <code>data</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>years <span class="ot">&lt;-</span> <span class="dv">2015</span><span class="sc">:</span><span class="dv">2017</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">walk</span>(years, \(year) {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  zip_file <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"data/trump_tweets_"</span>, year, <span class="st">".json.zip"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Preuzimanje komprimirane datoteke</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">download.file</span>(</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">paste0</span>(</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>      <span class="st">"https://raw.githubusercontent.com/bpb27/trump_tweet_data_archive/master/condensed_"</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>      year,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>      <span class="st">".json.zip"</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    zip_file,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">mode =</span> <span class="st">"wb"</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Raspakiravanje u mapu data</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unzip</span>(zip_file, <span class="at">exdir =</span> <span class="st">"data"</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje spremljenih tweetova</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>trump_raw <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"data/condensed_2015.json"</span>, <span class="st">"data/condensed_2016.json"</span>, <span class="st">"data/condensed_2017.json"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(read_json, <span class="at">simplifyVector =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">created_at =</span> <span class="fu">as.POSIXct</span>(created_at, <span class="at">format =</span> <span class="st">"%a %b %d %H:%M:%S +0000 %Y"</span>, <span class="at">tz =</span> <span class="st">"UTC"</span>))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Čišćenje teksta</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>clean_tweets <span class="ot">&lt;-</span> <span class="cf">function</span>(data) {</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  data <span class="sc">|&gt;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Bez retweetova i ručnih retweetova koji počinju navodnikom</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>      <span class="sc">!</span>is_retweet,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>      <span class="sc">!</span><span class="fu">str_detect</span>(text, <span class="st">'^"'</span>),</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>      <span class="sc">!</span><span class="fu">str_detect</span>(text, <span class="st">"^RT "</span>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>      <span class="at">text =</span> text <span class="sc">|&gt;</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Uklanjanje poveznica</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="fu">str_remove_all</span>(<span class="st">"https?://</span><span class="sc">\\</span><span class="st">S+"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        <span class="fu">str_replace_all</span>(<span class="st">"&amp;amp;"</span>, <span class="st">"&amp;"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">str_replace_all</span>(<span class="st">"’"</span>, <span class="st">"'"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="fu">str_squish</span>()</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(text <span class="sc">!=</span> <span class="st">""</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="fu">arrange</span>(created_at)</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Tweetovi s Androida i iPhonea od početka kampanje do ožujka 2017.</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>trump_tweets <span class="ot">&lt;-</span> trump_raw <span class="sc">|&gt;</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    source <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Twitter for Android"</span>, <span class="st">"Twitter for iPhone"</span>),</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    created_at <span class="sc">&gt;=</span> <span class="fu">as.POSIXct</span>(<span class="st">"2015-06-16"</span>, <span class="at">tz =</span> <span class="st">"UTC"</span>),</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    created_at <span class="sc">&lt;</span> <span class="fu">as.POSIXct</span>(<span class="st">"2017-03-09"</span>, <span class="at">tz =</span> <span class="st">"UTC"</span>)</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">clean_tweets</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">id =</span> id_str, created_at, <span class="at">device =</span> <span class="fu">str_remove</span>(source, <span class="st">"Twitter for "</span>), text)</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co"># Tweetovi s iPhonea nakon što se Android prestao koristiti</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>trump_tweets_later <span class="ot">&lt;-</span> trump_raw <span class="sc">|&gt;</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>    source <span class="sc">==</span> <span class="st">"Twitter for iPhone"</span>,</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>    created_at <span class="sc">&gt;=</span> <span class="fu">as.POSIXct</span>(<span class="st">"2017-03-26"</span>, <span class="at">tz =</span> <span class="st">"UTC"</span>),</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>    created_at <span class="sc">&lt;</span> <span class="fu">as.POSIXct</span>(<span class="st">"2018-01-01"</span>, <span class="at">tz =</span> <span class="st">"UTC"</span>)</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>  <span class="fu">clean_tweets</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">id =</span> id_str, created_at, text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Repozitorij nema licencu, a tweetovi nisu u javnom vlasništvu. Zato preuzete datoteke držimo samo na vlastitom računalu i ne objavljujemo ih zajedno s kodom.</p>
+<p>Iz preuzetih datoteka zadržali smo samo tweetove poslane s Androida i iPhonea u razdoblju od 16. lipnja 2015., kad je Trump objavio kandidaturu, do 8. ožujka 2017. U tom su se razdoblju redovito koristila oba uređaja, a nakon toga tweetovi su se objavljivali gotovo samo s iPhonea. Izostavili smo retweetove i tweetove koji počinju navodnikom jer je Trump tako često citirao tuđe tweetove pa njihov tekst nije njegov. Takvih je tweetova na Androidu bilo gotovo koliko i izvornih. Iz teksta smo uklonili i poveznice. Tako smo dobili podatkovni okvir <code>trump_tweets</code> s jednim tweetom po retku. Stupac <code>id</code> sadrži oznaku tweeta, stupac <code>created_at</code> vrijeme objave, stupac <code>device</code> uređaj, a stupac <code>text</code> tekst tweeta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj tweetova po uređaju</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>trump_tweets <span class="sc">|&gt;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(device)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  device      n
+  &lt;chr&gt;   &lt;int&gt;
+1 Android  2269
+2 iPhone   2270</code></pre>
+</div>
+</div>
+<p>S Androida je u tom razdoblju objavljeno 2269 tweetova, a s iPhonea 2270. Skupine su po broju tweetova gotovo jednake, ali, kao što ćemo vidjeti, ne i po broju riječi.</p>
+</div>
+</div>
+</div>
+<section id="leksička-raznolikost" class="level2" data-number="12.1">
+<h2 data-number="12.1" class="anchored" data-anchor-id="leksička-raznolikost"><span class="header-section-number">12.1</span> Leksička raznolikost</h2>
+<p><strong>Leksička raznolikost</strong> (engl. <em>lexical diversity</em>) pokazuje koliko je bogat rječnik kojim je tekst napisan. Tekst u kojem se iste riječi stalno ponavljaju ima malu leksičku raznolikost, a tekst u kojem se riječi rijetko ponavljaju veliku. Za mjerenje leksičke raznolikosti važno je razlikovati dva pojma. <strong>Pojavnice</strong> (engl. <em>tokens</em>) su sve riječi u tekstu, uključujući i ponovljene, a <strong>različnice</strong> (engl. <em>types</em>) su različite riječi. Rečenica <em>the people and the country</em> ima pet pojavnica, ali samo četiri različnice, jer se <em>the</em> pojavljuje dvaput.</p>
+<p>Najjednostavnija mjera leksičke raznolikosti je <strong>omjer različnica i pojavnica</strong> (engl. <em>type-token ratio</em>, TTR), odnosno broj različitih riječi podijeljen s ukupnim brojem riječi. Ako se nijedna riječ ne ponavlja, TTR je 1, a što se riječi više ponavljaju, to je manji. Tweetove najprije tokeniziramo na riječi, a zatim za svaki uređaj računamo broj pojavnica, broj različnica i njihov omjer. Za leksičku raznolikost ne uklanjamo zaustavne riječi jer i one pripadaju rječniku autora.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tokenizacija tweetova na riječi</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>trump_words <span class="ot">&lt;-</span> trump_tweets <span class="sc">|&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Pojavnice, različnice i TTR po uređaju</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>trump_words <span class="sc">|&gt;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">tokens =</span> <span class="fu">n</span>(),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">types =</span> <span class="fu">n_distinct</span>(word),</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">ttr =</span> types <span class="sc">/</span> tokens</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 4
+  device  tokens types    ttr
+  &lt;chr&gt;    &lt;int&gt; &lt;int&gt;  &lt;dbl&gt;
+1 Android  48939  4864 0.0994
+2 iPhone   30945  4473 0.145 </code></pre>
+</div>
+</div>
+<p>Tweetovi s Androida imaju 48.939 pojavnica i 4864 različnice, a tweetovi s iPhonea 30.945 pojavnice i 4473 različnica. Iako je tweetova s oba uređaja gotovo jednako mnogo, tweetovi s Androida u prosjeku su dulji, oko 22 riječi prema 14 na iPhoneu. TTR za Android iznosi 0,0994, a za iPhone 0,145. Na prvi pogled, dakle, tweetovi s iPhonea imaju bogatiji rječnik.</p>
+<p>Takav je zaključak, međutim, prenagljen jer TTR ovisi o duljini teksta. Na početku teksta gotovo je svaka riječ nova. Što je tekst dulji, to se više riječi ponavlja, osobito zaustavne riječi poput <em>the</em> i <em>and</em>, pa TTR pada. Duljem tekstu TTR je zato gotovo uvijek manji nego kraćem bez obzira na to kako je napisan. To možemo pokazati tako da TTR računamo kumulativno, riječ po riječ. Funkcija <code>row_number()</code> daje broj dotad pročitanih riječi, a funkcija <code>duplicated()</code> za svaku riječ pokazuje je li se već pojavila pa <code>cumsum(!duplicated(word))</code> daje broj dotad pročitanih različitih riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kumulativni TTR po uređaju</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>ttr_curve <span class="ot">&lt;-</span> trump_words <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">tokens =</span> <span class="fu">row_number</span>(),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">types =</span> <span class="fu">cumsum</span>(<span class="sc">!</span><span class="fu">duplicated</span>(word)),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">ttr =</span> types <span class="sc">/</span> tokens</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co"># TTR nakon 1000, 10.000 i 30.000 riječi</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>ttr_curve <span class="sc">|&gt;</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(tokens <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">1000</span>, <span class="dv">10000</span>, <span class="dv">30000</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(device, tokens, types, ttr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 4
+  device  tokens types   ttr
+  &lt;chr&gt;    &lt;int&gt; &lt;int&gt; &lt;dbl&gt;
+1 Android   1000   466 0.466
+2 iPhone    1000   475 0.475
+3 Android  10000  2036 0.204
+4 iPhone   10000  2228 0.223
+5 Android  30000  3622 0.121
+6 iPhone   30000  4363 0.145</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz kumulativnog TTR-a</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(ttr_curve, <span class="fu">aes</span>(<span class="at">x =</span> tokens, <span class="at">y =</span> ttr, <span class="at">colour =</span> device)) <span class="sc">+</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_log10</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_comma</span>()) <span class="sc">+</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Broj riječi (logaritamska skala)"</span>, <span class="at">y =</span> <span class="st">"TTR"</span>, <span class="at">colour =</span> <span class="st">"Uređaj"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_3_stil_i_slozenost_teksta_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Graf pokazuje da TTR za oba uređaja s duljinom teksta brzo pada. Nakon 1000 riječi iznosi 0,46 za Android i 0,48 za iPhone, nakon 10.000 riječi 0,20 i 0,22, a nakon 30.000 riječi 0,12 i 0,15. Dio razlike koju smo vidjeli u ukupnom TTR-u posljedica je, dakle, samo toga što je tekst s Androida dulji. Usporedimo li tekstove iste duljine, razlika je mnogo manja, iako ne nestaje.</p>
+<p>Zato se leksička raznolikost uspoređuje na tekstovima iste duljine. Jedan je način podijeliti tekst na odsječke s jednakim brojem riječi i izračunati TTR za svaki odsječak. Riječi svakog uređaja dijelimo na odsječke od 1000 uzastopnih riječi. Cjelobrojnim dijeljenjem rednog broja riječi s 1000 (<code>%/%</code>) dobivamo redni broj odsječka, a posljednji, nepotpuni odsječak izostavljamo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TTR za odsječke od 1000 riječi</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>ttr_chunks <span class="ot">&lt;-</span> trump_words <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chunk =</span> (<span class="fu">row_number</span>() <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">%/%</span> <span class="dv">1000</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device, chunk) <span class="sc">|&gt;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">==</span> <span class="dv">1000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ttr =</span> <span class="fu">n_distinct</span>(word) <span class="sc">/</span> <span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječni TTR odsječaka po uređaju</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>ttr_chunks <span class="sc">|&gt;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">chunks =</span> <span class="fu">n</span>(), <span class="at">mean_ttr =</span> <span class="fu">mean</span>(ttr), <span class="at">min_ttr =</span> <span class="fu">min</span>(ttr), <span class="at">max_ttr =</span> <span class="fu">max</span>(ttr))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  device  chunks mean_ttr min_ttr max_ttr
+  &lt;chr&gt;    &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;
+1 Android     48    0.450   0.398   0.489
+2 iPhone      30    0.453   0.382   0.509</code></pre>
+</div>
+</div>
+<p>Tekst s Androida dao je 48 odsječaka, a tekst s iPhonea 30. Prosječni TTR odsječaka iznosi 0,45 za Android i 0,453 za iPhone, a raspon vrijednosti za oba se uređaja preklapa. Kad se uspoređuju tekstovi iste duljine, razlika u leksičkoj raznolikosti gotovo nestaje.</p>
+<p>Drugi je način <strong>pomični prosjek omjera različnica i pojavnica</strong> (engl. <em>moving-average type-token ratio</em>, MATTR). Kroz tekst se pomiče prozor od određenog broja riječi, primjerice 100, za jednu riječ. Za svaki se položaj prozora izračuna TTR, a MATTR je prosjek svih tih vrijednosti. Budući da je prozor uvijek iste duljine, MATTR ne ovisi o duljini teksta. Može se izračunati jednostavnom funkcijom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Funkcija za izračun MATTR-a</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>mattr <span class="ot">&lt;-</span> <span class="cf">function</span>(words, <span class="at">window =</span> <span class="dv">100</span>) {</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Početni položaji prozora</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  starts <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(<span class="fu">length</span>(words) <span class="sc">-</span> window <span class="sc">+</span> <span class="dv">1</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Broj različitih riječi u svakom prozoru</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  types <span class="ot">&lt;-</span> <span class="fu">map_dbl</span>(starts, \(i) <span class="fu">n_distinct</span>(words[i<span class="sc">:</span>(i <span class="sc">+</span> window <span class="sc">-</span> <span class="dv">1</span>)]))</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Prosječni TTR svih prozora</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mean</span>(types <span class="sc">/</span> window)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="co"># MATTR po uređaju</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>trump_words <span class="sc">|&gt;</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mattr =</span> <span class="fu">mattr</span>(word, <span class="at">window =</span> <span class="dv">100</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  device  mattr
+  &lt;chr&gt;   &lt;dbl&gt;
+1 Android 0.775
+2 iPhone  0.756</code></pre>
+</div>
+</div>
+<p>MATTR s prozorom od 100 riječi iznosi 0,775 za Android i 0,756 za iPhone. Na kratkim dijelovima teksta tweetovi s Androida, dakle, imaju nešto raznolikiji rječnik, iako je kumulativni TTR na dugim dijelovima teksta bio veći za iPhone. Ta dva rezultata nisu proturječna jer mjere različite stvari. Tweetovi s iPhonea često sadrže iste ustaljene izraze i oznake, poput <em>thank you</em> i <em>#Trump2016</em> pa se riječi na kratkim razmacima ponavljaju. Istodobno se u njima spominju brojna mjesta, skupovi i osobe pa se na dugim razmacima stalno pojavljuju nove riječi. Leksička raznolikost, dakle, nije jedan broj, nego ovisi o tome na kolikom je dijelu teksta mjerimo.</p>
+<p>Paket <code>quanteda.textstats</code> sadrži funkciju <code>textstat_lexdiv()</code> koja računa velik broj mjera leksičke raznolikosti. Funkcija kao ulaz prima tokene iz paketa <code>quanteda</code>. Zato od odsječaka od 1000 riječi stvaramo korpus, tokeniziramo ga i računamo četiri mjere. Uz TTR i MATTR to su Carrollov korigirani TTR (CTTR), koji broj različnica dijeli s korijenom dvostrukog broja pojavnica kako bi smanjio ovisnost o duljini teksta, i Yuleov K, koji mjeri vjerojatnost da su dvije nasumično odabrane riječi iz teksta iste. Za razliku od ostalih mjera, veći K znači manju raznolikost.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tekst odsječaka od 1000 riječi</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>chunk_texts <span class="ot">&lt;-</span> trump_words <span class="sc">|&gt;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chunk =</span> (<span class="fu">row_number</span>() <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">%/%</span> <span class="dv">1000</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device, chunk) <span class="sc">|&gt;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">==</span> <span class="dv">1000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">text =</span> <span class="fu">paste</span>(word, <span class="at">collapse =</span> <span class="st">" "</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Mjere leksičke raznolikosti za svaki odsječak</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>lexdiv <span class="ot">&lt;-</span> <span class="fu">corpus</span>(chunk_texts, <span class="at">text_field =</span> <span class="st">"text"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens</span>() <span class="sc">|&gt;</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">textstat_lexdiv</span>(<span class="at">measure =</span> <span class="fu">c</span>(<span class="st">"TTR"</span>, <span class="st">"CTTR"</span>, <span class="st">"K"</span>, <span class="st">"MATTR"</span>), <span class="at">MATTR_window =</span> <span class="dv">100</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">device =</span> chunk_texts<span class="sc">$</span>device)</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosjek mjera po uređaju</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>lexdiv <span class="sc">|&gt;</span></span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(TTR, CTTR, K, MATTR), mean))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  device    TTR  CTTR     K MATTR
+  &lt;chr&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 Android 0.447  9.93  66.8 0.772
+2 iPhone  0.449  9.96  68.7 0.752</code></pre>
+</div>
+</div>
+<p>Sve četiri mjere daju sličnu sliku. TTR iznosi 0,447 za Android i 0,449 za iPhone, a vrijednosti se malo razlikuju od onih koje smo izračunali sami jer <code>quanteda</code> neke riječi tokenizira drugačije od paketa <code>tidytext</code>. CTTR je 9,93 za Android i 9,96 za iPhone, a Yuleov K 66,8 i 68,7 pa ni prema jednoj od tih mjera razlika nije velika. MATTR je i ovdje nešto veći za Android (0,771 prema 0,752). Leksička raznolikost, dakle, ne razlikuje dobro tweetove s dva uređaja. Ako ih je pisalo više autora, onda razlike među njima treba tražiti negdje drugdje.</p>
+</section>
+<section id="čitljivost" class="level2" data-number="12.2">
+<h2 data-number="12.2" class="anchored" data-anchor-id="čitljivost"><span class="header-section-number">12.2</span> Čitljivost</h2>
+<p><strong>Čitljivost</strong> (engl. <em>readability</em>) pokazuje koliko je tekst lako pročitati i razumjeti. Formule za čitljivost razvijene su sredinom 20. stoljeća u SAD-u kako bi se procijenilo jesu li školski udžbenici, novinski članci ili vojni priručnici primjereni čitateljima kojima su namijenjeni. Sve se temelje na dvije pretpostavke. Duge rečenice teže je pratiti od kratkih, a duge riječi teže je razumjeti od kratkih. Duljina riječi pritom se obično mjeri brojem slogova.</p>
+<p>Najpoznatija je <strong>Fleschova formula lakoće čitanja</strong> (engl. <em>Flesch Reading Ease</em>).</p>
+<p><span class="math inline">\(\text{Flesch} = 206{,}835 - 1{,}015 \cdot \frac{\text{broj riječi}}{\text{broj rečenica}} - 84{,}6 \cdot \frac{\text{broj slogova}}{\text{broj riječi}}\)</span></p>
+<p>Vrijednosti se obično kreću od 0 do 100, a veća vrijednost znači da je tekst lakše čitati. Tekst s vrijednošću od 60 do 70 razumije prosječan petnaestogodišnjak, a tekst s vrijednošću ispod 30 uglavnom samo visokoobrazovani čitatelji. Iz iste je formule izvedena <strong>Flesch-Kincaidova razina</strong> (engl. <em>Flesch-Kincaid Grade Level</em>) koja iste sastojke preračunava u razred američke škole čiji bi učenik trebao razumjeti tekst.</p>
+<p><span class="math inline">\(\text{Flesch-Kincaid} = 0{,}39 \cdot \frac{\text{broj riječi}}{\text{broj rečenica}} + 11{,}8 \cdot \frac{\text{broj slogova}}{\text{broj riječi}} - 15{,}59\)</span></p>
+<p>Kod te mjere veća vrijednost znači teži tekst. Vrijednost od 8 znači, primjerice, da bi tekst trebao razumjeti učenik osmog razreda.</p>
+<p>Obje formule možemo izračunati sami. Tweetove najprije tokeniziramo na rečenice, a zatim rečenice na riječi. Pritom svakoj rečenici dajemo redni broj kako bismo mogli prebrojati rečenice. Broj slogova svake riječi računamo funkcijom <code>nsyllable()</code> iz istoimenog paketa. Ona slogove broji prema rječniku izgovora engleskih riječi, a za riječi kojih nema u rječniku procjenjuje ih prema slovima. Za brojeve vraća <code>NA</code> pa njih pri zbrajanju izostavljamo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tokenizacija na rečenice, a zatim na riječi</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>trump_syllables <span class="ot">&lt;-</span> trump_tweets <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(sentence, text, <span class="at">token =</span> <span class="st">"sentences"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">sentence_id =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, sentence) <span class="sc">|&gt;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">syllables =</span> <span class="fu">nsyllable</span>(word))</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Sastojci formula i čitljivost po uređaju</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>trump_syllables <span class="sc">|&gt;</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">sentences =</span> <span class="fu">n_distinct</span>(sentence_id),</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">words =</span> <span class="fu">n</span>(),</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">syllables =</span> <span class="fu">sum</span>(syllables, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">words_per_sentence =</span> words <span class="sc">/</span> sentences,</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">syllables_per_word =</span> syllables <span class="sc">/</span> words,</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">flesch =</span> <span class="fl">206.835</span> <span class="sc">-</span> <span class="fl">1.015</span> <span class="sc">*</span> words_per_sentence <span class="sc">-</span> <span class="fl">84.6</span> <span class="sc">*</span> syllables_per_word,</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">flesch_kincaid =</span> <span class="fl">0.39</span> <span class="sc">*</span> words_per_sentence <span class="sc">+</span> <span class="fl">11.8</span> <span class="sc">*</span> syllables_per_word <span class="sc">-</span> <span class="fl">15.59</span></span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 8
+  device  sentences words syllables words_per_sentence syllables_per_word flesch
+  &lt;chr&gt;       &lt;int&gt; &lt;int&gt;     &lt;int&gt;              &lt;dbl&gt;              &lt;dbl&gt;  &lt;dbl&gt;
+1 Android      4660 48939     73205              10.5                1.50   69.6
+2 iPhone       4500 30945     51496               6.88               1.66   59.1
+# ℹ 1 more variable: flesch_kincaid &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Tweetovi s Androida imaju 4660 rečenica, a tweetovi s iPhonea 4500. Rečenice s Androida dulje su, s prosječno 10,5 riječi prema 6,88 na iPhoneu, ali su riječi s iPhonea dulje, s prosječno 1,5 slogova prema 1,66 na Androidu. Fleschova vrijednost za Android iznosi 69,6, a za iPhone 59,1 pa je prema njoj tekst s Androida lakše čitati. Flesch-Kincaidova razina iznosi 6,16 za Android i 6,73 za iPhone pa za oba uređaja odgovara razini šestog ili sedmog razreda. Iako tweetovi s Androida imaju dulje rečenice, obje formule pokazuju da je tekst s iPhonea nešto teži jer obje veću težinu daju duljini riječi. Duljina riječi u Fleschovoj se formuli množi s 84,6, a duljina rečenica samo s 1,015.</p>
+<p>Odakle dolaze dulje riječi na iPhoneu? Odgovor je u oznakama (engl. <em>hashtags</em>). Na iPhoneu je 5,4 % riječi oznaka, a na Androidu manje od 0,1 %. Funkcija <code>unnest_tokens()</code> uklanja znak <code>#</code>, ali oznaku ostavlja kao jednu riječ pa se <em>#MakeAmericaGreatAgain</em>, koja se na iPhoneu pojavljuje 260 puta broji kao jedna riječ s osam slogova. Formula takvu riječ smatra jednako teškom kao neku dugačku stručnu riječ, iako je čitatelj prepoznaje kao poznati slogan.</p>
+<p>Paket <code>quanteda.textstats</code> sadrži funkciju <code>textstat_readability()</code> koja računa više od 40 mjera čitljivosti. Uz Fleschovu formulu i Flesch-Kincaidovu razinu računamo još dvije česte mjere. <strong>Gunningov indeks magle</strong> (engl. <em>Gunning Fog Index</em>) i <strong>SMOG</strong> (engl. <em>Simple Measure of Gobbledygook</em>) umjesto prosječnog broja slogova broje riječi s tri sloga ili više, a rezultat, kao i Flesch-Kincaidova razina, odgovara broju godina školovanja potrebnih za razumijevanje teksta. Tweetove svakog uređaja spajamo u jedan dokument i od njih stvaramo korpus.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Svi tweetovi jednog uređaja kao jedan dokument</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>device_texts <span class="ot">&lt;-</span> trump_tweets <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">text =</span> <span class="fu">paste</span>(text, <span class="at">collapse =</span> <span class="st">" "</span>))</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Mjere čitljivosti po uređaju</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="fu">corpus</span>(device_texts, <span class="at">docid_field =</span> <span class="st">"device"</span>, <span class="at">text_field =</span> <span class="st">"text"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">textstat_readability</span>(<span class="at">measure =</span> <span class="fu">c</span>(<span class="st">"Flesch"</span>, <span class="st">"Flesch.Kincaid"</span>, <span class="st">"FOG"</span>, <span class="st">"SMOG"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  document   Flesch Flesch.Kincaid       FOG     SMOG
+1  Android 67.50725       6.703523  9.773862 10.09693
+2   iPhone 54.35670       8.065922 11.178691 10.71322</code></pre>
+</div>
+</div>
+<p>Fleschova vrijednost iznosi 67,5 za Android i 54,4 za iPhone, a Flesch-Kincaidova razina 6,7 i 8,1. Vrijednosti se malo razlikuju od onih koje smo izračunali sami jer <code>quanteda</code> rečenice, riječi i slogove broji na drugačiji način, ali je odnos među uređajima jednak. I ostale dvije mjere pokazuju da je tekst s iPhonea nešto teži. Indeks magle iznosi 9,8 za Android i 11,2 za iPhone, a SMOG 10,1 i 10,7.</p>
+<p>Mjere čitljivosti treba računati na dovoljno dugim tekstovima. Na jednom tweetu koji ima tek jednu ili dvije rečenice formula može dati besmislene vrijednosti. To se vidi kad čitljivost izračunamo za svaki tweet posebno.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fleschova vrijednost za svaki tweet</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>tweet_readability <span class="ot">&lt;-</span> <span class="fu">corpus</span>(trump_tweets, <span class="at">docid_field =</span> <span class="st">"id"</span>, <span class="at">text_field =</span> <span class="st">"text"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">textstat_readability</span>(<span class="at">measure =</span> <span class="st">"Flesch"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">device =</span> trump_tweets<span class="sc">$</span>device, <span class="at">text =</span> trump_tweets<span class="sc">$</span>text)</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Tweetovi s najmanjom i najvećom vrijednošću</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>tweet_readability <span class="sc">|&gt;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(Flesch) <span class="sc">|&gt;</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, (<span class="fu">n</span>() <span class="sc">-</span> <span class="dv">2</span>)<span class="sc">:</span><span class="fu">n</span>())) <span class="sc">|&gt;</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(device, Flesch, text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  device Flesch text                   
+  &lt;chr&gt;   &lt;dbl&gt; &lt;chr&gt;                  
+1 iPhone  -471. #MakeAmericaGreatAgain 
+2 iPhone  -471. #HappyNewYearAmerica!  
+3 iPhone  -471. #MakeAmericaGreatAgain!
+4 iPhone   121. Thank you! #Trump2016  
+5 iPhone   121. Thank you! #Trump2016  
+6 iPhone   121. Thanks!                </code></pre>
+</div>
+</div>
+<p>Tweet <em>Unbelievable.</em> ima Fleschovu vrijednost od -217, a <em>THANK YOU!</em> i <em>Thanks!</em> oko 121, iako bi obje vrijednosti trebale biti između 0 i 100. Riječ <em>unbelievable</em> ima pet slogova, a kad se rečenica sastoji od samo jedne takve riječi, formula je proglašava iznimno teškom. Za pouzdanu procjenu čitljivosti potrebno je, dakle, barem nekoliko stotina riječi.</p>
+<p>Čitljivost možemo pratiti i kroz vrijeme. Tweetove spajamo u dokumente po uređaju i mjesecu, a funkcijom <code>floor_date()</code> iz paketa <code>lubridate</code> vrijeme objave zaokružujemo na prvi dan u mjesecu. Kako bi procjene bile pouzdanije, zadržavamo samo mjesece u kojima je s uređaja objavljeno barem 20 tweetova.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tweetovi spojeni po uređaju i mjesecu</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>monthly_texts <span class="ot">&lt;-</span> trump_tweets <span class="sc">|&gt;</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">month =</span> <span class="fu">floor_date</span>(created_at, <span class="st">"month"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device, month) <span class="sc">|&gt;</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">text =</span> <span class="fu">paste</span>(text, <span class="at">collapse =</span> <span class="st">" "</span>), <span class="at">tweets =</span> <span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(tweets <span class="sc">&gt;=</span> <span class="dv">20</span>)</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Flesch-Kincaidova razina po mjesecima</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>monthly_readability <span class="ot">&lt;-</span> monthly_texts <span class="sc">|&gt;</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">flesch_kincaid =</span> <span class="fu">corpus</span>(monthly_texts, <span class="at">text_field =</span> <span class="st">"text"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">textstat_readability</span>(<span class="at">measure =</span> <span class="st">"Flesch.Kincaid"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>      <span class="fu">pull</span>(Flesch.Kincaid)</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(monthly_readability, <span class="fu">aes</span>(<span class="at">x =</span> month, <span class="at">y =</span> flesch_kincaid, <span class="at">colour =</span> device)) <span class="sc">+</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">as.POSIXct</span>(<span class="st">"2016-11-08"</span>, <span class="at">tz =</span> <span class="st">"UTC"</span>), <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Flesch-Kincaidova razina"</span>, <span class="at">colour =</span> <span class="st">"Uređaj"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_3_stil_i_slozenost_teksta_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Graf pokazuje da se tweetovi s dvaju uređaja razlikuju i u tome kako se njihova čitljivost mijenja. Flesch-Kincaidova razina tweetova s Androida kroz cijelo je razdoblje razmjerno stabilna. Tijekom kampanje uglavnom se kreće između 6,0 i 6,8, a nakon izbora, označenih isprekidanom crtom, između 7,3 i 7,7. Razina tweetova s iPhonea, naprotiv, kroz kampanju raste. Do svibnja 2016. kreće se između 6,3 i 7,5, od ljeta 2016. iznad 8, u listopadu 2016. iznosi 8,7, a u veljači 2017. doseže čak 10,4. Tweetovi s iPhonea, dakle, postaju sve složeniji, a što je u skladu s pretpostavkom da ih je pisalo osoblje koje se sve više bavilo službenom komunikacijom kampanje, a zatim i predsjednika. Formula, međutim, ne može reći je li tome razlog promjena autora ili promjena teme. Nakon izbora tweetovi s iPhonea češće govore o imenovanjima, sastancima i zakonima, a ti su tekstovi, bez obzira na autora, puni dugih riječi.</p>
+<p>To je i opće ograničenje formula za čitljivost. One mjere samo površinu teksta, duljinu rečenica i riječi, a ne i to koliko je tekst zaista razumljiv. Kratka rečenica s nepoznatim riječima može biti teža od duge rečenice s poznatim riječima, a formule to ne vide. Uz to, formule su razvijene za engleski jezik pa se njihovi koeficijenti ne mogu izravno primijeniti na druge jezike u kojima su riječi prosječno dulje ili se slogovi broje drugačije.</p>
+</section>
+<section id="stilometrija" class="level2" data-number="12.3">
+<h2 data-number="12.3" class="anchored" data-anchor-id="stilometrija"><span class="header-section-number">12.3</span> Stilometrija</h2>
+<p><strong>Stilometrija</strong> (engl. <em>stylometry</em>) mjeri stil kojim je tekst napisan, najčešće kako bi utvrdila tko je njegov autor. Polazi od pretpostavke da svaki autor ima prepoznatljive navike kojih uglavnom nije ni svjestan. Pritom se ne promatraju riječi koje nose sadržaj jer one ovise o temi teksta, nego najčešće riječi u tekstu, a to su uglavnom <strong>funkcijske riječi</strong> poput članova, prijedloga, veznika i zamjenica. Svi autori koriste riječi <em>the</em>, <em>and</em> ili <em>that</em>, ali ih ne koriste jednako često, a ta je učestalost kod istog autora razmjerno stalna bez obzira na to o čemu piše.</p>
+<p>Postupak koji ćemo provesti ima četiri koraka:</p>
+<ol type="1">
+<li><p>tekst dijelimo na odsječke iste duljine,</p></li>
+<li><p>za svaki odsječak računamo relativnu učestalost najčešćih funkcijskih riječi,</p></li>
+<li><p>učestalosti standardiziramo kako bi sve riječi imale jednaku težinu,</p></li>
+<li><p>računamo udaljenost među odsječcima i provjeravamo grupiraju li se odsječci prema autoru.</p></li>
+</ol>
+<section id="učestalost-funkcijskih-riječi" class="level3" data-number="12.3.1">
+<h3 data-number="12.3.1" class="anchored" data-anchor-id="učestalost-funkcijskih-riječi"><span class="header-section-number">12.3.1</span> Učestalost funkcijskih riječi</h3>
+<p>Kao i u analizi leksičke raznolikosti, tekst svakog uređaja dijelimo na odsječke od 1000 uzastopnih riječi. Odsječke označavamo nazivom uređaja i rednim brojem odsječka, primjerice <em>Android 01</em>. Funkcija <code>str_pad()</code> broju dodaje nulu na početak kako bi se oznake ispravno poredale.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi podijeljene na odsječke od 1000 riječi</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>trump_chunks <span class="ot">&lt;-</span> trump_words <span class="sc">|&gt;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device) <span class="sc">|&gt;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chunk =</span> <span class="fu">paste</span>(device, <span class="fu">str_pad</span>((<span class="fu">row_number</span>() <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">%/%</span> <span class="dv">1000</span> <span class="sc">+</span> <span class="dv">1</span>, <span class="at">width =</span> <span class="dv">2</span>, <span class="at">pad =</span> <span class="st">"0"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk) <span class="sc">|&gt;</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">==</span> <span class="dv">1000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Kao funkcijske riječi koristimo popis zaustavnih riječi <em>snowball</em>, jedan od tri popisa u podatkovnom okviru <code>stop_words</code> iz paketa <code>tidytext</code>. Taj popis sadrži samo funkcijske riječi, za razliku od drugih dvaju popisa, u kojima su i neke riječi sa sadržajem, poput <em>thank</em>, <em>great</em> ili <em>new</em>. One bi u tweetovima tima za kampanju bile česte zbog teme, a ne zbog stila. Od funkcijskih riječi zadržavamo 100 najčešćih u tweetovima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 100 najčešćih funkcijskih riječi</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>function_words <span class="ot">&lt;-</span> trump_words <span class="sc">|&gt;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word <span class="sc">%in%</span> <span class="fu">filter</span>(stop_words, lexicon <span class="sc">==</span> <span class="st">"snowball"</span>)<span class="sc">$</span>word) <span class="sc">|&gt;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">sort =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">100</span>) <span class="sc">|&gt;</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(word)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>function_words</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [1] "the"     "to"      "and"     "in"      "a"       "i"       "of"     
+  [8] "is"      "you"     "on"      "for"     "be"      "at"      "that"   
+ [15] "me"      "with"    "it"      "we"      "are"     "have"    "my"     
+ [22] "so"      "was"     "not"     "all"     "he"      "by"      "our"    
+ [29] "very"    "out"     "has"     "this"    "they"    "from"    "again"  
+ [36] "who"     "am"      "no"      "as"      "but"     "about"   "his"    
+ [43] "she"     "her"     "your"    "more"    "do"      "would"   "should" 
+ [50] "if"      "up"      "when"    "what"    "an"      "or"      "been"   
+ [57] "their"   "had"     "why"     "than"    "don't"   "them"    "only"   
+ [64] "how"     "there"   "did"     "over"    "him"     "were"    "against"
+ [71] "after"   "being"   "because" "down"    "doing"   "can't"   "which"  
+ [78] "into"    "other"   "doesn't" "does"    "off"     "where"   "didn't" 
+ [85] "such"    "here"    "most"    "before"  "it's"    "then"    "too"    
+ [92] "could"   "while"   "some"    "those"   "same"    "won't"   "i'm"    
+ [99] "its"     "these"  </code></pre>
+</div>
+</div>
+<p>Najčešće su funkcijske riječi <em>the</em>, <em>to</em>, <em>and</em>, <em>a</em> i <em>in</em>. Zatim za svaki odsječak brojimo koliko se puta pojavljuje svaka od tih riječi. Funkcija <code>complete()</code> iz paketa <code>tidyr</code> dodaje retke s nulom za riječi koje se u nekom odsječku ne pojavljuju jer i to što autor neku riječ ne koristi govori nešto o njegovu stilu. Budući da svaki odsječak ima točno 1000 riječi, broj pojavljivanja ujedno je i relativna učestalost riječi na 1000 riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učestalost funkcijskih riječi u svakom odsječku</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>chunk_freq <span class="ot">&lt;-</span> trump_chunks <span class="sc">|&gt;</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word <span class="sc">%in%</span> function_words) <span class="sc">|&gt;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(device, chunk, word) <span class="sc">|&gt;</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">complete</span>(<span class="fu">nesting</span>(device, chunk), word, <span class="at">fill =</span> <span class="fu">list</span>(<span class="at">n =</span> <span class="dv">0</span>))</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječna učestalost na 1000 riječi po uređaju</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>chunk_freq <span class="sc">|&gt;</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(device, word) <span class="sc">|&gt;</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">n =</span> <span class="fu">mean</span>(n), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> device, <span class="at">values_from =</span> n) <span class="sc">|&gt;</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">log_ratio =</span> <span class="fu">log2</span>(Android <span class="sc">/</span> iPhone)) <span class="sc">|&gt;</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(log_ratio) <span class="sc">|&gt;</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">8</span>, (<span class="fu">n</span>() <span class="sc">-</span> <span class="dv">7</span>)<span class="sc">:</span><span class="fu">n</span>()))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 16 × 4
+   word    Android iPhone log_ratio
+   &lt;chr&gt;     &lt;dbl&gt;  &lt;dbl&gt;     &lt;dbl&gt;
+ 1 you       5.56  26.3      -2.24 
+ 2 here      0.208  0.967    -2.21 
+ 3 your      1.17   3.77     -1.69 
+ 4 it's      0.417  0.733    -0.816
+ 5 i'm       0.312  0.533    -0.771
+ 6 an        1.29   2.07     -0.678
+ 7 we        4.56   6.83     -0.583
+ 8 from      2.67   3.97     -0.573
+ 9 being     1.25   0.5       1.32 
+10 so        6.15   2.43      1.34 
+11 other     1.02   0.4       1.35 
+12 before    0.688  0.267     1.37 
+13 but       3.38   1.23      1.45 
+14 because   1.25   0.433     1.53 
+15 were      1.48   0.5       1.56 
+16 against   1.46   0.367     1.99 </code></pre>
+</div>
+</div>
+<p>Stupac <code>log_ratio</code> sadrži logaritam omjera učestalosti s bazom 2. Pozitivna vrijednost znači da je riječ češća na Androidu, a negativna da je češća na iPhoneu. Vrijednost 1 znači da je riječ dvostruko češća na Androidu, a -1 da je dvostruko češća na iPhoneu. Razlike su velike. Tweetovi s iPhonea gotovo pet puta češće sadrže riječi <em>you</em> (26,3 prema 5,5 pojavljivanja na 1000 riječi) i <em>here</em> te tri puta češće riječ <em>your</em>. Oni se, dakle, obraćaju izravno čitatelju, često zahvaljujući (<em>thank you</em>) ili pozivajući na skupove (<em>join us</em>, <em>see you</em>). Tweetovi s Androida, naprotiv, gotovo četiri puta češće sadrže riječ <em>against</em>, a tri puta češće riječi <em>were</em>, <em>because</em> i <em>but</em>. Riječi <em>so</em>, <em>other</em>, <em>before</em> i <em>being</em> na Androidu su više nego dvostruko češće. To su riječi kojima se pripovijeda, obrazlaže i suprotstavlja. Već i ova usporedba pokazuje dva različita načina pisanja, iako su sve te riječi funkcijske.</p>
+</section>
+<section id="udaljenost-među-odsječcima" class="level3" data-number="12.3.2">
+<h3 data-number="12.3.2" class="anchored" data-anchor-id="udaljenost-među-odsječcima"><span class="header-section-number">12.3.2</span> Udaljenost među odsječcima</h3>
+<p>Neke su funkcijske riječi mnogo češće od drugih. Riječ <em>the</em> pojavljuje se dvadesetak puta na 1000 riječi, a riječ <em>against</em> jedanput. Kad bismo udaljenost među odsječcima računali izravno iz učestalosti, česte bi riječi u potpunosti nadjačale rijetke. Zato učestalosti najprije <strong>standardiziramo</strong>. Za svaku riječ od učestalosti u odsječku oduzimamo prosječnu učestalost te riječi u svim odsječcima i razliku dijelimo sa standardnom devijacijom. Dobivena <strong>z-vrijednost</strong> pokazuje za koliko se standardnih devijacija učestalost riječi u odsječku razlikuje od prosjeka pa sve riječi dobivaju jednaku težinu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Standardizacija učestalosti</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>chunk_z <span class="ot">&lt;-</span> chunk_freq <span class="sc">|&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(word) <span class="sc">|&gt;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">z =</span> (n <span class="sc">-</span> <span class="fu">mean</span>(n)) <span class="sc">/</span> <span class="fu">sd</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica z-vrijednosti s jednim odsječkom po retku</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>z_matrix <span class="ot">&lt;-</span> chunk_z <span class="sc">|&gt;</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(chunk, word, z) <span class="sc">|&gt;</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> word, <span class="at">values_from =</span> z) <span class="sc">|&gt;</span></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">column_to_rownames</span>(<span class="st">"chunk"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.matrix</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Udaljenost među odsječcima računamo mjerom <strong>Burrowsova Delta</strong>, najpoznatijom mjerom udaljenosti u stilometriji. Delta je prosječna apsolutna razlika z-vrijednosti dva odsječaka po svim riječima.</p>
+<p><span class="math inline">\(\Delta(A, B) = \frac{1}{n} \sum_{i=1}^{n} |z_i(A) - z_i(B)|\)</span></p>
+<p>U formuli <em>n</em> označava broj riječi, a <em>z<sub>i</sub></em>(<em>A</em>) i <em>z<sub>i</sub></em>(<em>B</em>) z-vrijednosti riječi <em>i</em> u odsječcima <em>A</em> i <em>B</em>. Što je Delta manja, to su odsječci stilski sličniji. Delta je zapravo manhattanska udaljenost podijeljena s brojem riječi pa je možemo izračunati funkcijom <code>dist()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Burrowsova Delta među svim parovima odsječaka</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>delta <span class="ot">&lt;-</span> <span class="fu">dist</span>(z_matrix, <span class="at">method =</span> <span class="st">"manhattan"</span>) <span class="sc">/</span> <span class="fu">ncol</span>(z_matrix)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="grupiranje-odsječaka" class="level3" data-number="12.3.3">
+<h3 data-number="12.3.3" class="anchored" data-anchor-id="grupiranje-odsječaka"><span class="header-section-number">12.3.3</span> Grupiranje odsječaka</h3>
+<p>Ako se stil tweetova s dva uređaja razlikuje, odsječci s istog uređaja trebali bi biti međusobno bliži nego odsječci s različitih uređaja. To provjeravamo <strong>hijerarhijskom klasterskom analizom</strong>. Funkcija <code>hclust()</code> najprije spaja dva najbliža odsječka, zatim sljedeća dva najbliža odsječka ili skupine i tako dalje, dok svi odsječci ne budu u jednoj skupini. Argument <code>method = "ward.D2"</code> određuje Wardovu metodu koja odsječke spaja tako da skupine budu što ujednačenije. Rezultat se prikazuje <strong>dendrogramom</strong>, stablom u kojem visina na kojoj se dvije grane spajaju pokazuje koliko su udaljene.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Hijerarhijska klasterska analiza</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>trump_clusters <span class="ot">&lt;-</span> <span class="fu">hclust</span>(delta, <span class="at">method =</span> <span class="st">"ward.D2"</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Dendrogram</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trump_clusters, <span class="at">cex =</span> <span class="fl">0.6</span>, <span class="at">main =</span> <span class="st">""</span>, <span class="at">xlab =</span> <span class="st">""</span>, <span class="at">sub =</span> <span class="st">""</span>, <span class="at">ylab =</span> <span class="st">"Visina"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_3_stil_i_slozenost_teksta_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Dendrogram se već na najvišoj razini dijeli na dvije grane. Jedna sadrži svih 49 odsječaka s Androida, a druga svih 30 odsječaka s iPhonea, pa se nijedan odsječak nije našao u skupini drugog uređaja. To možemo provjeriti i funkcijom <code>cutree()</code> koja stablo dijeli na zadani broj skupina.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Podjela odsječaka u dvije skupine</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">chunk =</span> <span class="fu">names</span>(<span class="fu">cutree</span>(trump_clusters, <span class="at">k =</span> <span class="dv">2</span>)),</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">cluster =</span> <span class="fu">cutree</span>(trump_clusters, <span class="at">k =</span> <span class="dv">2</span>)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">device =</span> <span class="fu">word</span>(chunk, <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(device, cluster)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  device  cluster     n
+  &lt;chr&gt;     &lt;int&gt; &lt;int&gt;
+1 Android       1    47
+2 Android       2     1
+3 iPhone        2    30</code></pre>
+</div>
+</div>
+<p>Drugi je način prikaza <strong>analiza glavnih komponenti</strong> (engl. <em>principal component analysis</em>, PCA). Ona 100 varijabli, z-vrijednosti funkcijskih riječi, sažima u manji broj novih varijabli, glavnih komponenti, koje zadržavaju što više razlika među odsječcima. Prve dvije komponente možemo prikazati na grafu na kojem je svaki odsječak jedna točka. Analizu provodimo funkcijom <code>prcomp()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Analiza glavnih komponenti</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>trump_pca <span class="ot">&lt;-</span> <span class="fu">prcomp</span>(z_matrix)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio varijance koji objašnjavaju prve tri komponente</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(trump_pca)<span class="sc">$</span>importance[, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                            PC1     PC2      PC3
+Standard deviation     3.384721 2.37781 2.084256
+Proportion of Variance 0.114560 0.05654 0.043440
+Cumulative Proportion  0.114560 0.17110 0.214540</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz prvih dviju komponenti</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>trump_pca<span class="sc">$</span>x <span class="sc">|&gt;</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>(<span class="at">rownames =</span> <span class="st">"chunk"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">device =</span> <span class="fu">word</span>(chunk, <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> PC1, <span class="at">y =</span> PC2, <span class="at">colour =</span> device)) <span class="sc">+</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Prva glavna komponenta"</span>, <span class="at">y =</span> <span class="st">"Druga glavna komponenta"</span>, <span class="at">colour =</span> <span class="st">"Uređaj"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_3_stil_i_slozenost_teksta_files/figure-html/unnamed-chunk-22-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Prva glavna komponenta objašnjava 11,4 % varijance, a druga 5,7 %. To nije mnogo jer se odsječci razlikuju na mnogo načina, no prva komponenta gotovo savršeno razdvaja uređaje. Odsječci s Androida nalaze se desno, a odsječci s iPhonea lijevo, a pri čemu su odsječci s iPhonea raspršeniji. Koje riječi određuju prvu komponentu možemo vidjeti iz njezinih <strong>opterećenja</strong> (engl. <em>loadings</em>) koja se nalaze u elementu <code>rotation</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s najvećim negativnim i pozitivnim opterećenjima na prvoj komponenti</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>trump_pca<span class="sc">$</span>rotation[, <span class="st">"PC1"</span>] <span class="sc">|&gt;</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sort</span>() <span class="sc">|&gt;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  (\(x) <span class="fu">c</span>(<span class="fu">head</span>(x, <span class="dv">6</span>), <span class="fu">tail</span>(x, <span class="dv">6</span>)))()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       you       your       here         we         in        out        not 
+-0.2487777 -0.1617688 -0.1399800 -0.1267584 -0.1246086 -0.1011184  0.1737539 
+       and         so        the         is       that 
+ 0.1861221  0.1891312  0.1988223  0.2037662  0.2260301 </code></pre>
+</div>
+</div>
+<p>Na strani iPhonea najveća opterećenja imaju riječi <em>you</em>, <em>your</em>, <em>here</em>, <em>we</em>, <em>in</em> i <em>from</em>, a na strani Androida <em>that</em>, <em>the</em>, <em>is</em>, <em>so</em>, <em>a</em> i <em>not</em>. To su iste riječi koje smo uočili i usporedbom učestalosti. Prva komponenta, dakle, razdvaja stil izravnog obraćanja čitatelju od stila pripovijedanja i tumačenja.</p>
+</section>
+<section id="pripisivanje-autorstva" class="level3" data-number="12.3.4">
+<h3 data-number="12.3.4" class="anchored" data-anchor-id="pripisivanje-autorstva"><span class="header-section-number">12.3.4</span> Pripisivanje autorstva</h3>
+<p>Klasterska analiza i analiza glavnih komponenti pokazuju da se odsječci s dva uređaja stilski razlikuju. Stilometrija se, međutim, najčešće koristi kako bi se tekst nepoznatog autora pripisao jednom od poznatih autora. Najjednostavniji je postupak izračunati prosječnu Deltu između novog teksta i tekstova svakog poznatog autora te tekst pripisati onom autoru kojem je u prosjeku najbliži.</p>
+<p>Prije nego što postupak primijenimo na tekstove nepoznatog autora, provjeravamo koliko je točan na tekstovima čiji autor, odnosno uređaj, znamo. Svaki odsječak pritom pripisujemo uređaju čijim je ostalim odsječcima u prosjeku najbliži. Matricu udaljenosti najprije pretvaramo u uredan podatkovni okvir s jednim parom odsječaka po retku i izostavljamo udaljenost odsječka od samog sebe.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udaljenosti među odsječcima u urednom obliku</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>delta_pairs <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(delta) <span class="sc">|&gt;</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>(<span class="at">rownames =</span> <span class="st">"chunk1"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>chunk1, <span class="at">names_to =</span> <span class="st">"chunk2"</span>, <span class="at">values_to =</span> <span class="st">"delta"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(chunk1 <span class="sc">!=</span> chunk2) <span class="sc">|&gt;</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">device1 =</span> <span class="fu">word</span>(chunk1, <span class="dv">1</span>), <span class="at">device2 =</span> <span class="fu">word</span>(chunk2, <span class="dv">1</span>))</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječna udaljenost svakog odsječka od odsječaka svakog uređaja</span></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>delta_known <span class="ot">&lt;-</span> delta_pairs <span class="sc">|&gt;</span></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk1, device1, device2) <span class="sc">|&gt;</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_delta =</span> <span class="fu">mean</span>(delta), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Pripisivanje uređaju s najmanjom prosječnom udaljenošću</span></span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>delta_known <span class="sc">|&gt;</span></span>
+<span id="cb38-15"><a href="#cb38-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk1) <span class="sc">|&gt;</span></span>
+<span id="cb38-16"><a href="#cb38-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_min</span>(mean_delta) <span class="sc">|&gt;</span></span>
+<span id="cb38-17"><a href="#cb38-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb38-18"><a href="#cb38-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(device1, <span class="at">predicted =</span> device2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  device1 predicted     n
+  &lt;chr&gt;   &lt;chr&gt;     &lt;int&gt;
+1 Android Android      41
+2 Android iPhone        7
+3 iPhone  iPhone       30</code></pre>
+</div>
+</div>
+<p>Svih 30 odsječaka s iPhonea ispravno je pripisano iPhoneu, a od 48 odsječaka s Androida njih 41 Androidu, a 7 iPhoneu. Ukupno je, dakle, ispravno pripisano 71 od 78 odsječaka. Postupak je, dakle, prilično točan, iako ne savršen. Pogrešno pripisani odsječci s Androida stilom su negdje između dvaju uređaja pa su gotovo jednako udaljeni od odsječaka oba uređaja, a što ćemo vidjeti i na grafu u nastavku.</p>
+<p>Sada postupak možemo primijeniti na tweetove čiji autor nije poznat. Nakon ožujka 2017. Trump je tweetove objavljivao samo s iPhonea pa se iz uređaja više ne može zaključiti tko je tweet napisao. Podatkovni okvir <code>trump_tweets_later</code> sadrži tweetove s iPhonea od 26. ožujka, dan nakon posljednjeg tweeta s Androida, do kraja 2017. godine, pripremljene na isti način kao i ostale tweetove.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj kasnijih tweetova</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(trump_tweets_later)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1603</code></pre>
+</div>
+</div>
+<p>Kasnije tweetove dijelimo na odsječke od 1000 riječi i brojimo funkcijske riječi. Pri standardizaciji koristimo prosjeke i standardne devijacije izračunate na poznatim odsječcima kako bi z-vrijednosti novih i poznatih odsječaka bile usporedive. Zatim za svaki novi odsječak računamo Deltu prema svakom poznatom odsječku i prosječnu Deltu prema odsječcima svakog uređaja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosjeci i standardne devijacije učestalosti iz poznatih odsječaka</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>word_stats <span class="ot">&lt;-</span> chunk_freq <span class="sc">|&gt;</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(word) <span class="sc">|&gt;</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_n =</span> <span class="fu">mean</span>(n), <span class="at">sd_n =</span> <span class="fu">sd</span>(n))</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a><span class="co"># z-vrijednosti funkcijskih riječi u kasnijim odsječcima</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>later_z <span class="ot">&lt;-</span> trump_tweets_later <span class="sc">|&gt;</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">chunk =</span> <span class="fu">paste</span>(<span class="st">"Kasnije"</span>, <span class="fu">str_pad</span>((<span class="fu">row_number</span>() <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">%/%</span> <span class="dv">1000</span> <span class="sc">+</span> <span class="dv">1</span>, <span class="at">width =</span> <span class="dv">2</span>, <span class="at">pad =</span> <span class="st">"0"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk) <span class="sc">|&gt;</span></span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">n</span>() <span class="sc">==</span> <span class="dv">1000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word <span class="sc">%in%</span> function_words) <span class="sc">|&gt;</span></span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(chunk, word) <span class="sc">|&gt;</span></span>
+<span id="cb42-15"><a href="#cb42-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">complete</span>(chunk, <span class="at">word =</span> function_words, <span class="at">fill =</span> <span class="fu">list</span>(<span class="at">n =</span> <span class="dv">0</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb42-16"><a href="#cb42-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(word_stats, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb42-17"><a href="#cb42-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">z =</span> (n <span class="sc">-</span> mean_n) <span class="sc">/</span> sd_n)</span>
+<span id="cb42-18"><a href="#cb42-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-19"><a href="#cb42-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječna Delta prema odsječcima svakog uređaja</span></span>
+<span id="cb42-20"><a href="#cb42-20" aria-hidden="true" tabindex="-1"></a>delta_later <span class="ot">&lt;-</span> later_z <span class="sc">|&gt;</span></span>
+<span id="cb42-21"><a href="#cb42-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="at">chunk1 =</span> chunk, word, <span class="at">z1 =</span> z) <span class="sc">|&gt;</span></span>
+<span id="cb42-22"><a href="#cb42-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(</span>
+<span id="cb42-23"><a href="#cb42-23" aria-hidden="true" tabindex="-1"></a>    chunk_z <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="at">chunk2 =</span> chunk, <span class="at">device2 =</span> device, word, <span class="at">z2 =</span> z),</span>
+<span id="cb42-24"><a href="#cb42-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"word"</span>,</span>
+<span id="cb42-25"><a href="#cb42-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">relationship =</span> <span class="st">"many-to-many"</span></span>
+<span id="cb42-26"><a href="#cb42-26" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb42-27"><a href="#cb42-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk1, chunk2, device2) <span class="sc">|&gt;</span></span>
+<span id="cb42-28"><a href="#cb42-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">delta =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(z1 <span class="sc">-</span> z2)), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb42-29"><a href="#cb42-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk1, device2) <span class="sc">|&gt;</span></span>
+<span id="cb42-30"><a href="#cb42-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_delta =</span> <span class="fu">mean</span>(delta), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb42-31"><a href="#cb42-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-32"><a href="#cb42-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Pripisivanje kasnijih odsječaka</span></span>
+<span id="cb42-33"><a href="#cb42-33" aria-hidden="true" tabindex="-1"></a>delta_later <span class="sc">|&gt;</span></span>
+<span id="cb42-34"><a href="#cb42-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(chunk1) <span class="sc">|&gt;</span></span>
+<span id="cb42-35"><a href="#cb42-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_min</span>(mean_delta) <span class="sc">|&gt;</span></span>
+<span id="cb42-36"><a href="#cb42-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb42-37"><a href="#cb42-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(<span class="at">predicted =</span> device2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  predicted     n
+  &lt;chr&gt;     &lt;int&gt;
+1 Android      12
+2 iPhone       22</code></pre>
+</div>
+</div>
+<p>Kasnijih 1603 tweeta dala su 35 odsječaka. Od njih je 22 bliže odsječcima s iPhonea, a 12 odsječcima s Androida. Koliko su te razlike velike, najbolje se vidi na grafu na kojem je za svaki odsječak prikazana prosječna Delta prema odsječcima s Androida i prosječna Delta prema odsječcima s iPhonea. Na grafu prikazujemo i poznate odsječke, kako bismo vidjeli gdje se nalaze kasniji odsječci u odnosu na njih.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Poznati i kasniji odsječci zajedno</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  delta_known <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">group =</span> device1),</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  delta_later <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">group =</span> <span class="st">"Kasnije (iPhone)"</span>)</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(chunk1, group, device2, mean_delta) <span class="sc">|&gt;</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> device2, <span class="at">values_from =</span> mean_delta) <span class="sc">|&gt;</span></span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> Android, <span class="at">y =</span> iPhone, <span class="at">colour =</span> group)) <span class="sc">+</span></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_equal</span>() <span class="sc">+</span></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Prosječna Delta prema odsječcima s Androida"</span>,</span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Prosječna Delta prema odsječcima s iPhonea"</span>,</span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">colour =</span> <span class="cn">NULL</span></span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="4_3_stil_i_slozenost_teksta_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Odsječci iznad isprekidane crte bliži su odsječcima s Androida, a odsječci ispod nje odsječcima s iPhonea. Poznati odsječci s iPhonea nalaze se daleko ispod crte, a većina poznatih odsječaka s Androida iznad nje. Kasniji odsječci nalaze se između te dvije skupine, uglavnom blizu crte, pa su gotovo jednako udaljeni od odsječaka obaju uređaja. Većina ih je nešto bliža iPhoneu, ali nijedan nije ni približno tako jasno na strani iPhonea kao poznati odsječci s iPhonea. Kasniji tweetovi, dakle, nisu napisani ni stilom poznatih tweetova s Androida ni stilom poznatih tweetova s iPhonea, nego nečim između. Takav je rezultat u skladu s pretpostavkom da je nakon ožujka 2017. s istog uređaja tweetove pisalo više ljudi pa se u istom odsječku od 1000 riječi miješaju tweetovi različitih autora. Moguće je i da se stil samog Trumpa ili njegova tima s vremenom promijenio, primjerice zato što su predsjednički tweetovi drugačiji od tweetova iz kampanje. Stilometrija, dakle, može pokazati da se kasniji tweetovi stilom razlikuju od obje poznate skupine, ali ne može pouzdano utvrditi tko je napisao koji tweet.</p>
+<p>Ovaj primjer pokazuje i mogućnosti i ograničenja stilometrije. Kad postoje dovoljno dugi tekstovi poznatih autora, učestalost nekoliko desetaka funkcijskih riječi može ih razlikovati vrlo pouzdano. Pritom treba imati na umu da stilometrija ne mjeri autora, nego stil teksta. Na stil, osim autora, utječu i vrsta teksta, tema i svrha. Tweetovi s iPhonea razlikuju se od tweetova s Androida i zato što su to češće bile objave o skupovima i zahvale pristašama, a takve objave i drugi autor piše drugačije. Zaključak o autorstvu zato uvijek treba potkrijepiti i drugim podacima, a ne samo stilometrijom.</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./4_2_odnosi_medu_rijecima.html" class="pagination-link" aria-label="Odnosi među riječima">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./4_4_vizualizacije_teksta.html" class="pagination-link" aria-label="Vizualizacija teksta">
+        <span class="nav-page-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

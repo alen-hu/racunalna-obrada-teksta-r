@@ -46,7 +46,7 @@ quarto render
 
 ## Podaci
 
-Podaci nisu dio repozitorija. Dio njih zaštićen je autorskim pravom ili je objavljen pod licencama koje ne dopuštaju ponovnu objavu, a dio je prevelik za GitHub. Svako poglavlje u okviru s uputama navodi odakle se podaci preuzimaju i u koju ih mapu treba spremiti. Sve preuzete datoteke spremaju se u mapu `data/` koju Git ne prati.
+Podaci nisu dio repozitorija. Dio njih zaštićen je autorskim pravom ili je objavljen pod licencama koje ne dopuštaju ponovnu objavu, a dio je prevelik za GitHub. Svako poglavlje u okviru s uputama navodi odakle se podaci preuzimaju i u koju ih mapu treba spremiti. Sve preuzete datoteke spremaju se u mapu `data/` koju Git ne prati. Prije preuzimanja podataka u glavnoj mapi repozitorija napravite mapu `data`.
 
 Neki izračuni, poput vektora za tisuće dokumenata ili odgovora jezičnih modela traju dugo. Njihov kod prikazan je u poglavljima, ali se pri renderiranju ne pokreće, nego se učitavaju spremljeni rezultati. Upute za izradu tih rezultata nalaze se u istim poglavljima.
 

@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Kad čitamo zbirku tekstova, gotovo nesvjesno prepoznajemo o kojim temama govore i koji tekstovi pripadaju zajedno. Tematsko modeliranje pokušava to isto učiniti računalno, bez unaprijed zadanih kategorija na način da iz samih riječi i njihova zajedničkog pojavljivanja otkriva skupine riječi koje tvore teme te pokazuje u kojoj se mjeri svaka tema pojavljuje u pojedinom tekstu. Rezultat nije gotov odgovor, nego prijedlog koji istraživač mora protumačiti i provjeriti jer model ne zna što teme znače, nego samo koje se riječi pojavljuju zajedno.">
+
+<title>15&nbsp; Tematsko modeliranje – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./5_3_strukturno_tematsko_modeliranje.html" rel="next">
+<link href="./5_1_slicnosti_tekstova_i_grupiranje.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./5_1_slicnosti_tekstova_i_grupiranje.html">OTKRIVANJE STRUKTURA U TEKSTU</a></li><li class="breadcrumb-item"><a href="./5_2_tematsko_modeliranje.html"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./5_1_slicnosti_tekstova_i_grupiranje.html">OTKRIVANJE STRUKTURA U TEKSTU</a></li><li class="breadcrumb-item"><a href="./5_2_tematsko_modeliranje.html"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></h1>
+                  <div>
+        <div class="description">
+          Kad čitamo zbirku tekstova, gotovo nesvjesno prepoznajemo o kojim temama govore i koji tekstovi pripadaju zajedno. Tematsko modeliranje pokušava to isto učiniti računalno, bez unaprijed zadanih kategorija na način da iz samih riječi i njihova zajedničkog pojavljivanja otkriva skupine riječi koje tvore teme te pokazuje u kojoj se mjeri svaka tema pojavljuje u pojedinom tekstu. Rezultat nije gotov odgovor, nego prijedlog koji istraživač mora protumačiti i provjeriti jer model ne zna što teme znače, nego samo koje se riječi pojavljuju zajedno.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#matrica-dokumenata-i-pojmova" id="toc-matrica-dokumenata-i-pojmova" class="nav-link active" data-scroll-target="#matrica-dokumenata-i-pojmova"><span class="header-section-number">15.1</span> Matrica dokumenata i pojmova</a></li>
+  <li><a href="#procjena-modela" id="toc-procjena-modela" class="nav-link" data-scroll-target="#procjena-modela"><span class="header-section-number">15.2</span> Procjena modela</a></li>
+  <li><a href="#vjerojatnosti-riječi-po-temama" id="toc-vjerojatnosti-riječi-po-temama" class="nav-link" data-scroll-target="#vjerojatnosti-riječi-po-temama"><span class="header-section-number">15.3</span> Vjerojatnosti riječi po temama</a>
+  <ul class="collapse">
+  <li><a href="#riječi-koje-razlikuju-teme" id="toc-riječi-koje-razlikuju-teme" class="nav-link" data-scroll-target="#riječi-koje-razlikuju-teme"><span class="header-section-number">15.3.1</span> Riječi koje razlikuju teme</a></li>
+  </ul></li>
+  <li><a href="#vjerojatnosti-tema-po-dokumentima" id="toc-vjerojatnosti-tema-po-dokumentima" class="nav-link" data-scroll-target="#vjerojatnosti-tema-po-dokumentima"><span class="header-section-number">15.4</span> Vjerojatnosti tema po dokumentima</a>
+  <ul class="collapse">
+  <li><a href="#najtipičniji-članci" id="toc-najtipičniji-članci" class="nav-link" data-scroll-target="#najtipičniji-članci"><span class="header-section-number">15.4.1</span> Najtipičniji članci</a></li>
+  <li><a href="#teme-i-rubrike" id="toc-teme-i-rubrike" class="nav-link" data-scroll-target="#teme-i-rubrike"><span class="header-section-number">15.4.2</span> Teme i rubrike</a></li>
+  </ul></li>
+  <li><a href="#izbor-broja-tema" id="toc-izbor-broja-tema" class="nav-link" data-scroll-target="#izbor-broja-tema"><span class="header-section-number">15.5</span> Izbor broja tema</a></li>
+  <li><a href="#stabilnost-modela" id="toc-stabilnost-modela" class="nav-link" data-scroll-target="#stabilnost-modela"><span class="header-section-number">15.6</span> Stabilnost modela</a></li>
+  <li><a href="#teme-kroz-vrijeme" id="toc-teme-kroz-vrijeme" class="nav-link" data-scroll-target="#teme-kroz-vrijeme"><span class="header-section-number">15.7</span> Teme kroz vrijeme</a></li>
+  <li><a href="#ograničenja-tematskog-modeliranja" id="toc-ograničenja-tematskog-modeliranja" class="nav-link" data-scroll-target="#ograničenja-tematskog-modeliranja"><span class="header-section-number">15.8</span> Ograničenja tematskog modeliranja</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>U analizi teksta često radimo sa zbirkama dokumenata koje želimo razvrstati u prirodne skupine kako bismo ih lakše razumjeli. U prethodnom smo poglavlju takve skupine tražili grupiranjem, a pri čemu je svaki tekst smješten u točno jednu skupinu. Mnogi tekstovi, međutim, govore o više tema odjednom. Novinski članak o zatvaranju škola zbog pandemije govori i o obrazovanju i o zdravlju, a članak o gospodarskim posljedicama pandemije i o gospodarstvu i o zdravlju. <strong>Tematsko modeliranje</strong> (engl. <em>topic modeling</em>) metoda je nenadziranog učenja koja pronalazi skupine riječi koje se pojavljuju zajedno, odnosno teme, iako unaprijed ne znamo koje su to teme i pritom dopušta da se svaki tekst sastoji od više tema.</p>
+<p>Najpoznatija metoda tematskog modeliranja je <strong>latentna Dirichletova alokacija</strong> (engl. <em>latent Dirichlet allocation</em>, <strong>LDA</strong>). Ona se temelji na dva načela. Prvo, svaki je dokument mješavina tema, odnosno može sadržavati riječi iz više tema u različitim omjerima. U modelu s dvije teme mogli bismo, primjerice, reći da se dokument 1 sastoji 90 % od teme A i 10 % od teme B, a dokument 2 30 % od teme A i 70 % od teme B. Drugo, svaka je tema mješavina riječi. U modelu vijesti s dvije teme, jednom o politici i jednom o zabavi, najčešće riječi u temi o politici mogle bi biti <em>predsjednik</em>, <em>sabor</em> i <em>vlada</em>, a u temi o zabavi <em>film</em>, <em>televizija</em> i <em>glumac</em>. Ista riječ može pripadati i jednoj i drugoj temi. LDA istodobno procjenjuje oboje, koje riječi čine svaku temu i koje teme čine svaki dokument.</p>
+<p>Naziv metode objašnjava kako ona radi. Teme su <strong>latentne</strong>, odnosno skrivene, jer ih ne opažamo izravno, nego samo riječi koje iz njih potječu. LDA zamišlja da je svaki dokument nastao na jednostavan način. Autor najprije odluči u kojem će omjeru pisati o kojoj temi, a zatim za svaku riječ izabere jednu temu prema tim omjerima i iz te teme izabere riječ. Takav način pisanja, naravno, ne odgovara stvarnosti, ali omogućuje da se iz riječi koje vidimo procijeni koje su teme i omjeri tema najvjerojatnije doveli do njih. Omjeri tema u dokumentu opisuju se <strong>Dirichletovom raspodjelom</strong>, odnosno raspodjelom omjera koji se zbrajaju na 1. Njezin parametar <strong>alfa</strong> (α) određuje kakve su mješavine tema vjerojatne. Mala alfa znači da se svaki dokument sastoji uglavnom od jedne ili dviju tema, a velika alfa da su u svakom dokumentu podjednako zastupljene mnoge teme.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: vijesti iz New York Timesa">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: vijesti iz New York Timesa
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Kao primjer koristimo vijesti iz dnevnih novina <em>The New York Times</em> objavljene 2020. godine. To je godina u kojoj su se teme u medijima mijenjale kao rijetko kad. Početkom godine pojavila se pandemija bolesti COVID-19, u svibnju i lipnju nakon ubojstva Georgea Floyda uslijedili su prosvjedi protiv rasizma i policijskog nasilja, a na kraju godine predsjednički izbori. Zanima nas hoće li model samo iz teksta vijesti prepoznati te teme i hoće li pokazati kako se njihova zastupljenost mijenjala kroz godinu.</p>
+<p>Članke preuzimamo sučeljem <a href="https://developer.nytimes.com/docs/archive-product/1/overview">Archive API</a> novina <em>The New York Times</em> koje za zadani mjesec vraća podatke o svim objavljenim prilozima. Za upotrebu sučelja potreban je ključ koji se dobiva besplatno nakon otvaranja računa na portalu za razvojne programere i uključivanja sučelja Archive API. Ključ spremamo u datoteku <code>.Renviron</code>, u redak <code>NYT_API_KEY=ključ</code>, a u kodu ga čitamo funkcijom <code>Sys.getenv()</code>.</p>
+<p>Sučelje dopušta pet upita u minuti pa između upita čekamo 15 sekundi. Ako sučelje ipak odbije upit zbog prevelikog broja upita, funkcija <code>req_retry()</code> čeka minutu i pokušava ponovno. Odgovor za svaki mjesec spremamo u zasebnu datoteku JSON.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Preuzimanje svih priloga za svaki mjesec 2020. godine</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">walk</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, \(month) {</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">Sys.sleep</span>(<span class="dv">15</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">request</span>(<span class="fu">paste0</span>(<span class="st">"https://api.nytimes.com/svc/archive/v1/2020/"</span>, month, <span class="st">".json"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_url_query</span>(<span class="st">`</span><span class="at">api-key</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">Sys.getenv</span>(<span class="st">"NYT_API_KEY"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_user_agent</span>(<span class="st">"Racunalna obrada teksta u R-u"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_retry</span>(<span class="at">max_tries =</span> <span class="dv">4</span>, <span class="at">backoff =</span> \(attempt) <span class="dv">60</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">req_perform</span>() <span class="sc">|&gt;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">resp_body_string</span>() <span class="sc">|&gt;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">write_file</span>(<span class="fu">sprintf</span>(<span class="st">"data/nyt_2020_%02d.json"</span>, month))</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Tekstovi članaka zaštićeni su autorskim pravom, pa preuzete datoteke držimo samo na vlastitom računalu i ne objavljujemo ih zajedno s kodom.</p>
+<p>Za svaki prilog sučelje vraća, među ostalim, vrstu priloga, rubriku u kojoj je objavljen, datum objave, sažetak (<code>abstract</code>), odnosno kratki tekst koji se na portalu prikazuje ispod naslova, i prvi odlomak članka (<code>lead_paragraph</code>). Cijeli tekst članka sučelje ne daje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje članaka iz spremljenih datoteka</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>nyt_raw <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">"data"</span>, <span class="at">pattern =</span> <span class="st">"^nyt_2020_</span><span class="sc">\\</span><span class="st">d{2}</span><span class="sc">\\</span><span class="st">.json$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map</span>(\(file) {</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fromJSON</span>(file, <span class="at">flatten =</span> <span class="cn">TRUE</span>)<span class="sc">$</span>response<span class="sc">$</span>docs <span class="sc">|&gt;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">select</span>(<span class="at">id =</span> <span class="st">`</span><span class="at">_id</span><span class="st">`</span>, pub_date, section_name, type_of_material, abstract, lead_paragraph)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  }) <span class="sc">|&gt;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list_rbind</span>()</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Priprema članaka</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>nyt <span class="ot">&lt;-</span> nyt_raw <span class="sc">|&gt;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Samo vijesti i analize vijesti, bez rubrika koje nisu novinski članci</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    type_of_material <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"News"</span>, <span class="st">"News Analysis"</span>),</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span>section_name <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"The Learning Network"</span>, <span class="st">"Crosswords &amp; Games"</span>, <span class="st">"Podcasts"</span>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Ujednačavanje apostrofa i navodnika, prazni tekstovi kao NA</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">c</span>(abstract, lead_paragraph),</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    \(x) x <span class="sc">|&gt;</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_replace_all</span>(<span class="st">"[‘’]"</span>, <span class="st">"'"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_replace_all</span>(<span class="st">"[“”]"</span>, <span class="st">'"'</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_squish</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>      <span class="fu">na_if</span>(<span class="st">""</span>)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  )) <span class="sc">|&gt;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Spajanje sažetka i prvog odlomka bez ponavljanja</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">case_when</span>(</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(lead_paragraph) <span class="sc">~</span> abstract,</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>      <span class="fu">is.na</span>(abstract) <span class="sc">~</span> lead_paragraph,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(lead_paragraph, <span class="fu">fixed</span>(abstract)) <span class="sc">~</span> lead_paragraph,</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(abstract, <span class="fu">fixed</span>(lead_paragraph)) <span class="sc">~</span> abstract,</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>      <span class="at">.default =</span> <span class="fu">paste</span>(abstract, lead_paragraph)</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">date =</span> <span class="fu">as.Date</span>(<span class="fu">str_sub</span>(pub_date, <span class="dv">1</span>, <span class="dv">10</span>)),</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">month =</span> <span class="fu">month</span>(date)</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(text)) <span class="sc">|&gt;</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Uklanjanje članaka s istim tekstom</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(text, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, date, month, <span class="at">section =</span> section_name, text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Od ukupno 55.493 priloga objavljena 2020. godine zadržali smo samo vijesti i analize vijesti. Izostavili smo kolumne, recenzije, osmrtnice, pisma čitatelja, ispravke i videozapise, ali i priloge iz rubrika s obrazovnim materijalima za škole, zagonetkama i podcastima jer to nisu novinski članci. Tekst svakog članka sastavili smo od sažetka i prvog odlomka. Sažetak sam ima tek dvadesetak riječi, a nakon uklanjanja zaustavnih riječi ostaje ih desetak, a što je premalo da bi model pouzdano procijenio od kojih se tema članak sastoji. Prvi odlomak u vijestima po pravilu sažima ono najvažnije pa spajanjem ne dobivamo nove teme, nego više riječi o istoj temi. Kod mnogih je članaka, međutim, sažetak jednak prvom odlomku ili je njegov dio. U tom smo slučaju zadržali samo dulji od njih, kako se riječi ne bi udvostručile. Uklonili smo i članke s potpuno istim tekstom, primjerice dnevne preglede vijesti koji počinju istom rečenicom.</p>
+<p>Tako smo dobili podatkovni okvir <code>nyt</code>. Stupac <code>id</code> sadrži oznaku članka, stupac <code>date</code> datum objave, stupac <code>month</code> mjesec, stupac <code>section</code> rubriku, a stupac <code>text</code> tekst koji analiziramo. Rubriku ne koristimo u modelu, nego samo na kraju kako bismo provjerili odgovaraju li teme rubrikama.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled članaka</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>nyt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 37,489 × 5
+   id                                             date       month section text 
+   &lt;chr&gt;                                          &lt;date&gt;     &lt;dbl&gt; &lt;chr&gt;   &lt;chr&gt;
+ 1 nyt://article/22fc94cd-2e4a-5af1-89f8-7260bf2… 2020-01-01     1 U.S.    "The…
+ 2 nyt://article/42d25485-0e48-50bf-8d16-948833b… 2020-01-01     1 Health  "The…
+ 3 nyt://article/069bcc7e-e253-5af5-8ad9-2dd8207… 2020-01-01     1 World   "Wee…
+ 4 nyt://article/7651069e-acfa-5072-aba3-1252967… 2020-01-01     1 U.S.    "A L…
+ 5 nyt://article/f39d1bc5-57f7-5fb2-919d-e4184b0… 2020-01-01     1 U.S.    "The…
+ 6 nyt://article/04bc90f0-b20b-511c-b5bb-3ce1319… 2020-01-01     1 Science "All…
+ 7 nyt://article/bd8647b3-8ec6-50aa-95cf-2b81ed1… 2020-01-01     1 Science "A y…
+ 8 nyt://article/e6c25b53-0416-5795-b0cf-e124392… 2020-01-01     1 Arts    "\"L…
+ 9 nyt://article/2b7b8009-ce9b-55b9-8881-650ea09… 2020-01-01     1 World   "Aft…
+10 nyt://article/a0c1a0fb-0178-5932-ace1-346483d… 2020-01-01     1 Busine… "Sal…
+# ℹ 37,479 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj riječi u tekstu članka</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">str_count</span>(nyt<span class="sc">$</span>text, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+   2.00   47.00   61.00   63.29   74.00  309.00 </code></pre>
+</div>
+</div>
+<p>Nakon pripreme ostalo je 37.489 članaka. Tekst članka u prosjeku ima 63 riječi, a polovica članaka ima između 47 i 74 riječi.</p>
+</div>
+</div>
+</div>
+<section id="matrica-dokumenata-i-pojmova" class="level2" data-number="15.1">
+<h2 data-number="15.1" class="anchored" data-anchor-id="matrica-dokumenata-i-pojmova"><span class="header-section-number">15.1</span> Matrica dokumenata i pojmova</h2>
+<p>Tekst tokeniziramo, uklanjamo zaustavne riječi i brojeve te lematiziramo riječi funkcijom <code>lemmatize_words()</code> iz paketa <code>textstem</code>. Kao i kod sažetaka znanstvenih članaka u prethodnom poglavlju, provjeravamo koje se riječi pojavljuju u najviše dokumenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tokenizacija, uklanjanje zaustavnih riječi i brojeva te lematizacija</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>nyt_words <span class="ot">&lt;-</span> nyt <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(stop_words, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">str_detect</span>(word, <span class="st">"[0-9]"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">lemma =</span> <span class="fu">lemmatize_words</span>(word))</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj članaka u kojima se pojavljuje svaka lema</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>nyt_words <span class="sc">|&gt;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(id, lemma) <span class="sc">|&gt;</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(lemma, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 45,852 × 2
+   lemma           n
+   &lt;chr&gt;       &lt;int&gt;
+ 1 coronavirus  7029
+ 2 president    5185
+ 3 time         4931
+ 4 pandemic     4436
+ 5 trump        4071
+ 6 day          3954
+ 7 people       3805
+ 8 week         3791
+ 9 washington   3247
+10 york         3053
+# ℹ 45,842 more rows</code></pre>
+</div>
+</div>
+<p>Najčešća je riječ <em>coronavirus</em> koja se pojavljuje u 7029 članaka, gotovo u svakom petom. Slijede <em>president</em>, <em>time</em>, <em>pandemic</em>, <em>trump</em>, <em>day</em> i <em>people</em>. Za razliku od akademskog žargona u znanstvenim sažecima, većina tih riječi nosi sadržaj pa ih zadržavamo. Neke od najčešćih riječi, međutim, u vijestima služe samo za smještanje događaja u vrijeme, poput <em>time</em>, <em>day</em>, <em>week</em>, <em>month</em> i dana u tjednu, a glagoli <em>call</em> i <em>include</em> pojavljuju se u svakoj vrsti vijesti. Takve riječi dodajemo na popis zaustavnih riječi. Kao i u prethodnom poglavlju, zadržavamo samo riječi koje se pojavljuju u dovoljnom broju dokumenata, ovdje u barem 20 članaka jer rijetke riječi modelu ne pomažu otkriti teme.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dodatne zaustavne riječi</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>nyt_stop_words <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"monday"</span>, <span class="st">"tuesday"</span>, <span class="st">"wednesday"</span>, <span class="st">"thursday"</span>, <span class="st">"friday"</span>, <span class="st">"saturday"</span>, <span class="st">"sunday"</span>, <span class="st">"day"</span>, <span class="st">"week"</span>, <span class="st">"month"</span>, <span class="st">"time"</span>, <span class="st">"call"</span>, <span class="st">"include"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Uklanjanje dodatnih zaustavnih riječi</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>nyt_words <span class="ot">&lt;-</span> nyt_words <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>lemma <span class="sc">%in%</span> nyt_stop_words)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Leme koje se pojavljuju u barem 20 članaka</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>nyt_common_lemmas <span class="ot">&lt;-</span> nyt_words <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(id, lemma) <span class="sc">|&gt;</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(lemma) <span class="sc">|&gt;</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">&gt;=</span> <span class="dv">20</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Funkcija <code>LDA()</code> iz paketa <code>topicmodels</code> kao ulaz ne prima uredan podatkovni okvir, nego matricu dokumenata i pojmova u formatu paketa <code>tm</code>. U njoj su dokumenti u recima, pojmovi u stupcima, a vrijednosti su broj pojavljivanja pojma u dokumentu. Za razliku od grupiranja, u kojem smo koristili tf-idf, LDA kao ulaz traži upravo broj pojavljivanja jer model opisuje kako nastaju riječi u tekstu. Zadržavamo samo riječi koje se pojavljuju u barem 20 članaka, brojimo koliko se puta svaka riječ pojavljuje u svakom članku, a zatim funkcijom <code>cast_dtm()</code> uredan podatkovni okvir pretvaramo u matricu. Zadajemo joj stupac s dokumentima, stupac s pojmovima i stupac s brojem pojavljivanja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Matrica dokumenata (članaka) i pojmova (lema)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>nyt_dtm <span class="ot">&lt;-</span> nyt_words <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">semi_join</span>(nyt_common_lemmas, <span class="at">by =</span> <span class="st">"lemma"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(id, lemma) <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cast_dtm</span>(<span class="at">document =</span> id, <span class="at">term =</span> lemma, <span class="at">value =</span> n)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>nyt_dtm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;&lt;DocumentTermMatrix (documents: 37489, terms: 6231)&gt;&gt;
+Non-/sparse entries: 859155/232734804
+Sparsity           : 100%
+Maximal term length: 18
+Weighting          : term frequency (tf)</code></pre>
+</div>
+</div>
+<p>Matrica ima 37.489 dokumenata (članaka) i 6200 pojmova (riječi). Od više od 232 milijuna ćelija samo njih 855.719 sadrži vrijednost veću od nule (<code>Non-/sparse entries</code>) pa ispis rijetkost matrice zaokružuje na 100 %. Prosječan članak sadrži tek dvadesetak različitih riječi od njih 6200. Takva je rijetkost uobičajena za tekstne podatke, a kod nas je izraženija zbog kratkoće tekstova.</p>
+</section>
+<section id="procjena-modela" class="level2" data-number="15.2">
+<h2 data-number="15.2" class="anchored" data-anchor-id="procjena-modela"><span class="header-section-number">15.2</span> Procjena modela</h2>
+<p>Model procjenjujemo funkcijom <code>LDA()</code>. Njezini su najvažniji argumenti:</p>
+<ul>
+<li><p><code>x</code> - matrica dokumenata i pojmova,</p></li>
+<li><p><code>k</code> - broj tema koje model treba pronaći,</p></li>
+<li><p><code>method</code> - metoda procjene i</p></li>
+<li><p><code>control</code> - popis dodatnih postavki.</p></li>
+</ul>
+<p>Zadana metoda procjene je <code>"VEM"</code> (varijacijska metoda maksimizacije očekivanja), a druga je mogućnost <code>"Gibbs"</code> (Gibbsovo uzorkovanje) koja je sporija, ali katkad daje jasnije teme. Broj tema mora se zadati unaprijed. Za početak zadajemo 20 tema, a kasnije ćemo provjeriti je li to razuman izbor.</p>
+<p>Procjena modela uključuje slučajnost pa bi model pri svakom pokretanju mogao dati nešto drugačije rezultate. Zato u argumentu <code>control</code> postavljamo <strong>sjeme</strong> (engl. <em>seed</em>) generatora slučajnih brojeva kako bismo pri svakom pokretanju dobili iste rezultate. Procjena modela na desecima tisuća članaka traje nekoliko minuta. Zato blokovima koda u kojima se procjenjuju modeli dodajemo opciju <code>#| cache: true</code> pa se pri sljedećem renderiranju rezultat učitava iz spremljene kopije, osim ako se kod u bloku promijeni.</p>
+<p>Metoda VEM uz zadane postavke procjenjuje i parametar alfa. Pogledajmo najprije što se tada dogodi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># LDA model s 20 tema i procijenjenom alfom</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>nyt_lda_default <span class="ot">&lt;-</span> <span class="fu">LDA</span>(</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> nyt_dtm,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">seed =</span> <span class="dv">2020</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Procijenjena alfa</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>nyt_lda_default<span class="sc">@</span>alpha</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 28.0417</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Osam najvjerojatnijih lema u prve tri teme</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(nyt_lda_default, <span class="at">matrix =</span> <span class="st">"beta"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">&lt;=</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(beta, <span class="at">n =</span> <span class="dv">8</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">terms =</span> <span class="fu">paste</span>(term, <span class="at">collapse =</span> <span class="st">", "</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  topic terms                                                                
+  &lt;int&gt; &lt;chr&gt;                                                                
+1     1 coronavirus, home, president, people, unite, house, official, police 
+2     2 pandemic, trump, president, unite, house, company, official, american
+3     3 pandemic, president, home, life, washington, unite, people, york     </code></pre>
+</div>
+</div>
+<p>Procijenjena alfa iznosi 29,1. To je vrlo velika vrijednost koja znači da model pretpostavlja da su u svakom članku podjednako zastupljene gotovo sve teme. Posljedica se vidi u najvjerojatnijim riječima. Sve tri teme sastoje se gotovo od istih čestih riječi, poput <em>president</em>, <em>coronavirus</em>, <em>pandemic</em> i <em>city</em> pa se ne mogu ni razlikovati ni protumačiti. Kod velikog broja kratkih tekstova procjena alfe metodom VEM često završi ovako. Zato alfu ne procjenjujemo, nego je zadajemo sami. Argumentom <code>estimate.alpha = FALSE</code> isključujemo procjenu, a argumentom <code>alpha = 0.1</code> zadajemo malu alfu. Ona odgovara pretpostavci da se kratki novinski tekst sastoji uglavnom od jedne ili nekoliko tema.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># LDA model s 20 tema i alfom 0,1</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>nyt_lda <span class="ot">&lt;-</span> <span class="fu">LDA</span>(</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> nyt_dtm,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">seed =</span> <span class="dv">2020</span>, <span class="at">estimate.alpha =</span> <span class="cn">FALSE</span>, <span class="at">alpha =</span> <span class="fl">0.1</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>nyt_lda</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>A LDA_VEM topic model with 20 topics.</code></pre>
+</div>
+</div>
+<p>Ispis pokazuje samo da je procijenjen model s 20 tema metodom VEM. Sam model sadrži mnogo informacija, a za njihovo izdvajanje koristimo funkciju <code>tidy()</code> iz paketa <code>tidytext</code> koja ih pretvara u uredan oblik.</p>
+</section>
+<section id="vjerojatnosti-riječi-po-temama" class="level2" data-number="15.3">
+<h2 data-number="15.3" class="anchored" data-anchor-id="vjerojatnosti-riječi-po-temama"><span class="header-section-number">15.3</span> Vjerojatnosti riječi po temama</h2>
+<p>Vjerojatnost da se pojedina riječ pojavi u pojedinoj temi označava se slovom beta (β). Izdvajamo je funkcijom <code>tidy()</code> s argumentom <code>matrix = "beta"</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vjerojatnosti riječi po temama</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>nyt_topics <span class="ot">&lt;-</span> <span class="fu">tidy</span>(nyt_lda, <span class="at">matrix =</span> <span class="st">"beta"</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>nyt_topics</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 124,620 × 3
+   topic term       beta
+   &lt;int&gt; &lt;chr&gt;     &lt;dbl&gt;
+ 1     1 action 6.74e- 5
+ 2     2 action 8.39e- 4
+ 3     3 action 9.39e- 8
+ 4     4 action 6.04e- 4
+ 5     5 action 2.14e- 6
+ 6     6 action 1.25e- 3
+ 7     7 action 1.69e-17
+ 8     8 action 6.34e- 4
+ 9     9 action 2.08e-24
+10    10 action 2.15e- 3
+# ℹ 124,610 more rows</code></pre>
+</div>
+</div>
+<p>Rezultat ima oblik <strong>jedna tema po pojmu po retku</strong>, odnosno, za svaku kombinaciju teme i riječi navedena je vjerojatnost da se ta riječ pojavi u toj temi. Tablica zato ima 124.000 redaka, koliko je i kombinacija 20 tema i 6200 riječi. Vrijednosti su zapisane u znanstvenom zapisu u kojem <code>e-3</code> znači „pomnoženo s 10 na minus treću”. Tako <code>1.33e-3</code> iznosi 0,00133, a <code>1.47e-12</code> broj je s jedanaest nula iza decimalnog zareza, odnosno praktički nula. Riječ <em>action</em>, primjerice, ima vjerojatnost veću od 0,001 u temama 1, 2 i 3, a u temama 7 i 10 vjerojatnost joj je praktički nula. Ista riječ, dakle, može pripadati više tema s različitom vjerojatnošću. To je ono po čemu se tematsko modeliranje razlikuje od strogog razvrstavanja.</p>
+<p>Teme je najlakše razumjeti prema njihovim najvjerojatnijim riječima. Funkcijom <code>slice_max()</code> za svaku temu izdvajamo deset riječi s najvećom vrijednošću beta i prikazujemo ih grafički.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Deset najvjerojatnijih lema u svakoj temi</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>nyt_top_terms <span class="ot">&lt;-</span> nyt_topics <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(beta, <span class="at">n =</span> <span class="dv">10</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>nyt_top_terms <span class="sc">|&gt;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> beta, <span class="at">y =</span> <span class="fu">reorder_within</span>(term, beta, topic))) <span class="sc">+</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>topic, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">ncol =</span> <span class="dv">4</span>, <span class="at">labeller =</span> label_both) <span class="sc">+</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">n.breaks =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"β"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="5_2_tematsko_modeliranje_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Većina tema lako se prepoznaje. Tema 4 govori o zdravlju i virusu (<em>coronavirus</em>, <em>health</em>, <em>test</em>, <em>virus</em>, <em>hospital</em>), tema 3 o gospodarstvu (<em>economic</em>, <em>economy</em>, <em>business</em>, <em>billion</em>), tema 5 o policiji i kriminalu (<em>police</em>, <em>charge</em>, <em>kill</em>, <em>officer</em>, <em>shoot</em>), tema 6 o predsjedniku i Bijeloj kući (<em>president</em>, <em>trump</em>, <em>biden</em>, <em>washington</em>), a tema 8 o izborima (<em>election</em>, <em>vote</em>, <em>republican</em>, <em>democratic</em>, <em>voter</em>). Tema 9 govori o sportu, tema 11 o hrani i kuhanju, teme 12, 17 i 20 o kulturi (knjige i glazba, film i kazalište, umjetnost i dizajn), tema 15 o New Yorku i stanovanju, a tema 18 o tehnološkim tvrtkama i društvenim mrežama. Tema 13 opisuje svakodnevni život u pandemiji (<em>mask</em>, <em>wear</em>, <em>store</em>, <em>restaurant</em>, <em>distance</em>), a tema 14 pandemiju u školama i na sveučilištima (<em>school</em>, <em>student</em>, <em>university</em>, <em>reopen</em>). Tema 1 spaja prosvjede protiv rasizma u SAD-u (<em>black</em>, <em>protest</em>, <em>racial</em>) s prosvjedima u Hong Kongu i Kinom, a povezuju ih riječi <em>protest</em> i <em>right</em>. Tema 2 govori o međunarodnoj politici i ratu, a tema 7 o prirodnim katastrofama i požarima, ali i o Afganistanu. Teme 10 i 19 teže je protumačiti pa ćemo se na njih vratiti u nastavku.</p>
+<section id="riječi-koje-razlikuju-teme" class="level3" data-number="15.3.1">
+<h3 data-number="15.3.1" class="anchored" data-anchor-id="riječi-koje-razlikuju-teme"><span class="header-section-number">15.3.1</span> Riječi koje razlikuju teme</h3>
+<p>Najvjerojatnije riječi teme nisu uvijek riječi koje je najbolje opisuju. Česte riječi, poput <em>coronavirus</em>, <em>pandemic</em> ili <em>people</em>, imaju veliku vjerojatnost u mnogim temama jednostavno zato što su česte u cijeloj zbirci. Zato se uz vjerojatnost često koristi i mjera koja pokazuje koliko je riječ svojstvena temi. Jedna je od takvih mjera <strong>relevantnost</strong> (engl. <em>relevance</em>) koja kombinira vjerojatnost riječi u temi s omjerom te vjerojatnosti i ukupne učestalosti riječi u zbirci.</p>
+<p><span class="math inline">\(\text{relevantnost} = \lambda \cdot \log(\beta) + (1 - \lambda) \cdot \log\left(\frac{\beta}{p}\right)\)</span></p>
+<p>U formuli je <em>p</em> udio riječi u svim riječima zbirke, a λ (lambda) broj između 0 i 1 koji određuje omjer dvaju dijelova. Kad je λ jednaka 1, relevantnost je jednaka vjerojatnosti riječi u temi, a kad je jednaka 0, ističu se riječi koje su u temi mnogo češće nego u cijeloj zbirci pa i one vrlo rijetke. Obično se uzima vrijednost oko 0,6. Udio svake riječi u zbirci računamo iz matrice dokumenata i pojmova, zbrajanjem stupaca funkcijom <code>col_sums()</code> iz paketa <code>slam</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio svake leme u svim riječima zbirke</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>nyt_term_share <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">term =</span> <span class="fu">colnames</span>(nyt_dtm),</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">p =</span> slam<span class="sc">::</span><span class="fu">col_sums</span>(nyt_dtm) <span class="sc">/</span> <span class="fu">sum</span>(nyt_dtm)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Osam najrelevantnijih lema u svakoj temi</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>nyt_relevant_terms <span class="ot">&lt;-</span> nyt_topics <span class="sc">|&gt;</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nyt_term_share, <span class="at">by =</span> <span class="st">"term"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">relevance =</span> <span class="fl">0.6</span> <span class="sc">*</span> <span class="fu">log</span>(beta) <span class="sc">+</span> <span class="fl">0.4</span> <span class="sc">*</span> <span class="fu">log</span>(beta <span class="sc">/</span> p)) <span class="sc">|&gt;</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(relevance, <span class="at">n =</span> <span class="dv">8</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">terms =</span> <span class="fu">paste</span>(term, <span class="at">collapse =</span> <span class="st">", "</span>))</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(nyt_relevant_terms, <span class="at">n =</span> <span class="dv">20</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 20 × 2
+   topic terms                                                                  
+   &lt;int&gt; &lt;chr&gt;                                                                  
+ 1     1 charge, prosecutor, prison, murder, sexual, accuse, authority, arrest  
+ 2     2 executive, chinese, china, european, paris, company, trade, union      
+ 3     3 art, museum, house, couple, apartment, city, home, york                
+ 4     4 game, team, player, season, sport, league, play, coach                 
+ 5     5 store, market, australia, stock, dog, de, animal, foot                 
+ 6     6 film, los, angeles, series, movie, theater, stream, star               
+ 7     7 book, story, publish, write, originally, parenting, nyt, author        
+ 8     8 election, vote, president, republican, senate, democrat, trump, elect  
+ 9     9 restaurant, cook, food, recipe, chef, wine, holiday, eat               
+10    10 president, trump, washington, administration, trump's, official, milit…
+11    11 coronavirus, pandemic, outbreak, spread, virus, health, infection, reo…
+12    12 hospital, patient, die, nurse, doctor, storm, medical, fire            
+13    13 sign, newsletter, deliver, explain, inbox, letter, insight, journalism 
+14    14 school, child, student, university, study, parent, learn, mask         
+15    15 democratic, biden, campaign, presidential, candidate, vice, debate, jr 
+16    16 social, medium, video, watch, post, instagram, twitter, facebook       
+17    17 company, billion, million, money, tech, business, pay, federal         
+18    18 politic, minister, change, tip, prime, hong, climate, kong             
+19    19 court, test, vaccine, judge, supreme, positive, drug, trial            
+20    20 police, black, protest, officer, george, protester, shoot, racial      </code></pre>
+</div>
+</div>
+<p>Relevantnost ističe riječi koje temu bolje razlikuju od drugih. U temi 1, primjerice, uz <em>black</em> i <em>protest</em> sada se pojavljuju i <em>hong</em>, <em>kong</em>, <em>racial</em> i <em>movement</em>, a u temi 7 <em>hurricane</em> i <em>coast</em>. U temi 12 riječ <em>life</em> zamijenile su riječi <em>album</em>, <em>author</em>, <em>documentary</em> i <em>debut</em>, a u temi 19 riječi <em>child</em>, <em>story</em> i <em>watch</em> riječi <em>tip</em>, <em>originally</em> i <em>parenting</em>. Česte riječi poput <em>people</em>, <em>official</em> i <em>american</em> iz najrelevantnijih su riječi gotovo potpuno nestale.</p>
+</section>
+</section>
+<section id="vjerojatnosti-tema-po-dokumentima" class="level2" data-number="15.4">
+<h2 data-number="15.4" class="anchored" data-anchor-id="vjerojatnosti-tema-po-dokumentima"><span class="header-section-number">15.4</span> Vjerojatnosti tema po dokumentima</h2>
+<p>Osim što svaku temu procjenjuje kao mješavinu riječi, LDA svaki dokument procjenjuje kao mješavinu tema. Udio pojedine teme u pojedinom dokumentu označava se slovom gama (γ), a izdvajamo ga funkcijom <code>tidy()</code> s argumentom <code>matrix = "gamma"</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udjeli tema po člancima</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>nyt_documents <span class="ot">&lt;-</span> <span class="fu">tidy</span>(nyt_lda, <span class="at">matrix =</span> <span class="st">"gamma"</span>)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>nyt_documents</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 749,780 × 3
+   document                                           topic   gamma
+   &lt;chr&gt;                                              &lt;int&gt;   &lt;dbl&gt;
+ 1 nyt://article/000042ea-6fae-5fd3-8145-846889a642cd     1 0.00286
+ 2 nyt://article/000062b8-d9d7-58ba-89b7-082341dc3a9b     1 0.00400
+ 3 nyt://article/000065e7-c80a-532c-ba02-4f27866cd019     1 0.00476
+ 4 nyt://article/00008455-a932-5f2c-b5ce-86584d8345b0     1 0.00217
+ 5 nyt://article/00019d3a-a89e-57f0-b226-04d53a0379f7     1 0.00217
+ 6 nyt://article/00034c1d-c710-511e-8de9-cf5100aaeda2     1 0.00370
+ 7 nyt://article/00036d16-b794-5692-b87c-4aaf33785b7c     1 0.00833
+ 8 nyt://article/00036db7-8494-5141-b0ac-414118caabee     1 0.222  
+ 9 nyt://article/00040f12-c19e-54db-9513-d4a3d9ce30f1     1 0.00385
+10 nyt://article/00045477-4bf1-59d5-874f-b5b61bbcfb36     1 0.00141
+# ℹ 749,770 more rows</code></pre>
+</div>
+</div>
+<p>Vrijednosti game kreću se od 0 do 1 i za svaki se dokument zbrajaju na 1. Vrijednost blizu 1 znači da se članak gotovo u potpunosti sastoji od riječi iz te teme, a vrijednost blizu 0 da te teme u članku gotovo nema. Koliko su članci mješavine tema, možemo vidjeti iz najvećeg udjela neke teme u svakom članku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najveći udio teme u svakom članku</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>nyt_max_gamma <span class="ot">&lt;-</span> nyt_documents <span class="sc">|&gt;</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(document) <span class="sc">|&gt;</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">max_gamma =</span> <span class="fu">max</span>(gamma))</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Raspodjela najvećeg udjela</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(nyt_max_gamma, <span class="fu">aes</span>(<span class="at">x =</span> max_gamma)) <span class="sc">+</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">binwidth =</span> <span class="fl">0.05</span>, <span class="at">fill =</span> <span class="st">"#8B475D"</span>, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Najveći udio teme u članku"</span>, <span class="at">y =</span> <span class="st">"Broj članaka"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="5_2_tematsko_modeliranje_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio članaka u kojima jedna tema čini više od polovine teksta</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(nyt_max_gamma<span class="sc">$</span>max_gamma <span class="sc">&gt;</span> <span class="fl">0.5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.5134306</code></pre>
+</div>
+</div>
+<p>Kod polovine članaka jedna tema čini više od polovine teksta, a samo kod 3 % članaka više od 90 %. Za razliku od grupiranja, većina članaka, dakle, nije pripisana samo jednoj temi, nego je mješavina dvije ili tri teme. To je i očekivano jer, primjerice, članak o zatvaranju škola zbog pandemije sadrži riječi i iz teme o školama i iz teme o zdravlju.</p>
+<section id="najtipičniji-članci" class="level3" data-number="15.4.1">
+<h3 data-number="15.4.1" class="anchored" data-anchor-id="najtipičniji-članci"><span class="header-section-number">15.4.1</span> Najtipičniji članci</h3>
+<p>Najvjerojatnije riječi govore o čemu je tema, ali ne i kako se o njoj piše. Zato je, prije nego što temu imenujemo, korisno pročitati nekoliko članaka u kojima tema najviše prevladava. To je u istraživanjima jedan od najvažnijih koraka tematskog modeliranja jer pokazuje odgovara li tema onome što o njoj zaključujemo iz riječi. Za nekoliko tema izdvajamo po tri članka s najvećom gamom i prikazujemo početak njihova teksta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tri najtipičnija članka za odabrane teme</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>nyt_documents <span class="sc">|&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">10</span>, <span class="dv">19</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(gamma, <span class="at">n =</span> <span class="dv">3</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nyt <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="at">document =</span> id, text), <span class="at">by =</span> <span class="st">"document"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">str_trunc</span>(text, <span class="dv">120</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(topic, gamma, text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 3
+  topic gamma text                                                              
+  &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;                                                             
+1     4 0.963 At the halfway mark of the season, five head coaches have been fi…
+2     4 0.963 A wild-card defeat stifled New England's pursuit of a record-brea…
+3     4 0.961 The Jets had an epic collapse, the Giants shocked the Seahawks an…
+4    10 0.961 The leaders of the Department of Homeland Security met to hash ov…
+5    10 0.958 Yevgeny Vindman, Alexander S. Vindman's brother, says he was fire…
+6    10 0.958 The president fired the official who previously held the job and …
+7    19 0.949 Plans for a commemoration and services have yet to be made final,…
+8    19 0.947 Amy Coney Barrett lays out her vision of the court in a copy of h…
+9    19 0.944 The Supreme Court said she expected to participate in Wednesday's…</code></pre>
+</div>
+</div>
+<p>Najtipičniji članci teme 4 govore o zdravstvenim radnicima na prvoj liniji borbe protiv pandemije, što potvrđuje da je riječ o temi o zdravlju i virusu. Najtipičniji članci teme 10 pokazuju zašto je tu temu bilo teško protumačiti. Ona spaja dvije vrste tekstova koji nemaju ništa zajedničko osim nekoliko riječi. Prvi su pregledi kasnovečernjih televizijskih emisija u kojima voditelji (<em>host</em>) svake večeri (<em>night</em>) komentiraju vijesti, a drugi su obavijesti o vjenčanjima koje počinju time kako se par (<em>couple</em>) upoznao (<em>meet</em>). Najtipičniji članci teme 19 preporuke su televizijskog kritičara što gledati kod kuće, a tekstovi te teme često završavaju i pozivom na pretplatu na newsletter (<em>sign up</em>, <em>inbox</em>). Tema 19, dakle, ne opisuje sadržaj, nego vrstu priloga i standardne rečenice koje se u takvim prilozima ponavljaju. Takve teme nisu greška modela. One pokazuju da model pronalazi sve ponavljajuće obrasce u tekstu, a ne samo one koji nas zanimaju pa se prepoznaju upravo čitanjem tekstova.</p>
+</section>
+<section id="teme-i-rubrike" class="level3" data-number="15.4.2">
+<h3 data-number="15.4.2" class="anchored" data-anchor-id="teme-i-rubrike"><span class="header-section-number">15.4.2</span> Teme i rubrike</h3>
+<p>Na kraju provjeravamo koliko teme odgovaraju rubrikama u kojima su članci objavljeni. Rubrika nije bila dio modela pa nam služi kao vanjska provjera. Za svaki članak izdvajamo temu s najvećom gamom, odnosno temu koja u njemu prevladava, a zatim za svaku temu brojimo u kojim su rubrikama objavljeni članci u kojima ona prevladava.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tema koja prevladava u svakom članku</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>nyt_classifications <span class="ot">&lt;-</span> nyt_documents <span class="sc">|&gt;</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(document) <span class="sc">|&gt;</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(gamma, <span class="at">n =</span> <span class="dv">1</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nyt <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="at">document =</span> id, section), <span class="at">by =</span> <span class="st">"document"</span>)</span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Tri najčešće rubrike za svaku temu</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>nyt_classifications <span class="sc">|&gt;</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(topic, section) <span class="sc">|&gt;</span></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">share =</span> n <span class="sc">/</span> <span class="fu">sum</span>(n)) <span class="sc">|&gt;</span></span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">3</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">60</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 60 × 4
+   topic section             n  share
+   &lt;int&gt; &lt;chr&gt;           &lt;int&gt;  &lt;dbl&gt;
+ 1     1 World             509 0.376 
+ 2     1 U.S.              378 0.280 
+ 3     1 Arts              204 0.151 
+ 4     2 Business Day      522 0.358 
+ 5     2 World             415 0.285 
+ 6     2 Technology        132 0.0906
+ 7     3 Arts              634 0.198 
+ 8     3 Real Estate       436 0.136 
+ 9     3 Fashion &amp; Style   366 0.114 
+10     4 Sports           1819 0.852 
+11     4 World              97 0.0455
+12     4 U.S.               58 0.0272
+13     5 Business Day      230 0.185 
+14     5 U.S.              174 0.140 
+15     5 World             167 0.134 
+16     6 Arts             1127 0.477 
+17     6 Movies            423 0.179 
+18     6 Theater           228 0.0965
+19     7 Books             420 0.251 
+20     7 Parenting         330 0.197 
+21     7 Arts              170 0.102 
+22     8 U.S.             1691 0.788 
+23     8 Technology        108 0.0503
+24     8 World              93 0.0433
+25     9 Food              970 0.569 
+26     9 Magazine           68 0.0399
+27     9 Style              68 0.0399
+28    10 U.S.             1394 0.638 
+29    10 World             457 0.209 
+30    10 Business Day       91 0.0416
+31    11 World             967 0.287 
+32    11 U.S.              610 0.181 
+33    11 Business Day      494 0.147 
+34    12 World             645 0.325 
+35    12 U.S.              594 0.299 
+36    12 New York          167 0.0841
+37    13 Business Day      133 0.168 
+38    13 Sports            130 0.164 
+39    13 Times Insider     120 0.151 
+40    14 Well              416 0.170 
+41    14 U.S.              361 0.147 
+42    14 Parenting         290 0.118 
+43    15 U.S.             1536 0.799 
+44    15 Business Day      126 0.0656
+45    15 Corrections        46 0.0239
+46    16 Arts              395 0.247 
+47    16 Style             171 0.107 
+48    16 Science           164 0.103 
+49    17 Business Day      991 0.405 
+50    17 Technology        428 0.175 
+51    17 U.S.              406 0.166 
+52    18 World             405 0.450 
+53    18 U.S.              273 0.303 
+54    18 Climate            90 0.0999
+55    19 U.S.              467 0.455 
+56    19 Health            212 0.207 
+57    19 World             154 0.150 
+58    20 U.S.              746 0.484 
+59    20 New York          206 0.134 
+60    20 World             198 0.129 </code></pre>
+</div>
+</div>
+<p>Neke teme gotovo savršeno odgovaraju rubrikama. Članci u kojima prevladava tema 9 u 86 % slučajeva objavljeni su u rubrici <em>Sports</em>, članci s temama 6 i 8 u više od 80 % slučajeva u rubrici <em>U.S.</em>, a članci s temom 2 u 73 % slučajeva u rubrici <em>World</em>. Druge teme prelaze granice rubrika. Članci u kojima prevladava tema 4, o zdravlju i virusu, gotovo su podjednako raspoređeni u rubrike <em>U.S.</em> (24 %) i <em>World</em> (23 %), a tek ih je 19 % u rubrici <em>Health</em>. Pandemija je, dakle, 2020. godine bila tema svih rubrika, a ne samo rubrike o zdravlju. Teme, prema tome, ne opisuju isto što i rubrike. Rubrike su odluka urednika o tome gdje članak objaviti, a teme sadržaj samog teksta.</p>
+</section>
+</section>
+<section id="izbor-broja-tema" class="level2" data-number="15.5">
+<h2 data-number="15.5" class="anchored" data-anchor-id="izbor-broja-tema"><span class="header-section-number">15.5</span> Izbor broja tema</h2>
+<p>Broj tema zadali smo sami, no postoje statistički postupci koji pomažu u izboru, a najčešći je <strong>perpleksnost</strong> (engl. <em>perplexity</em>). Model se procijeni na jednom dijelu dokumenata, a zatim se izračuna koliko dobro predviđa riječi u ostalim dokumentima koje nije vidio. Što je perpleksnost manja, to model bolje predviđa nove tekstove. Perpleksnost se računa funkcijom <code>perplexity()</code> iz paketa <code>topicmodels</code> kojoj uz model zadajemo i nove dokumente (<code>newdata</code>).</p>
+<p>Budući da bi procjena modela s različitim brojem tema na cijeloj zbirci trajala vrlo dugo, perpleksnost računamo na uzorku. Nasumično biramo 8000 članaka za procjenu modela i 2000 drugih članaka za provjeru, a zatim procjenjujemo modele s 5 do 40 tema. To potraje petnaestak minuta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nasumični uzorak članaka za procjenu i provjeru</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2020</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>nyt_sample <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(nyt_dtm))</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>nyt_train <span class="ot">&lt;-</span> nyt_dtm[nyt_sample[<span class="dv">1</span><span class="sc">:</span><span class="dv">8000</span>], ]</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>nyt_test <span class="ot">&lt;-</span> nyt_dtm[nyt_sample[<span class="dv">8001</span><span class="sc">:</span><span class="dv">10000</span>], ]</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Perpleksnost modela s različitim brojem tema</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>nyt_perplexity <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">k =</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">15</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">perplexity =</span> <span class="fu">map_dbl</span>(k, \(k) {</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>    model <span class="ot">&lt;-</span> <span class="fu">LDA</span>(</span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>      nyt_train,</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>      <span class="at">k =</span> k,</span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>      <span class="at">control =</span> <span class="fu">list</span>(<span class="at">seed =</span> <span class="dv">2020</span>, <span class="at">estimate.alpha =</span> <span class="cn">FALSE</span>, <span class="at">alpha =</span> <span class="fl">0.1</span>)</span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">perplexity</span>(model, <span class="at">newdata =</span> nyt_test)</span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz</span></span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(nyt_perplexity, <span class="fu">aes</span>(<span class="at">x =</span> k, <span class="at">y =</span> perplexity)) <span class="sc">+</span></span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb32-21"><a href="#cb32-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb32-22"><a href="#cb32-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Broj tema"</span>, <span class="at">y =</span> <span class="st">"Perpleksnost"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="5_2_tematsko_modeliranje_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Perpleksnost najprije pada, s 2454 za pet tema na 2304 za deset i 2285 za 15 tema, a zatim ponovno raste, na 2321 za 20, 2383 za 30 i 2498 za 40 tema. Model s premalo tema ne može opisati raznolikost vijesti, a model s previše tema prilagođava se pojedinostima članaka na kojima je procijenjen pa nove članke predviđa lošije. Najbolje predviđa model s 15 tema, ali je razlika prema modelu s 20 tema malena. Perpleksnost, međutim, mjeri samo koliko dobro model predviđa riječi, a ne i koliko su teme razumljive i korisne za istraživačko pitanje. Model s najboljom perpleksnošću ne mora imati teme koje se najlakše tumače. Zato zadržavamo model s 20 tema. Njegove su teme protumačive, a perpleksnost mu je tek nešto lošija od najbolje. Pritom treba imati na umu da je perpleksnost izračunata na uzorku od 8000 članaka. Na cijeloj zbirci koja je gotovo pet puta veća najbolji bi broj tema mogao biti i nešto veći. Izbor broja tema uvijek je, dakle, kombinacija statističkih pokazatelja i istraživačeve procjene.</p>
+</section>
+<section id="stabilnost-modela" class="level2" data-number="15.6">
+<h2 data-number="15.6" class="anchored" data-anchor-id="stabilnost-modela"><span class="header-section-number">15.6</span> Stabilnost modela</h2>
+<p>Teme koje model pronađe ovise o podacima na kojima je procijenjen. Ako su teme stvarni obrasci u tekstovima, a ne slučajnost, trebale bi se pojaviti i kad model procijenimo na drugim člancima iz istog razdoblja. To provjeravamo tako da članke nasumično podijelimo na dvije polovine i na svakoj procijenimo model s istim postavkama. Zatim za svaku temu prvog modela tražimo najsličniju temu drugog modela. Sličnost tema mjerimo korelacijom njihovih vektora beta. Redni brojevi tema u dvama modelima nemaju veze jedan s drugim, pa ih uspoređujemo samo prema sadržaju.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nasumična podjela članaka na dvije polovine</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2021</span>)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>nyt_half <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(nyt_dtm), <span class="fu">nrow</span>(nyt_dtm) <span class="sc">%/%</span> <span class="dv">2</span>)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Model na svakoj polovini</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>nyt_lda_a <span class="ot">&lt;-</span> <span class="fu">LDA</span>(</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>  nyt_dtm[nyt_half, ],</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">seed =</span> <span class="dv">2020</span>, <span class="at">estimate.alpha =</span> <span class="cn">FALSE</span>, <span class="at">alpha =</span> <span class="fl">0.1</span>)</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>nyt_lda_b <span class="ot">&lt;-</span> <span class="fu">LDA</span>(</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>  nyt_dtm[<span class="sc">-</span>nyt_half, ],</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">20</span>,</span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">seed =</span> <span class="dv">2020</span>, <span class="at">estimate.alpha =</span> <span class="cn">FALSE</span>, <span class="at">alpha =</span> <span class="fl">0.1</span>)</span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-17"><a href="#cb33-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Korelacija vektora beta između tema dvaju modela</span></span>
+<span id="cb33-18"><a href="#cb33-18" aria-hidden="true" tabindex="-1"></a>topic_correlations <span class="ot">&lt;-</span> <span class="fu">cor</span>(<span class="fu">t</span>(<span class="fu">exp</span>(nyt_lda_a<span class="sc">@</span>beta)), <span class="fu">t</span>(<span class="fu">exp</span>(nyt_lda_b<span class="sc">@</span>beta)))</span>
+<span id="cb33-19"><a href="#cb33-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-20"><a href="#cb33-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Najsličnija tema drugog modela za svaku temu prvog modela</span></span>
+<span id="cb33-21"><a href="#cb33-21" aria-hidden="true" tabindex="-1"></a>nyt_stability <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb33-22"><a href="#cb33-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">topic =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>,</span>
+<span id="cb33-23"><a href="#cb33-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">match =</span> <span class="fu">apply</span>(topic_correlations, <span class="dv">1</span>, which.max),</span>
+<span id="cb33-24"><a href="#cb33-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">correlation =</span> <span class="fu">apply</span>(topic_correlations, <span class="dv">1</span>, max)</span>
+<span id="cb33-25"><a href="#cb33-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb33-26"><a href="#cb33-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-27"><a href="#cb33-27" aria-hidden="true" tabindex="-1"></a><span class="co"># Šest najvjerojatnijih lema u temama prvog modela</span></span>
+<span id="cb33-28"><a href="#cb33-28" aria-hidden="true" tabindex="-1"></a>nyt_terms_a <span class="ot">&lt;-</span> <span class="fu">tidy</span>(nyt_lda_a, <span class="at">matrix =</span> <span class="st">"beta"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb33-29"><a href="#cb33-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(topic) <span class="sc">|&gt;</span></span>
+<span id="cb33-30"><a href="#cb33-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(beta, <span class="at">n =</span> <span class="dv">6</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb33-31"><a href="#cb33-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">terms =</span> <span class="fu">paste</span>(term, <span class="at">collapse =</span> <span class="st">", "</span>))</span>
+<span id="cb33-32"><a href="#cb33-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-33"><a href="#cb33-33" aria-hidden="true" tabindex="-1"></a>nyt_stability <span class="sc">|&gt;</span></span>
+<span id="cb33-34"><a href="#cb33-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nyt_terms_a, <span class="at">by =</span> <span class="st">"topic"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb33-35"><a href="#cb33-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(correlation) <span class="sc">|&gt;</span></span>
+<span id="cb33-36"><a href="#cb33-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="dv">20</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 20 × 4
+   topic match correlation terms                                                
+   &lt;int&gt; &lt;int&gt;       &lt;dbl&gt; &lt;chr&gt;                                                
+ 1    18    18       0.439 change, award, climate, fire, tip, sheet             
+ 2     3     5       0.542 city, house, home, york, park, build                 
+ 3    13    13       0.543 sign, newsletter, deliver, inbox, article, explain   
+ 4     7     7       0.546 book, art, museum, artist, world, write              
+ 5     9     3       0.561 home, family, friend, love, life, people             
+ 6    19    19       0.598 court, judge, rule, justice, supreme, trial          
+ 7    14    14       0.604 school, child, student, university, parent, study    
+ 8     2     2       0.610 china, chinese, executive, london, union, chief      
+ 9    12    14       0.696 coronavirus, test, health, hospital, vaccine, people 
+10     1     1       0.788 kill, charge, people, authority, home, official      
+11     5     9       0.849 restaurant, food, cook, recipe, store, wine          
+12    16    16       0.851 social, video, medium, music, watch, pop             
+13     6     6       0.860 series, film, los, angeles, minister, stream         
+14    17    17       0.885 company, million, business, federal, pay, billion    
+15    15    15       0.907 president, biden, democratic, campaign, presidential…
+16    20    20       0.914 black, police, protest, city, officer, white         
+17     8     8       0.944 president, election, republican, vote, trump, democr…
+18     4     4       0.966 game, team, season, player, play, league             
+19    11    11       0.975 coronavirus, pandemic, outbreak, spread, country, yo…
+20    10    10       0.981 president, trump, washington, official, administrati…</code></pre>
+</div>
+</div>
+<p>Model sprema logaritme vjerojatnosti beta u element <code>beta</code> pa ih funkcijom <code>exp()</code> vraćamo u vjerojatnosti. Funkcija <code>cor()</code> računa korelacije među stupcima pa matrice funkcijom <code>t()</code> najprije okrećemo kako bi teme bile u stupcima.</p>
+<p>Za 13 od 20 tema korelacija s najsličnijom temom drugog modela veća je od 0,8, a za sedam od njih veća od 0,9. Najstabilnije su teme o predsjedniku i Bijeloj kući (0,99), policiji (0,96), gospodarstvu (0,95), izborima (0,95), New Yorku i stanovanju (0,95) te zdravlju i virusu (0,91). To su upravo velike teme koje su obilježile godinu pa se pojavljuju bez obzira na to koje članke model vidi. Najmanje su stabilne teme koje ni u modelu na cijeloj zbirci nije bilo lako protumačiti. Tema s riječima <em>sign</em>, <em>newsletter</em> i <em>inbox</em> u drugoj polovini članaka nema pravog parnjaka (korelacija 0,32) jer su se njezine riječi u drugom modelu pripojile drugim temama. Nestabilne su i teme o obitelji, kulturi i kasnovečernjim emisijama. Neke teme prvog modela imaju istu najsličniju temu u drugom modelu (stupac <code>match</code>), a što znači da je drugi model dvije teme spojio u jednu ili ih je drugačije podijelio. Stabilne teme možemo tumačiti s više povjerenja, a nestabilne treba tumačiti oprezno jer bi s nešto drugačijim podacima mogle izgledati drugačije ili se ne bi ni pojavile.</p>
+</section>
+<section id="teme-kroz-vrijeme" class="level2" data-number="15.7">
+<h2 data-number="15.7" class="anchored" data-anchor-id="teme-kroz-vrijeme"><span class="header-section-number">15.7</span> Teme kroz vrijeme</h2>
+<p>Za sociološka istraživanja često je najzanimljivije pitanje kako se zastupljenost tema mijenja kroz vrijeme ili razlikuje među skupinama tekstova. Budući da za svaki članak znamo mjesec objave možemo izračunati prosječni udio svake teme u člancima svakog mjeseca. Na grafu prikazujemo nekoliko tema koje su obilježile 2020. godinu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječni udio tema po mjesecima</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>nyt_monthly <span class="ot">&lt;-</span> nyt_documents <span class="sc">|&gt;</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(nyt <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="at">document =</span> id, month), <span class="at">by =</span> <span class="st">"document"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(month, topic) <span class="sc">|&gt;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">share =</span> <span class="fu">mean</span>(gamma), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz odabranih tema</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>nyt_monthly <span class="sc">|&gt;</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(topic <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">16</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">label =</span> <span class="fu">fct_reorder</span>(<span class="fu">recode</span>(</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>    topic,</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">3</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"3 (gospodarstvo)"</span>,</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">4</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"4 (zdravlje i virus)"</span>,</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">5</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"5 (policija i kriminal)"</span>,</span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">8</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"8 (izbori)"</span>,</span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">9</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"9 (sport)"</span>,</span>
+<span id="cb35-17"><a href="#cb35-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">16</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"16 (cjepivo i znanost)"</span></span>
+<span id="cb35-18"><a href="#cb35-18" aria-hidden="true" tabindex="-1"></a>  ), topic)) <span class="sc">|&gt;</span></span>
+<span id="cb35-19"><a href="#cb35-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> month, <span class="at">y =</span> share)) <span class="sc">+</span></span>
+<span id="cb35-20"><a href="#cb35-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb35-21"><a href="#cb35-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb35-22"><a href="#cb35-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>label) <span class="sc">+</span></span>
+<span id="cb35-23"><a href="#cb35-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>) <span class="sc">+</span></span>
+<span id="cb35-24"><a href="#cb35-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb35-25"><a href="#cb35-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Mjesec"</span>, <span class="at">y =</span> <span class="st">"Prosječni udio teme"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="5_2_tematsko_modeliranje_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Grafovi pokazuju kako je model zabilježio glavne događaje 2020. godine, iako o njima nije znao ništa osim riječi u člancima. Udio teme o zdravlju i virusu (tema 4) u siječnju iznosi 3 %, a u ožujku, kad je pandemija stigla u SAD, naglo raste na 11 %. Nakon toga postupno pada i ponovno raste krajem godine, s novim valom zaraze. Tema o gospodarstvu (tema 3) najzastupljenija je od ožujka do svibnja kad su zatvaranja i nezaposlenost bili glavna gospodarska vijest. Tema o policiji i kriminalu (tema 5) s 2,6 % u travnju raste na 9,3 % u lipnju, nakon ubojstva Georgea Floyda i prosvjeda koji su uslijedili. Tema o izborima (tema 8) ima dva vrha, u veljači, u vrijeme stranačkih predizbora, i u studenom, kad udio doseže 11,2 %, a najmanja je u svibnju, kad su vijesti o pandemiji potisnule sve ostalo. Udio teme o sportu (tema 9) najmanji je u proljeće, kad su natjecanja bila prekinuta, a najveći u rujnu, kad su se nastavila. Tema o cjepivu i znanosti (tema 16) najzastupljenija je u prosincu, kad su odobrena prva cjepiva protiv bolesti COVID-19.</p>
+<p>U ovom smo primjeru mjesec objave koristili tek nakon procjene modela, kao podatak kojim opisujemo rezultate. Model pritom nije znao ništa o tome kada je koji članak objavljen, a za prosječne udjele tema nismo dobili ni procjenu nesigurnosti. Strukturni tematski model, kojim se bavimo u sljedećem poglavlju, omogućuje da se podaci o dokumentima, poput vremena objave, autora ili izvora, uključe u samu procjenu tema.</p>
+</section>
+<section id="ograničenja-tematskog-modeliranja" class="level2" data-number="15.8">
+<h2 data-number="15.8" class="anchored" data-anchor-id="ograničenja-tematskog-modeliranja"><span class="header-section-number">15.8</span> Ograničenja tematskog modeliranja</h2>
+<p>Tematsko modeliranje svaki tekst promatra kao vreću riječi bez obzira na redoslijed riječi. Zato model ne razlikuje članak koji podržava neku politiku od članka koji je kritizira, sve dok koriste iste riječi. Model ne zna ni što teme znače. One su samo skupine riječi koje se pojavljuju zajedno, a njihovo značenje određuje istraživač, čitajući riječi i najtipičnije tekstove. U ovom smo poglavlju vidjeli i da rezultat ovisi o mnogim odlukama koje se donose prije procjene modela, od izbora tekstova i zaustavnih riječi do broja tema i parametra alfa pa i o sjemenu generatora slučajnih brojeva. Tema koju je model pronašao, primjerice tema sastavljena od teksta pretplate na newslettere, može biti posljedica načina na koji su tekstovi pripremljeni, a ne stvarna tema u sadržaju. Rezultate tematskog modeliranja zato treba tumačiti kao prijedlog, a ne kao konačan odgovor, i provjeravati ih čitanjem tekstova.</p>
+<p>Tematski modeli slabije rade i na vrlo kratkim tekstovima, poput objava na društvenim mrežama jer u njima ima premalo riječi da bi se pouzdano procijenila mješavina tema. Zato smo u ovom primjeru spojili sažetak i prvi odlomak.</p>
+<p>Funkcija <code>LDA()</code> iz paketa <code>topicmodels</code> samo je jedna od implementacija latentne Dirichletove alokacije. Paket <code>mallet</code> omogućuje korištenje programa MALLET, napisanog u programskom jeziku Java, a paket <code>tidytext</code> i za njegove rezultate nudi funkcije <code>tidy()</code>. Paket <code>mallet</code> drugačije pristupa ulaznim podacima jer kao ulaz uzima netokenizirane dokumente, sam ih tokenizira i zahtijeva zasebnu datoteku sa zaustavnim riječima. Zato prije procjene modela tekst svakog dokumenta treba spojiti u jedan niz.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="pagination-link" aria-label="Sličnost tekstova i grupiranje">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./5_3_strukturno_tematsko_modeliranje.html" class="pagination-link" aria-label="Strukturno tematsko modeliranje">
+        <span class="nav-page-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

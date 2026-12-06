@@ -331,6 +331,9 @@ Teme o konkretnim područjima politike dobro odgovaraju podacima o području pol
 Učinak kovarijata na zastupljenost tema procjenjujemo funkcijom `estimateEffect()`. Ona za svaku temu procjenjuje regresijski model u kojem je zavisna varijabla udio teme u dokumentu, a nezavisne varijable kovarijate. Pritom uzima u obzir i nesigurnost u procjeni samih udjela tema. Funkciji zadajemo formulu u kojoj su s lijeve strane teme, a s desne kovarijate, zatim model i podatkovni okvir s kovarijatama. Za usporedbu stranaka i spolova procjenjujemo model bez interakcije jer nas zanima prosječna razlika u cijelom razdoblju.
 
 ```{r}
+# Početna vrijednost za simulaciju nesigurnosti
+set.seed(2025)
+
 # Učinak stranke, spola i vremena na zastupljenost svih tema
 speech_effect <- estimateEffect(
   1:20 ~ party + gender + s(time),
@@ -345,6 +348,9 @@ Razliku u zastupljenosti tema između dviju skupina prikazujemo funkcijom `plot(
 
 ```{r}
 #| fig-height: 7
+# Početna vrijednost za simulaciju nesigurnosti
+set.seed(2025)
+
 # Razlika u zastupljenosti tema između laburista i konzervativaca
 plot(
   speech_effect,
@@ -365,6 +371,9 @@ Točke desno od isprekidane crte označavaju teme o kojima više govore laburist
 
 ```{r}
 #| fig-height: 7
+# Početna vrijednost za simulaciju nesigurnosti
+set.seed(2025)
+
 # Razlika u zastupljenosti tema između zastupnica i zastupnika
 plot(
   speech_effect,
@@ -389,6 +398,9 @@ Učinak neprekidne kovarijate prikazujemo argumentom `method = "continuous"`. Gr
 
 ```{r}
 #| fig-height: 7
+# Početna vrijednost za simulaciju nesigurnosti
+set.seed(2025)
+
 # Udio odabranih tema kroz vrijeme
 plot(
   speech_effect,
@@ -410,6 +422,9 @@ Grafovi pokazuju kako su veliki događaji oblikovali parlamentarne rasprave. Tem
 Ponekad nas zanima i mijenja li se razlika između skupina kroz vrijeme. Za to koristimo formulu s interakcijom kakva je i u samom modelu. Argumentom `moderator` zadajemo kovarijatu prema kojoj crtamo zasebne krivulje, a argumentom `moderator.value` njezinu vrijednost. Krivulje za dvije stranke crtamo jednu preko druge, a pri čemu argumentom `add = TRUE` drugu krivulju dodajemo na postojeći graf. Raspon osi y zadajemo argumentom `ylim` već na prvom grafu kako bi na njemu bilo mjesta i za drugu krivulju.
 
 ```{r}
+# Početna vrijednost za simulaciju nesigurnosti
+set.seed(2025)
+
 # Učinak vremena s interakcijom stranke i vremena
 speech_effect_int <- estimateEffect(
   c(7, 9) ~ party * s(time) + gender,

@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Tekst se ne mora samo istraživati, nego se njime može i mjeriti. Ako unaprijed znamo što želimo izmjeriti, poput osjećaja, nesigurnosti ili financijskih teškoća, možemo sastaviti popis riječi koje to pokazuju i prebrojati ih u tekstu. Takav je pristup jednostavan i pregledan, ali i ograničen jer riječ izvučena iz rečenice gubi kontekst, a negacija, ironija ili neobičan jezik mogu promijeniti njezino značenje. Zato je za analizu pomoću rječnika jednako važno znati što ona može pokazati koliko i gdje griješi.">
+
+<title>17&nbsp; Analiza pomoću rječnika – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./6_2_rucno_kodiranje_i_pouzdanost.html" rel="next">
+<link href="./5_3_strukturno_tematsko_modeliranje.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html">MJERENJE POMOĆU TEKSTA</a></li><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html">MJERENJE POMOĆU TEKSTA</a></li><li class="breadcrumb-item"><a href="./6_1_analiza_pomocu_rjecnika.html"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></h1>
+                  <div>
+        <div class="description">
+          Tekst se ne mora samo istraživati, nego se njime može i mjeriti. Ako unaprijed znamo što želimo izmjeriti, poput osjećaja, nesigurnosti ili financijskih teškoća, možemo sastaviti popis riječi koje to pokazuju i prebrojati ih u tekstu. Takav je pristup jednostavan i pregledan, ali i ograničen jer riječ izvučena iz rečenice gubi kontekst, a negacija, ironija ili neobičan jezik mogu promijeniti njezino značenje. Zato je za analizu pomoću rječnika jednako važno znati što ona može pokazati koliko i gdje griješi.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#vrste-rječnika" id="toc-vrste-rječnika" class="nav-link active" data-scroll-target="#vrste-rječnika"><span class="header-section-number">17.1</span> Vrste rječnika</a></li>
+  <li><a href="#analiza-sentimenata" id="toc-analiza-sentimenata" class="nav-link" data-scroll-target="#analiza-sentimenata"><span class="header-section-number">17.2</span> Analiza sentimenata</a>
+  <ul class="collapse">
+  <li><a href="#leksikoni-sentimenata" id="toc-leksikoni-sentimenata" class="nav-link" data-scroll-target="#leksikoni-sentimenata"><span class="header-section-number">17.2.1</span> Leksikoni sentimenata</a></li>
+  <li><a href="#sentiment-pojedinih-riječi" id="toc-sentiment-pojedinih-riječi" class="nav-link" data-scroll-target="#sentiment-pojedinih-riječi"><span class="header-section-number">17.2.2</span> Sentiment pojedinih riječi</a></li>
+  <li><a href="#najčešće-pozitivne-i-negativne-riječi" id="toc-najčešće-pozitivne-i-negativne-riječi" class="nav-link" data-scroll-target="#najčešće-pozitivne-i-negativne-riječi"><span class="header-section-number">17.2.3</span> Najčešće pozitivne i negativne riječi</a></li>
+  <li><a href="#sentiment-pritužbi" id="toc-sentiment-pritužbi" class="nav-link" data-scroll-target="#sentiment-pritužbi"><span class="header-section-number">17.2.4</span> Sentiment pritužbi</a></li>
+  <li><a href="#najnegativnije-pritužbe" id="toc-najnegativnije-pritužbe" class="nav-link" data-scroll-target="#najnegativnije-pritužbe"><span class="header-section-number">17.2.5</span> Najnegativnije pritužbe</a></li>
+  <li><a href="#usporedba-leksikona" id="toc-usporedba-leksikona" class="nav-link" data-scroll-target="#usporedba-leksikona"><span class="header-section-number">17.2.6</span> Usporedba leksikona</a></li>
+  <li><a href="#sentiment-izvan-pojedinačnih-riječi" id="toc-sentiment-izvan-pojedinačnih-riječi" class="nav-link" data-scroll-target="#sentiment-izvan-pojedinačnih-riječi"><span class="header-section-number">17.2.7</span> Sentiment izvan pojedinačnih riječi</a></li>
+  </ul></li>
+  <li><a href="#rječnici-u-paketu-quanteda" id="toc-rječnici-u-paketu-quanteda" class="nav-link" data-scroll-target="#rječnici-u-paketu-quanteda"><span class="header-section-number">17.3</span> Rječnici u paketu quanteda</a></li>
+  <li><a href="#specijalizirani-rječnici" id="toc-specijalizirani-rječnici" class="nav-link" data-scroll-target="#specijalizirani-rječnici"><span class="header-section-number">17.4</span> Specijalizirani rječnici</a></li>
+  <li><a href="#izrada-vlastitog-rječnika" id="toc-izrada-vlastitog-rječnika" class="nav-link" data-scroll-target="#izrada-vlastitog-rječnika"><span class="header-section-number">17.5</span> Izrada vlastitog rječnika</a></li>
+  <li><a href="#validacija" id="toc-validacija" class="nav-link" data-scroll-target="#validacija"><span class="header-section-number">17.6</span> Validacija</a></li>
+  <li><a href="#ograničenja-analize-pomoću-rječnika" id="toc-ograničenja-analize-pomoću-rječnika" class="nav-link" data-scroll-target="#ograničenja-analize-pomoću-rječnika"><span class="header-section-number">17.7</span> Ograničenja analize pomoću rječnika</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p>Dosad smo tekst uglavnom istraživali. Brojali smo riječi, tražili teme i skupine sličnih tekstova, a da unaprijed nismo znali što ćemo pronaći. U ovom dijelu knjige tekst koristimo kao <strong>mjerni instrument</strong>. Unaprijed određujemo što želimo izmjeriti, primjerice koliko je tekst negativan, koliko izražava strah ili koliko govori o financijskim teškoćama, a zatim to mjerimo u svakom tekstu. Najjednostavniji je način za to <strong>rječnik</strong>, popis riječi razvrstanih u kategorije. Mjerenje se tada svodi na brojanje riječi iz svake kategorije u tekstu.</p>
+<p>Takav je pristup <strong>deduktivan</strong>. Kategorije i riječi određujemo prije analize na temelju teorije ili prethodnih istraživanja, za razliku od tematskog modeliranja u kojem kategorije proizlaze iz samih tekstova. Analiza pomoću rječnika ima velike prednosti. Jednostavna je, svaki korak je vidljiv, a rezultat se može ponoviti na bilo kojim drugim tekstovima. No ima i važno ograničenje. Rječnik ne razumije tekst, nego samo prepoznaje riječi pa ista riječ može u različitim tekstovima značiti različite stvari. Zato je glavno pitanje analize pomoću rječnika isto kao i kod svakog drugog mjernog instrumenta u društvenim znanostima, kao što su anketne ljestvice. Mjeri li rječnik doista ono što tvrdi da mjeri, odnosno je li mjerenje <strong>valjano</strong>? Odgovor nikad nije unaprijed poznat pa svaku automatsku mjeru treba provjeriti na tekstovima na koje je primjenjujemo.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: pritužbe potrošača upućene Uredu za financijsku zaštitu potrošača">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: pritužbe potrošača upućene Uredu za financijsku zaštitu potrošača
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Kao primjer koristimo pritužbe koje su potrošači u SAD-u uputili Uredu za financijsku zaštitu potrošača (engl. <em>Consumer Financial Protection Bureau</em>, CFPB). To je savezna agencija kojoj se građani mogu žaliti na banke, agencije za naplatu dugova, davatelje hipotekarnih i studentskih zajmova i druge financijske tvrtke. Uz podatke o proizvodu, problemu i odgovoru tvrtke, potrošači svojim riječima opisuju što im se dogodilo. U tim opisima govore o dugovima, prijevarama, deložacijama i nemogućnosti plaćanja, ali i o ljutnji, strahu i nemoći. Pritužbe su zato zanimljiv sociološki izvor o financijskim teškoćama u svakodnevnom životu. Koristimo pritužbe zaprimljene od svibnja 2018. do travnja 2021. godine.</p>
+<p>CFPB pritužbe objavljuje u bazi podataka <em>Consumer Complaint Database</em>. U kolovozu 2026. prestao je u njoj objavljivati opise pritužbi, ali su svi ranije objavljeni opisi dostupni u <a href="https://www.consumerfinance.gov/foia-requests/foia-electronic-reading-room/cfpb-consumer-complaint-database-narratives-archive/">arhivi</a>, podijeljenoj u datoteke ZIP po razdobljima. Preuzimamo datoteku s pritužbama od svibnja 2018. do travnja 2021. i raspakiravamo je u mapu <code>data/cfpb</code>. Budući da je datoteka velika, oko 160 MB, a raspakirana gotovo 800 MB, funkcijom <code>options()</code> produljujemo vrijeme koje R čeka na preuzimanje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Duže vrijeme čekanja jer je datoteka velika</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">timeout =</span> <span class="dv">3600</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">download.file</span>(</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"https://files.consumerfinance.gov/f/documents/CCDB_Export_2_May_2018_through_April_2021.zip"</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/cfpb_2018_2021.zip"</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">mode =</span> <span class="st">"wb"</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Raspakiravanje u mapu data/cfpb</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">unzip</span>(<span class="st">"data/cfpb_2018_2021.zip"</span>, <span class="at">exdir =</span> <span class="st">"data/cfpb"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Podaci su djelo savezne agencije SAD-a i nalaze se u javnom vlasništvu, a osobni podaci uklonjeni su iz opisa prije objave. Datoteke su ipak prevelike da bi se objavile zajedno s kodom na GitHubu pa ih držimo samo na vlastitom računalu.</p>
+<p>Arhiva sadrži više od milijun pritužbi, ali samo 420.022 imaju opis od barem 20 riječi. Više od polovine pritužbi odnosi se na kreditna izvješća, a mnoge od njih napisane su prema gotovim predlošcima agencija koje nude „popravak” kreditnog rejtinga. Da takve pritužbe ne bi prevladale, izabrali smo <strong>slojeviti uzorak</strong> (engl. <em>stratified sample</em>), po 2000 nasumično odabranih pritužbi za svaki od devet proizvoda. Prije analize iz teksta smo uklonili oznake <code>XXXX</code> i <code>XX/XX/XXXX</code> kojima je CFPB zamijenio imena, brojeve računa i datume, te iznose novca zapisane u obliku <code>{$50000}</code>. Tako smo dobili podatkovni okvir <code>complaints</code>. Stupac <code>id</code> sadrži oznaku pritužbe, stupac <code>date</code> datum zaprimanja, stupac <code>product</code> proizvod, stupac <code>issue</code> problem koji je potrošač odabrao s popisa, stupac <code>response</code> odgovor tvrtke, a stupac <code>text</code> opis pritužbe.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kratki nazivi proizvoda</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>product_names <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Checking or savings account"</span> <span class="ot">=</span> <span class="st">"Tekući i štedni račun"</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Credit card or prepaid card"</span> <span class="ot">=</span> <span class="st">"Kreditna kartica"</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Credit reporting, credit repair services, or other personal consumer reports"</span> <span class="ot">=</span> <span class="st">"Kreditno izvješće"</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Debt collection"</span> <span class="ot">=</span> <span class="st">"Naplata dugova"</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Money transfer, virtual currency, or money service"</span> <span class="ot">=</span> <span class="st">"Prijenos novca"</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Mortgage"</span> <span class="ot">=</span> <span class="st">"Hipoteka"</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Payday loan, title loan, or personal loan"</span> <span class="ot">=</span> <span class="st">"Kratkoročni zajam"</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Student loan"</span> <span class="ot">=</span> <span class="st">"Studentski zajam"</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Vehicle loan or lease"</span> <span class="ot">=</span> <span class="st">"Zajam za vozilo"</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Učitavanje svih pritužbi</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>cfpb <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"data/cfpb/CCDB_Export_2_May_2018_through_April_2021.csv"</span>,</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_col_types =</span> <span class="cn">FALSE</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Slojeviti uzorak od 2000 pritužbi s opisom od barem 20 riječi po proizvodu</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2025</span>)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>complaints <span class="ot">&lt;-</span> cfpb <span class="sc">|&gt;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(<span class="st">`</span><span class="at">Consumer complaint narrative</span><span class="st">`</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">words =</span> <span class="fu">str_count</span>(<span class="st">`</span><span class="at">Consumer complaint narrative</span><span class="st">`</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(words <span class="sc">&gt;=</span> <span class="dv">20</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(Product) <span class="sc">|&gt;</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_sample</span>(<span class="at">n =</span> <span class="dv">2000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">id =</span> <span class="st">`</span><span class="at">Complaint ID</span><span class="st">`</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">date =</span> <span class="st">`</span><span class="at">Date received</span><span class="st">`</span>,</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">product =</span> product_names[Product],</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">issue =</span> Issue,</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">response =</span> <span class="st">`</span><span class="at">Company response to consumer</span><span class="st">`</span>,</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="st">`</span><span class="at">Consumer complaint narrative</span><span class="st">`</span> <span class="sc">|&gt;</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Ujednačavanje apostrofa</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_replace_all</span>(<span class="st">"[‘’]"</span>, <span class="st">"'"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Uklanjanje zaklonjenih podataka i iznosa</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_remove_all</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">bX+</span><span class="sc">\\</span><span class="st">b|XX/XX/X+|</span><span class="sc">\\</span><span class="st">{</span><span class="sc">\\</span><span class="st">$[0-9.,]+</span><span class="sc">\\</span><span class="st">}"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_squish</span>()</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span>(cfpb)</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled pritužbi</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>complaints</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 18,000 × 6
+        id date       product               issue               response   text 
+     &lt;dbl&gt; &lt;date&gt;     &lt;chr&gt;                 &lt;chr&gt;               &lt;chr&gt;      &lt;chr&gt;
+ 1 3679879 2020-06-02 Tekući i štedni račun Managing an account Closed wi… "I c…
+ 2 2937641 2018-06-15 Tekući i štedni račun Managing an account Closed wi… "On …
+ 3 3869062 2020-09-26 Tekući i štedni račun Managing an account Closed wi… "I s…
+ 4 2907441 2018-05-15 Tekući i štedni račun Managing an account Closed wi… "So …
+ 5 3302317 2019-07-10 Tekući i štedni račun Managing an account Closed wi… "I c…
+ 6 3363180 2019-09-04 Tekući i štedni račun Opening an account  Closed wi… "On …
+ 7 3106805 2018-12-21 Tekući i štedni račun Managing an account Closed wi… "My …
+ 8 3395864 2019-10-04 Tekući i štedni račun Managing an account Closed wi… "My …
+ 9 2967730 2018-07-19 Tekući i štedni račun Managing an account Closed wi… "I w…
+10 4226433 2021-03-18 Tekući i štedni račun Opening an account  Closed wi… "I h…
+# ℹ 17,990 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj riječi u opisu pritužbe</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">str_count</span>(complaints<span class="sc">$</span>text, <span class="st">"</span><span class="sc">\\</span><span class="st">S+"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+    5.0    84.0   153.0   222.5   269.0  5764.0 </code></pre>
+</div>
+</div>
+<p>Uzorak ima 18.000 pritužbi, po 2000 za svaki proizvod. Nakon uklanjanja zaklonjenih podataka polovica pritužbi ima više od 153 riječi, a najdulje imaju i više od 5000 riječi. Pritužbe su, dakle, mnogo dulje od novinskih sažetaka iz prethodnog dijela knjige, a i vrlo različite duljine, pa ćemo rezultate uvijek izražavati u odnosu na broj riječi.</p>
+<p>Za većinu analiza u ovom poglavlju pritužbe tokeniziramo na riječi i uklanjamo zaustavne riječi i brojeve. Budući da se rezultati analize pomoću rječnika obično izražavaju u odnosu na duljinu teksta, za svaku pritužbu brojimo i ukupan broj preostalih riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tokenizacija, uklanjanje zaustavnih riječi i brojeva</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>complaint_words <span class="ot">&lt;-</span> complaints <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, product, text) <span class="sc">|&gt;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(word, text) <span class="sc">|&gt;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(stop_words, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">str_detect</span>(word, <span class="st">"[0-9]"</span>))</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj riječi u svakoj pritužbi</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>complaint_lengths <span class="ot">&lt;-</span> complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(id, <span class="at">name =</span> <span class="st">"words"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</div>
+</div>
+<section id="vrste-rječnika" class="level2" data-number="17.1">
+<h2 data-number="17.1" class="anchored" data-anchor-id="vrste-rječnika"><span class="header-section-number">17.1</span> Vrste rječnika</h2>
+<p>Rječnici se razlikuju prema tome što mjere i za kakve su tekstove namijenjeni:</p>
+<ol type="1">
+<li><p><strong>Opći rječnici</strong> namijenjeni su bilo kojoj vrsti teksta. Najpoznatiji su rječnici sentimenta koji riječi razvrstavaju na pozitivne i negativne i rječnici emocija koji ih razvrstavaju prema emocijama, poput ljutnje, straha ili radosti.</p></li>
+<li><p><strong>Specijalizirani rječnici</strong> namijenjeni su tekstovima iz određene domene. Ista riječ u različitim domenama može imati različito značenje. U općem rječniku riječ <em>liability</em> je negativna jer znači i teret ili nedostatak, a u financijskom izvješću samo je knjigovodstvena obveza. Zato su Loughran i McDonald za financijske tekstove izradili rječnik u kojem su riječi razvrstane u kategorije prikladne za tu domenu.</p></li>
+<li><p><strong>Teorijski rječnici</strong> mjere pojmove iz društvenih teorija. Rooduijn, primjerice, mjeri populizam u predizbornim programima stranaka rječnikom riječi kojima stranke izražavaju negativan stav prema elitama i suprotstavljaju „dobar narod” „lošim elitama”. Riječi za rječnik izabrao je na temelju teorije populizma i programa populističkih stranaka, a valjanost rječnika provjerio je usporedbom s ručnim kodiranjem istih programa. Graham, Haidt i Nosek izradili su rječnik moralnih temelja s riječima koje izražavaju brigu, pravednost, odanost, autoritet i čistoću i njime pokazali da liberalni i konzervativni propovjednici u propovijedima ističu različite moralne vrijednosti.</p></li>
+<li><p><strong>Vlastite rječnike</strong> istraživač izrađuje sam za pojam i tekstove koji ga zanimaju, a kada za njih ne postoji gotov rječnik.</p></li>
+</ol>
+<p>U nastavku poglavlja najprije ćemo opširnije obraditi najčešću primjenu općih rječnika, analizu sentimenata. Zatim ćemo isti tekst izmjeriti specijaliziranim financijskim rječnikom, izraditi vlastiti rječnik financijske ugroženosti i provjeriti njegovu valjanost.</p>
+</section>
+<section id="analiza-sentimenata" class="level2" data-number="17.2">
+<h2 data-number="17.2" class="anchored" data-anchor-id="analiza-sentimenata"><span class="header-section-number">17.2</span> Analiza sentimenata</h2>
+<p>Kad čitamo tekst, na temelju značenja riječi zaključujemo je li neki njegov dio pozitivan ili negativan te prevladava li u njemu neka emocija, poput radosti, straha ili gađenja. <strong>Analiza sentimenata</strong> (engl. <em>sentiment analysis</em>) postupak je kojim se taj emocionalni ton teksta pokušava odrediti računalno. Cilj joj je prepoznati stavove, mišljenja i emocije izražene u tekstu. Primjenjuje se, primjerice, na društvenim mrežama gdje se analizom objava i komentara prate javno mnijenje i reakcije na događaje, u marketingu gdje se analizom recenzija proizvoda i usluga utvrđuje što kupci o njima misle i u politici gdje se analizom medijskih sadržaja prate stavovi javnosti o strankama, političarima i javnim politikama. Ovdje ćemo se koristiti najjednostavnijim pristupom u kojem tekst promatramo kao skup pojedinačnih riječi, a sentiment teksta kao zbroj sentimenata riječi od kojih se sastoji.</p>
+<section id="leksikoni-sentimenata" class="level3" data-number="17.2.1">
+<h3 data-number="17.2.1" class="anchored" data-anchor-id="leksikoni-sentimenata"><span class="header-section-number">17.2.1</span> Leksikoni sentimenata</h3>
+<p>Sentiment pojedinih riječi određuje se pomoću <strong>leksikona sentimenata</strong>, rječnika u kojima je velikom broju riječi pridružena oznaka ili ocjena sentimenta. Paket <code>tidytext</code> omogućuje pristup četirima leksikonima za engleski jezik, <code>bing</code>, <code>AFINN</code>, <code>nrc</code> i <code>loughran</code>. Svi se temelje na pojedinačnim riječima, a dohvaćaju se funkcijom <code>get_sentiments()</code> kojoj se kao argument zadaje naziv leksikona.</p>
+<p>Leksikon <code>bing</code> dio je paketa <code>tidytext</code>, dok se leksikoni <code>AFINN</code>, <code>nrc</code> i <code>loughran</code> preuzimaju s interneta paketom <code>textdata</code>. Pri prvom pozivu, npr. <code>get_sentiments("afinn")</code>, R pita prihvaćamo li uvjete korištenja leksikona na što treba odgovoriti u konzoli. Leksikon se zatim sprema na računalo i sljedeći put učitava bez pitanja. Zato svaki od tih leksikona prvi put treba učitati ručno u konzoli, a ne pri renderiranju dokumenta jer renderiranje na pitanje ne može odgovoriti i zaustavit će se. Uvjeti korištenja razlikuju se od leksikona do leksikona. Leksikone <code>nrc</code> i <code>loughran</code> autori dopuštaju slobodno koristiti samo u istraživačke i obrazovne svrhe pa ih ne smijemo dalje dijeliti ni koristiti u komercijalne svrhe bez njihova dopuštenja.</p>
+<p>Leksikon <strong>bing</strong> riječi razvrstava binarno, na pozitivne i negativne. Prikladan je za osnovne analize sentimenta, ali ne razlikuje intenzitet sentimenta niti pojedine emocije, poput ljutnje ili radosti.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get_sentiments</span>(<span class="st">"bing"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6,786 × 2
+   word        sentiment
+   &lt;chr&gt;       &lt;chr&gt;    
+ 1 2-faces     negative 
+ 2 abnormal    negative 
+ 3 abolish     negative 
+ 4 abominable  negative 
+ 5 abominably  negative 
+ 6 abominate   negative 
+ 7 abomination negative 
+ 8 abort       negative 
+ 9 aborted     negative 
+10 aborts      negative 
+# ℹ 6,776 more rows</code></pre>
+</div>
+</div>
+<p>Leksikon <strong>AFINN</strong> riječima pridružuje ocjenu od -5 do 5, a pri čemu negativna ocjena označava negativan, a pozitivna pozitivan sentiment. Koristan je kad nam je potrebna mjera intenziteta jer, primjerice, riječ <em>outstanding</em> ima ocjenu 5, a riječ <em>good</em> ocjenu 3. Izrađen je za kratke objave na društvenim mrežama pa sadrži i neformalne izraze, ali ima manje riječi od ostalih leksikona i ne razlikuje pojedine emocije.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get_sentiments</span>(<span class="st">"afinn"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2,477 × 2
+   word       value
+   &lt;chr&gt;      &lt;dbl&gt;
+ 1 abandon       -2
+ 2 abandoned     -2
+ 3 abandons      -2
+ 4 abducted      -2
+ 5 abduction     -2
+ 6 abductions    -2
+ 7 abhor         -3
+ 8 abhorred      -3
+ 9 abhorrent     -3
+10 abhors        -3
+# ℹ 2,467 more rows</code></pre>
+</div>
+</div>
+<p>Leksikon <strong>NRC</strong> riječi razvrstava u dvije opće kategorije, pozitivnu i negativnu, i u osam emocija, ljutnju, iščekivanje, gađenje, strah, radost, tugu, iznenađenje i povjerenje. Izrađen je tako da su tisuće ljudi preko interneta za svaku riječ procjenjivale s kojim je emocijama povezuju. Omogućuje detaljniju analizu emocionalnog tona teksta, ali, kao i <code>bing</code>, ne razlikuje intenzitet. Ista riječ može pripadati u više kategorija.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get_sentiments</span>(<span class="st">"nrc"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 13,872 × 2
+   word        sentiment
+   &lt;chr&gt;       &lt;chr&gt;    
+ 1 abacus      trust    
+ 2 abandon     fear     
+ 3 abandon     negative 
+ 4 abandon     sadness  
+ 5 abandoned   anger    
+ 6 abandoned   fear     
+ 7 abandoned   negative 
+ 8 abandoned   sadness  
+ 9 abandonment anger    
+10 abandonment fear     
+# ℹ 13,862 more rows</code></pre>
+</div>
+</div>
+<p>Leksikon <strong>loughran</strong> izrađen je posebno za financijske i poslovne tekstove. Riječi razvrstava u šest kategorija, pozitivnu, negativnu, sudsko-pravnu (<em>litigious</em>), nesigurnost (<em>uncertainty</em>), ograničavajuću (<em>constraining</em>) i suvišnu (<em>superfluous</em>). Budući da je prilagođen poslovnom jeziku za opće tekstove nije prikladan, ali je za naše pritužbe koje govore o financijskim proizvodima, upravo zanimljiv. Njemu se posebno vraćamo u odjeljku o specijaliziranim rječnicima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">get_sentiments</span>(<span class="st">"loughran"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4,150 × 2
+   word         sentiment
+   &lt;chr&gt;        &lt;chr&gt;    
+ 1 abandon      negative 
+ 2 abandoned    negative 
+ 3 abandoning   negative 
+ 4 abandonment  negative 
+ 5 abandonments negative 
+ 6 abandons     negative 
+ 7 abdicated    negative 
+ 8 abdicates    negative 
+ 9 abdicating   negative 
+10 abdication   negative 
+# ℹ 4,140 more rows</code></pre>
+</div>
+</div>
+<p>Paket <code>quanteda</code> sadrži još jedan često korišten leksikon, <strong>Lexicoder Sentiment Dictionary</strong> u objektu <code>data_dictionary_LSD2015</code>. Izrađen je za analizu političkih tekstova i vijesti, a od ostalih se razlikuje po tome što uz pozitivne i negativne riječi sadrži i negirane izraze, poput <em>not good</em>. Njime se bavimo u odjeljku o sentimentu izvan pojedinačnih riječi.</p>
+<p>Odabir leksikona ovisi o svrsi analize, prirodi teksta i vrsti informacija koje želimo dobiti.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><strong>Svrha analize</strong></th>
+<th><strong>Preporučeni leksikon</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>razvrstavanje na pozitivno i negativno</td>
+<td><code>bing</code>, <code>nrc</code>, LSD</td>
+</tr>
+<tr class="even">
+<td>intenzitet sentimenta</td>
+<td><code>AFINN</code></td>
+</tr>
+<tr class="odd">
+<td>analiza pojedinih emocija</td>
+<td><code>nrc</code></td>
+</tr>
+<tr class="even">
+<td>uzimanje u obzir negacije</td>
+<td>LSD</td>
+</tr>
+<tr class="odd">
+<td>poslovni i financijski tekstovi</td>
+<td><code>loughran</code></td>
+</tr>
+</tbody>
+</table>
+<p>Leksikoni sentimenata izrađeni su za suvremeni engleski jezik i provjereni uglavnom na određenim vrstama tekstova, poput recenzija, objava na društvenim mrežama ili vijesti. Na tekstovima drugačije vrste mogu davati manje pouzdane rezultate jer neke riječi u njima imaju drugačije značenje. Kao što ćemo vidjeti, to vrijedi i za pritužbe potrošača.</p>
+</section>
+<section id="sentiment-pojedinih-riječi" class="level3" data-number="17.2.2">
+<h3 data-number="17.2.2" class="anchored" data-anchor-id="sentiment-pojedinih-riječi"><span class="header-section-number">17.2.2</span> Sentiment pojedinih riječi</h3>
+<p>Analiza sentimenata provodi se na tekstu tokeniziranom na riječi iz kojeg su uklonjene zaustavne riječi. Riječi iz teksta zatim povezujemo s riječima iz leksikona funkcijom <code>inner_join()</code> iz paketa <code>dplyr</code>. Ona zadržava samo one riječi iz teksta koje se nalaze i u leksikonu, a svakoj od njih pridružuje oznaku sentimenta iz leksikona. Argumentom <code>by = "word"</code> navodimo da se tablice povezuju prema stupcu <code>word</code>.</p>
+<p>Recimo da nas zanimaju riječi koje izražavaju ljutnju u pritužbama na agencije za naplatu dugova. Najprije iz leksikona <code>nrc</code> izdvajamo riječi u kategoriji ljutnje (<em>anger</em>), a zatim ih povezujemo s riječima iz pritužbi i brojimo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi iz leksikona nrc koje izražavaju ljutnju</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>nrc_anger <span class="ot">&lt;-</span> <span class="fu">get_sentiments</span>(<span class="st">"nrc"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sentiment <span class="sc">==</span> <span class="st">"anger"</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi koje izražavaju ljutnju u pritužbama na naplatu dugova</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(product <span class="sc">==</span> <span class="st">"Naplata dugova"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(nrc_anger, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 319 × 2
+   word           n
+   &lt;chr&gt;      &lt;int&gt;
+ 1 dispute      440
+ 2 money        392
+ 3 remove       312
+ 4 theft        311
+ 5 complaint    281
+ 6 violation    281
+ 7 court        263
+ 8 attorney     226
+ 9 fraudulent   205
+10 fraud        204
+# ℹ 309 more rows</code></pre>
+</div>
+</div>
+<p>U pritužbama na agencije za naplatu dugova pojavljuje se 319 različitih riječi koje leksikon <code>nrc</code> svrstava u kategoriju ljutnje. Najčešće su <em>dispute</em> (441 pojavljivanje), <em>money</em> (393), <em>remove</em> i <em>theft</em> (po 312), <em>complaint</em> (282) i <em>violation</em> (281). Neke od njih, poput <em>theft</em>, <em>fraud</em>, <em>harassing</em> i <em>victim</em>, doista izražavaju ljutnju ili opisuju ono što je ljutnju izazvalo. Druge to ne izražavaju. Riječi <em>dispute</em>, <em>court</em>, <em>attorney</em> i <em>desist</em> (iz izraza <em>cease and desist</em>, zahtjev za prestankom uznemiravanja) dio su pravnog postupka osporavanja duga, a riječ <em>money</em> u kategoriji ljutnje nalazi se zato što su je sudionici pri izradi leksikona bez konteksta povezali i s ljutnjom. Ovaj primjer dobro pokazuje glavno ograničenje analize pomoću leksikona, a to je da je oznaka sentimenta pridružena riječi, a ne njezinu značenju u konkretnom tekstu. Zato rezultate uvijek treba provjeriti pregledom riječi koje su im najviše pridonijele.</p>
+<p>Na isti način možemo prebrojati riječi u svim kategorijama leksikona <code>nrc</code>. Razlika je samo u tome što leksikon ne filtriramo, nego povezujemo cijeli leksikon i brojimo riječi po kategorijama sentimenta. Pritom je u funkciji potreban argument <code>relationship = "many-to-many"</code> jer se ista riječ u leksikonu <code>nrc</code> može pojaviti u više kategorija, a ista riječ u pritužbama više puta. Bez tog argumenta funkcija javlja upozorenje. Budući da su pritužbe različitih proizvoda različito duge, broj riječi u svakoj kategoriji dijelimo s ukupnim brojem riječi i prikazujemo na 100 riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio riječi po kategorijama emocija na 100 riječi, po proizvodima</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">get_sentiments</span>(<span class="st">"nrc"</span>) <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="sc">!</span>sentiment <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"positive"</span>, <span class="st">"negative"</span>)),</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"word"</span>,</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">relationship =</span> <span class="st">"many-to-many"</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(product, sentiment) <span class="sc">|&gt;</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(<span class="fu">count</span>(complaint_words, product, <span class="at">name =</span> <span class="st">"words"</span>), <span class="at">by =</span> <span class="st">"product"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">per_100 =</span> n <span class="sc">/</span> words <span class="sc">*</span> <span class="dv">100</span>) <span class="sc">|&gt;</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> sentiment, <span class="at">y =</span> product, <span class="at">fill =</span> per_100)) <span class="sc">+</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> <span class="fu">round</span>(per_100, <span class="dv">1</span>)), <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>() <span class="sc">+</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Na 100</span><span class="sc">\n</span><span class="st">riječi"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_1_analiza_pomocu_rjecnika_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Toplinska karta pokazuje koliko je riječi iz svake kategorije emocija na 100 riječi u pritužbama za svaki proizvod. Najveće su vrijednosti u kategoriji povjerenja (<em>trust</em>), od oko 9,5 riječi na 100 kod studentskih zajmova i hipoteka do više od 15 kod tekućih računa i prijenosa novca. To, međutim, ne znači da potrošači iskazuju povjerenje. Najčešće riječi u kategoriji povjerenja su <em>account</em>, <em>credit</em>, <em>bank</em> i <em>money</em> koje se u pritužbama na račune i prijenos novca pojavljuju u gotovo svakoj rečenici. Usporedba proizvoda unutar iste emocije zanimljivija je. Pritužbe na prijenos novca i kreditna izvješća imaju najviše riječi ljutnje, pritužbe na kreditna izvješća najviše riječi gađenja, pritužbe na naplatu dugova najviše riječi tuge, a pritužbe na hipoteke najviše riječi straha. Strah kod hipoteka razumljiv je jer se u njima često govori o mogućem gubitku doma.</p>
+</section>
+<section id="najčešće-pozitivne-i-negativne-riječi" class="level3" data-number="17.2.3">
+<h3 data-number="17.2.3" class="anchored" data-anchor-id="najčešće-pozitivne-i-negativne-riječi"><span class="header-section-number">17.2.3</span> Najčešće pozitivne i negativne riječi</h3>
+<p>Korisno je pogledati i koje riječi najviše pridonose pozitivnom, a koje negativnom sentimentu. Tako se može provjeriti odgovaraju li oznake iz leksikona značenju riječi u našem tekstu. Za to koristimo leksikon <code>bing</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najčešće pozitivne i negativne riječi u pritužbama</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>complaint_bing_word_counts <span class="ot">&lt;-</span> complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">get_sentiments</span>(<span class="st">"bing"</span>), <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, sentiment, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>complaint_bing_word_counts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2,878 × 3
+   word       sentiment     n
+   &lt;chr&gt;      &lt;chr&gt;     &lt;int&gt;
+ 1 debt       negative   6074
+ 2 complaint  negative   3476
+ 3 issue      negative   3415
+ 4 dispute    negative   3364
+ 5 fraud      negative   3184
+ 6 refund     positive   2269
+ 7 fraudulent negative   2067
+ 8 correct    positive   1745
+ 9 denied     negative   1602
+10 refused    negative   1593
+# ℹ 2,868 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Grafički prikaz</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>complaint_bing_word_counts <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sentiment) <span class="sc">|&gt;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">15</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> n, <span class="at">y =</span> <span class="fu">reorder_within</span>(word, n, sentiment), <span class="at">fill =</span> sentiment)) <span class="sc">+</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>sentiment, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Broj pojavljivanja"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_1_analiza_pomocu_rjecnika_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>U pritužbama se pojavljuje 2878 različitih riječi kojima leksikon <code>bing</code> pridružuje sentiment. Najčešća negativna riječ je <em>debt</em> (6083 pojavljivanja), a slijede <em>complaint</em>, <em>issue</em>, <em>dispute</em> i <em>fraud</em>. Najčešće pozitivne riječi su <em>refund</em> (2269), <em>correct</em>, <em>fair</em>, <em>support</em> i <em>protection</em>.</p>
+<p>Popis pokazuje koliko je važno provjeriti riječi koje najviše pridonose sentimentu. Riječi poput <em>fraud</em>, <em>denied</em>, <em>refused</em> ili <em>wrong</em> doista nose negativan sentiment. No nekoliko je riječi svrstano pogrešno jer leksikon ne poznaje njihovo značenje u pritužbama potrošača. Riječ <em>debt</em> u leksikonu je negativna, ali u pritužbama samo imenuje predmet pritužbe pa je najčešća upravo u pritužbama na naplatu dugova, bez obzira na njihov ton. Riječi <em>fair</em> i <em>protection</em> u otprilike polovini pojavljivanja dio su naziva, zakona o pravednom izvještavanju o kreditima (<em>Fair Credit Reporting Act</em>) i samog Ureda za financijsku zaštitu potrošača (<em>Consumer Financial Protection Bureau</em>). Riječ <em>refund</em> pozitivna je, ali u pritužbama ne izražava zadovoljstvo, nego najčešće povrat novca koji potrošač traži. Riječ <em>afford</em> u gotovo dvije trećine pojavljivanja dolazi iza negacije, u izrazima poput <em>can’t afford</em> ili <em>unable to afford</em>. Takve riječi iskrivljuju rezultat.</p>
+<p>Riječi koje leksikon pogrešno tumači u našim tekstovima možemo ukloniti iz samog leksikona, funkcijom <code>anti_join()</code>. To je bolje nego dodati ih na popis zaustavnih riječi jer bi ih tada uklonili iz svih analiza, a ne samo iz analize sentimenata.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi koje leksikon bing u pritužbama pogrešno tumači</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>bing_misread <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"debt"</span>, <span class="st">"debts"</span>, <span class="st">"fair"</span>, <span class="st">"protection"</span>, <span class="st">"refund"</span>, <span class="st">"refunded"</span>, <span class="st">"afford"</span>, <span class="st">"credit"</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Prilagođeni leksikon</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>bing_complaints <span class="ot">&lt;-</span> <span class="fu">get_sentiments</span>(<span class="st">"bing"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>word <span class="sc">%in%</span> bing_misread)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="sentiment-pritužbi" class="level3" data-number="17.2.4">
+<h3 data-number="17.2.4" class="anchored" data-anchor-id="sentiment-pritužbi"><span class="header-section-number">17.2.4</span> Sentiment pritužbi</h3>
+<p>Sentiment svake pritužbe računamo kao <strong>neto sentiment</strong>, odnosno razliku između broja pozitivnih i broja negativnih riječi. Budući da su pritužbe različite duljine, neto sentiment dijelimo s brojem riječi u pritužbi i množimo sa 100. Tako dobivamo neto sentiment na 100 riječi koji ne ovisi o duljini pritužbe. Postupak ima četiri koraka:</p>
+<ol type="1">
+<li><p>Funkcijom <code>inner_join()</code> riječima pridružujemo sentiment iz prilagođenog leksikona <code>bing</code>.</p></li>
+<li><p>Funkcijom <code>count()</code> brojimo pozitivne i negativne riječi u svakoj pritužbi.</p></li>
+<li><p>Funkcijom <code>pivot_wider()</code> pozitivne i negativne riječi stavljamo u zasebne stupce, a pri čemu pritužbama bez pozitivnih ili negativnih riječi upisujemo 0 (<code>values_fill = 0</code>).</p></li>
+<li><p>Funkcijom <code>mutate()</code> računamo neto sentiment na 100 riječi.</p></li>
+</ol>
+<p>Pritužbe u kojima nema nijedne riječi iz leksikona nakon povezivanja nestaju. Zato rezultat na kraju spajamo s popisom svih pritužbi i njihovih duljina, a pritužbama bez riječi iz leksikona upisujemo neto sentiment 0.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Neto sentiment svake pritužbe na 100 riječi</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>complaint_sentiment <span class="ot">&lt;-</span> complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(bing_complaints, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(id, sentiment) <span class="sc">|&gt;</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> sentiment, <span class="at">values_from =</span> n, <span class="at">values_fill =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">right_join</span>(complaint_lengths, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">c</span>(positive, negative), \(x) <span class="fu">replace_na</span>(x, <span class="dv">0</span>)),</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">bing =</span> (positive <span class="sc">-</span> negative) <span class="sc">/</span> words <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(complaints <span class="sc">|&gt;</span> <span class="fu">select</span>(id, date, product), <span class="at">by =</span> <span class="st">"id"</span>)</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječni neto sentiment po proizvodima</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>complaint_sentiment <span class="sc">|&gt;</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(product) <span class="sc">|&gt;</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">complaints =</span> <span class="fu">n</span>(), <span class="at">bing =</span> <span class="fu">mean</span>(bing)) <span class="sc">|&gt;</span></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(bing)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 3
+  product               complaints  bing
+  &lt;chr&gt;                      &lt;int&gt; &lt;dbl&gt;
+1 Kreditno izvješće           2000 -6.61
+2 Kreditna kartica            2000 -4.68
+3 Naplata dugova              2000 -4.59
+4 Kratkoročni zajam           2000 -4.30
+5 Tekući i štedni račun       2000 -4.20
+6 Zajam za vozilo             2000 -3.98
+7 Prijenos novca              2000 -3.96
+8 Hipoteka                    2000 -3.70
+9 Studentski zajam            2000 -3.20</code></pre>
+</div>
+</div>
+<p>Prosječni neto sentiment svih pritužbi iznosi -4,4 na 100 riječi, a negativan je u 72 % pritužbi. To nije neobično jer su pritužbe po samoj svojoj svrsi negativni tekstovi. U 8,6 % pritužbi nema nijedne riječi iz leksikona pa im je neto sentiment 0. Najnegativnije su pritužbe na kreditna izvješća (-6,6), a najmanje negativne pritužbe na studentske zajmove (-3,2). Prilagodba leksikona pritom bitno mijenja poredak. Da smo koristili izvorni leksikon <code>bing</code>, najnegativnije bi bile pritužbe na naplatu dugova, s neto sentimentom od -8,0 samo zato što se u njima stalno ponavlja riječ <em>debt</em>. S prilagođenim leksikonom one su na trećem mjestu, s -4,6.</p>
+<p>Sentiment možemo pratiti i kroz vrijeme. Funkcijom <code>floor_date()</code> datum zaokružujemo na početak tromjesečja i računamo prosječni neto sentiment za svako tromjesečje.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječni neto sentiment po tromjesečjima</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>complaint_sentiment <span class="sc">|&gt;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(<span class="at">quarter =</span> <span class="fu">floor_date</span>(date, <span class="st">"quarter"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">bing =</span> <span class="fu">mean</span>(bing), <span class="at">complaints =</span> <span class="fu">n</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> quarter, <span class="at">y =</span> bing)) <span class="sc">+</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">as.Date</span>(<span class="st">"2020-03-01"</span>), <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Prosječni neto sentiment na 100 riječi"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_1_analiza_pomocu_rjecnika_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Prosječni neto sentiment kroz cijelo razdoblje kreće se između -3,9 i -4,8 na 100 riječi, a isprekidana crta označava početak pandemije u ožujku 2020. Nakon početka pandemije sentiment je nešto negativniji, a najnegativniji je krajem 2020. godine, ali su razlike među tromjesečjima malene, a slične razlike postoje i prije pandemije. Pri tumačenju treba imati na umu i to da os y na grafu ne počinje od nule pa i male razlike izgledaju velike. Prema leksikonu <code>bing</code>, dakle, pandemija nije bitno promijenila ton pritužbi. Kao što ćemo vidjeti kod vlastitog rječnika, promijenilo se nešto drugo, odnosno ono o čemu potrošači pišu.</p>
+</section>
+<section id="najnegativnije-pritužbe" class="level3" data-number="17.2.5">
+<h3 data-number="17.2.5" class="anchored" data-anchor-id="najnegativnije-pritužbe"><span class="header-section-number">17.2.5</span> Najnegativnije pritužbe</h3>
+<p>Rezultate analize sentimenata uvijek je dobro provjeriti čitanjem tekstova s najvišim i najnižim vrijednostima. Izostavljamo kratke pritužbe s manje od 30 riječi nakon uklanjanja zaustavnih riječi jer bi u njima već nekoliko negativnih riječi dalo vrlo nisku vrijednost i prikazujemo početak teksta triju najnegativnijih pritužbi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tri najnegativnije pritužbe s barem 30 riječi</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>complaint_sentiment <span class="sc">|&gt;</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(words <span class="sc">&gt;=</span> <span class="dv">30</span>) <span class="sc">|&gt;</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_min</span>(bing, <span class="at">n =</span> <span class="dv">3</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(complaints <span class="sc">|&gt;</span> <span class="fu">select</span>(id, text), <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">text =</span> <span class="fu">str_trunc</span>(text, <span class="dv">300</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(product, words, negative, bing, text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  product           words negative  bing text                                   
+  &lt;chr&gt;             &lt;int&gt;    &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;                                  
+1 Kreditna kartica     32       12 -37.5 very cheap terrible bank to work with …
+2 Prijenos novca       42       13 -31.0 Hi, On fraud transactions ( transferre…
+3 Kreditno izvješće    40       11 -27.5 There are three accounts on my credit …</code></pre>
+</div>
+</div>
+<p>Najnegativnija pritužba, na kreditnu karticu, ima 32 riječi, od kojih je 12 negativnih pa joj je neto sentiment -37,5 na 100 riječi. U njoj potrošač niže pogrdne izraze o banci (<em>very cheap terrible bank</em>). Druge dvije opisuju prijevaru i netočne podatke u kreditnom izvješću. Sve tri su kratke pa je njihova vrlo niska vrijednost i posljedica kratkoće. Čak i uz granicu od 30 riječi, nekoliko negativnih riječi u kratkoj pritužbi daje mnogo nižu vrijednost nego isti broj negativnih riječi u dugoj pritužbi. Zato je dobro pročitati same pritužbe kako bismo provjerili odgovara li njihov sadržaj izračunatom sentimentu.</p>
+</section>
+<section id="usporedba-leksikona" class="level3" data-number="17.2.6">
+<h3 data-number="17.2.6" class="anchored" data-anchor-id="usporedba-leksikona"><span class="header-section-number">17.2.6</span> Usporedba leksikona</h3>
+<p>Različiti leksikoni na istim tekstovima ne daju nužno iste rezultate. Za svaku pritužbu računamo neto sentiment na 100 riječi i leksikonima <code>AFINN</code> i <code>nrc</code>. Kod leksikona <code>AFINN</code> neto sentiment je zbroj ocjena riječi, a kod leksikona <code>nrc</code> razlika broja riječi u kategorijama <em>positive</em> i <em>negative</em>. Kako bismo pokazali razlike među samim leksikonima, ovdje ih koristimo bez prilagodbe.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Neto sentiment prema leksikonu AFINN</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>complaint_afinn <span class="ot">&lt;-</span> complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">get_sentiments</span>(<span class="st">"afinn"</span>), <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(id) <span class="sc">|&gt;</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">afinn =</span> <span class="fu">sum</span>(value))</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Neto sentiment prema leksikonu nrc</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>complaint_nrc <span class="ot">&lt;-</span> complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">get_sentiments</span>(<span class="st">"nrc"</span>) <span class="sc">|&gt;</span> <span class="fu">filter</span>(sentiment <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"positive"</span>, <span class="st">"negative"</span>)),</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"word"</span>,</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">relationship =</span> <span class="st">"many-to-many"</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(id, sentiment) <span class="sc">|&gt;</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> sentiment, <span class="at">values_from =</span> n, <span class="at">values_fill =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(id, <span class="at">nrc =</span> positive <span class="sc">-</span> negative)</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Neto sentiment prema leksikonu bing bez prilagodbe</span></span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>complaint_bing <span class="ot">&lt;-</span> complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">get_sentiments</span>(<span class="st">"bing"</span>), <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(id, sentiment) <span class="sc">|&gt;</span></span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> sentiment, <span class="at">values_from =</span> n, <span class="at">values_fill =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(id, <span class="at">bing =</span> positive <span class="sc">-</span> negative)</span>
+<span id="cb27-24"><a href="#cb27-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-25"><a href="#cb27-25" aria-hidden="true" tabindex="-1"></a><span class="co"># Sve tri mjere na 100 riječi</span></span>
+<span id="cb27-26"><a href="#cb27-26" aria-hidden="true" tabindex="-1"></a>complaint_lexicons <span class="ot">&lt;-</span> complaint_lengths <span class="sc">|&gt;</span></span>
+<span id="cb27-27"><a href="#cb27-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(complaint_bing, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-28"><a href="#cb27-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(complaint_afinn, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-29"><a href="#cb27-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(complaint_nrc, <span class="at">by =</span> <span class="st">"id"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb27-30"><a href="#cb27-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(bing, afinn, nrc), \(x) <span class="fu">replace_na</span>(x, <span class="dv">0</span>) <span class="sc">/</span> words <span class="sc">*</span> <span class="dv">100</span>))</span>
+<span id="cb27-31"><a href="#cb27-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-32"><a href="#cb27-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Korelacije među leksikonima</span></span>
+<span id="cb27-33"><a href="#cb27-33" aria-hidden="true" tabindex="-1"></a>complaint_lexicons <span class="sc">|&gt;</span></span>
+<span id="cb27-34"><a href="#cb27-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(bing, afinn, nrc) <span class="sc">|&gt;</span></span>
+<span id="cb27-35"><a href="#cb27-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cor</span>() <span class="sc">|&gt;</span></span>
+<span id="cb27-36"><a href="#cb27-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">round</span>(<span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      bing afinn  nrc
+bing  1.00  0.61 0.38
+afinn 0.61  1.00 0.35
+nrc   0.38  0.35 1.00</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječni neto sentiment po leksikonima</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>complaint_lexicons <span class="sc">|&gt;</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(bing, afinn, nrc), mean))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+   bing afinn   nrc
+  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 -4.57 -8.79  3.65</code></pre>
+</div>
+</div>
+<p>Korelacija između neto sentimenta prema leksikonima <code>bing</code> i <code>AFINN</code> iznosi 0,61, a korelacije s leksikonom <code>nrc</code> samo 0,38 i 0,35. Različiti leksikoni, dakle, isti tekst ocjenjuju različito. Još je veća razlika u prosjecima. Prema leksikonima <code>bing</code> i <code>AFINN</code> pritužbe su u prosjeku negativne, a prema leksikonu <code>nrc</code> čak pozitivne s prosječnim neto sentimentom od 3,7 na 100 riječi. Razlog postaje jasan kad pogledamo koje riječi leksikon <code>nrc</code> smatra pozitivnima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najčešće pozitivne riječi prema leksikonu nrc</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">get_sentiments</span>(<span class="st">"nrc"</span>) <span class="sc">|&gt;</span> <span class="fu">filter</span>(sentiment <span class="sc">==</span> <span class="st">"positive"</span>), <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1,256 × 2
+   word            n
+   &lt;chr&gt;       &lt;int&gt;
+ 1 credit      21590
+ 2 received    10657
+ 3 information 10118
+ 4 money        9378
+ 5 pay          8125
+ 6 balance      5772
+ 7 customer     4162
+ 8 contact      3395
+ 9 provide      2811
+10 statement    2494
+# ℹ 1,246 more rows</code></pre>
+</div>
+</div>
+<p>Najčešće pozitivne riječi prema leksikonu <code>nrc</code> su <em>credit</em> (21.597 pojavljivanja), <em>received</em>, <em>information</em>, <em>money</em>, <em>pay</em> i <em>balance</em>. To su riječi koje u pritužbama na financijske proizvode samo opisuju predmet pritužbe, a pojavljuju se toliko često da nadjačaju sve negativne riječi. Izbor leksikona, dakle, nije tehnička sitnica. On može promijeniti i sam smjer rezultata, a koji je leksikon prikladan može se utvrditi samo provjerom na tekstovima koje analiziramo.</p>
+</section>
+<section id="sentiment-izvan-pojedinačnih-riječi" class="level3" data-number="17.2.7">
+<h3 data-number="17.2.7" class="anchored" data-anchor-id="sentiment-izvan-pojedinačnih-riječi"><span class="header-section-number">17.2.7</span> Sentiment izvan pojedinačnih riječi</h3>
+<p>Analiza pojedinačnih riječi zanemaruje kontekst. U rečenici <em>I am not happy</em> riječ <em>happy</em> pozitivna je, iako je rečenica u cjelini negativna, jer je riječ negirana. Jednostavan način da se uzme u obzir kontekst je analiza bigrama. Kad je tekst podijeljen na bigrame, možemo vidjeti kojim riječima prethodi negacija, primjerice riječ <em>not</em>. Za to koristimo bigrame sa zaustavnim riječima jer su riječi poput <em>not</em>, <em>no</em> i <em>never</em> i same zaustavne riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bigrami podijeljeni na dvije riječi</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>complaint_bigrams <span class="ot">&lt;-</span> complaints <span class="sc">|&gt;</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id, text) <span class="sc">|&gt;</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_tokens</span>(bigram, text, <span class="at">token =</span> <span class="st">"ngrams"</span>, <span class="at">n =</span> <span class="dv">2</span>) <span class="sc">|&gt;</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(bigram)) <span class="sc">|&gt;</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">separate</span>(bigram, <span class="fu">c</span>(<span class="st">"word1"</span>, <span class="st">"word2"</span>), <span class="at">sep =</span> <span class="st">" "</span>)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Uobičajene negacije</span></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>negation_words <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"not"</span>, <span class="st">"no"</span>, <span class="st">"never"</span>, <span class="st">"without"</span>)</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi sa sentimentom kojima prethodi negacija</span></span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>complaint_negated_words <span class="ot">&lt;-</span> complaint_bigrams <span class="sc">|&gt;</span></span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(word1 <span class="sc">%in%</span> negation_words) <span class="sc">|&gt;</span></span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(<span class="fu">get_sentiments</span>(<span class="st">"afinn"</span>), <span class="at">by =</span> <span class="fu">c</span>(<span class="at">word2 =</span> <span class="st">"word"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word1, word2, value, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-17"><a href="#cb33-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb33-18"><a href="#cb33-18" aria-hidden="true" tabindex="-1"></a>complaint_negated_words</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 609 × 4
+   word1 word2    value     n
+   &lt;chr&gt; &lt;chr&gt;    &lt;dbl&gt; &lt;int&gt;
+ 1 not   want         1   399
+ 2 not   pay         -1   311
+ 3 not   help         2   274
+ 4 not   allow        1   263
+ 5 not   true         2   164
+ 6 not   accept       1   162
+ 7 no    help         2   139
+ 8 no    interest     1   139
+ 9 never missed      -2   136
+10 no    problem     -2   136
+# ℹ 599 more rows</code></pre>
+</div>
+</div>
+<p>Koliko je koja od tih riječi pridonijela pogrešnom smjeru sentimenta možemo izračunati tako da njezinu ocjenu pomnožimo s brojem pojavljivanja. Riječ s ocjenom +3 koja se pojavljuje deset puta tako ima isti učinak kao riječ s ocjenom +1 koja se pojavljuje 30 puta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Doprinos riječi kojima prethodi negacija</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>complaint_negated_words <span class="sc">|&gt;</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">contribution =</span> n <span class="sc">*</span> value) <span class="sc">|&gt;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(word1) <span class="sc">|&gt;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(<span class="fu">abs</span>(contribution), <span class="at">n =</span> <span class="dv">10</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> contribution, <span class="at">y =</span> <span class="fu">reorder_within</span>(word2, contribution, word1), <span class="at">fill =</span> contribution <span class="sc">&gt;</span> <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>word1, <span class="at">scales =</span> <span class="st">"free"</span>) <span class="sc">+</span></span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_reordered</span>() <span class="sc">+</span></span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Ocjena sentimenta × broj pojavljivanja"</span>,</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Riječi kojima prethodi negacija"</span></span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_1_analiza_pomocu_rjecnika_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Iza četiri negacija pronađeno je 610 različitih riječi sa sentimentom u leksikonu <code>AFINN</code>. Daleko najveći doprinos u pogrešnom smjeru imaju izrazi <em>not help</em> (274 pojavljivanja), <em>not want</em>, <em>not true</em>, <em>no help</em> i <em>not allow</em> u kojima je pozitivna riječ negirana pa ih analiza pojedinačnih riječi broji kao pozitivne, iako izražavaju nezadovoljstvo. Obrnuto, izrazi <em>never missed</em> (u rečenicama poput <em>I never missed a payment</em>), <em>no problem</em> i <em>no fraud</em> imaju pozitivno ili neutralno značenje, a broje se kao negativni. Primjer <em>not pay</em> pokazuje, međutim, da negacija ne mijenja uvijek smjer sentimenta riječi koja slijedi. Izraz <em>did not pay</em> nije pozitivan, nego opisuje neplaćanje. Analiza bigrama zato je koristan način da se otkriju mjesta na kojima analiza pojedinačnih riječi griješi, ali ne i potpuno rješenje problema konteksta.</p>
+<p>Leksikon Lexicoder Sentiment Dictionary negaciju uzima u obzir sam. Osim pozitivnih i negativnih riječi, sadrži i dvije kategorije negiranih izraza, negirane pozitivne izraze (<code>neg_positive</code>), poput <em>not good</em> ili <em>not able</em>, i negirane negativne izraze (<code>neg_negative</code>), poput <em>not bad</em>. Leksikon je objekt klase <code>dictionary</code> iz paketa <code>quanteda</code> pa ga primjenjujemo funkcijama tog paketa. Pritužbe najprije pretvaramo u korpus i tokeniziramo funkcijom <code>tokens()</code> uz uklanjanje interpunkcije. Zatim funkcijom <code>tokens_lookup()</code> svaki token ili izraz iz rječnika zamjenjujemo nazivom njegove kategorije. Funkcija pritom prepoznaje i izraze od više riječi pa <em>not able</em> broji kao jedan negirani pozitivni izraz, a ne kao pozitivnu riječ <em>able</em>. Na kraju funkcijom <code>dfm()</code> brojimo kategorije u svakoj pritužbi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tokeni pritužbi u paketu quanteda</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>complaint_tokens <span class="ot">&lt;-</span> complaints <span class="sc">|&gt;</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">corpus</span>(<span class="at">docid_field =</span> <span class="st">"id"</span>, <span class="at">text_field =</span> <span class="st">"text"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens</span>(<span class="at">remove_punct =</span> <span class="cn">TRUE</span>, <span class="at">remove_numbers =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens_tolower</span>()</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Kategorije leksikona LSD u svakoj pritužbi</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>complaint_lsd <span class="ot">&lt;-</span> complaint_tokens <span class="sc">|&gt;</span></span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens_lookup</span>(<span class="at">dictionary =</span> data_dictionary_LSD2015) <span class="sc">|&gt;</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dfm</span>()</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Ukupan broj riječi i izraza u svakoj kategoriji</span></span>
+<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(complaint_lsd)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    negative     positive neg_positive neg_negative 
+      123523       130448         5112         1001 </code></pre>
+</div>
+</div>
+<p>Leksikon je u pritužbama pronašao oko 123.500 negativnih i 130.500 pozitivnih riječi te 5112 negiranih pozitivnih i 1001 negirani negativni izraz. Negirani pozitivni izrazi, dakle, nisu rijetki. Kad bismo ih brojali kao pozitivne riječi, kao što to radi analiza pojedinačnih riječi, rezultat bi bio pomaknut prema pozitivnom. Pri računanju neto sentimenta leksikonom LSD zato se negirani pozitivni izrazi obično pribrajaju negativnima, a negirani negativni pozitivnima. Zanimljivo je i to da i ovaj leksikon u pritužbama pronalazi više pozitivnih nego negativnih riječi iz istog razloga kao i <code>nrc</code>. I u njemu je riječ <em>credit</em> pozitivna.</p>
+</section>
+</section>
+<section id="rječnici-u-paketu-quanteda" class="level2" data-number="17.3">
+<h2 data-number="17.3" class="anchored" data-anchor-id="rječnici-u-paketu-quanteda"><span class="header-section-number">17.3</span> Rječnici u paketu quanteda</h2>
+<p>U prethodnom smo odjeljku vidjeli da paket <code>quanteda</code> rječnike primjenjuje drugačije nego <code>tidytext</code>. U paketu <code>tidytext</code> rječnik je podatkovni okvir s riječima i kategorijama koji s tekstom povezujemo funkcijom <code>inner_join()</code>. U paketu <code>quanteda</code> rječnik je poseban objekt koji stvaramo funkcijom <code>dictionary()</code> iz popisa (<code>list()</code>), a u kojem je svaka kategorija jedan vektor riječi. Takav način zapisa ima dvije prednosti. Rječnik može sadržavati <strong>zamjenske znakove</strong> (engl. <em>wildcards</em>) pa, primjerice, <code>foreclos*</code> obuhvaća <em>foreclose</em>, <em>foreclosed</em>, <em>foreclosure</em> i <em>foreclosing</em>. Može sadržavati i <strong>izraze od više riječi</strong>, poput <em>lost my job</em>. Obje mogućnosti koristit ćemo pri izradi vlastitog rječnika.</p>
+<p>Rječnik možemo primijeniti na tokene funkcijom <code>tokens_lookup()</code> kao u prethodnom primjeru ili na matricu dokumenata i pojmova funkcijom <code>dfm_lookup()</code>. Razlika je u tome što matrica više ne zna redoslijed riječi pa <code>dfm_lookup()</code> ne može prepoznati izraze od više riječi. Zato je za rječnike s izrazima bolje koristiti <code>tokens_lookup()</code>. Leksikon iz paketa <code>tidytext</code> u rječnik paketa <code>quanteda</code> pretvaramo funkcijom <code>as.dictionary()</code> kojoj zadajemo podatkovni okvir sa stupcima <code>word</code> i <code>sentiment</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Leksikon loughran kao rječnik paketa quanteda</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>loughran_dictionary <span class="ot">&lt;-</span> <span class="fu">as.dictionary</span>(<span class="fu">get_sentiments</span>(<span class="st">"loughran"</span>))</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>loughran_dictionary</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Dictionary object with 6 key entries.
+- [constraining]:
+  - abide, abiding, bound, bounded, commit, commitment, commitments, commits, committed, committing, compel, compelled, compelling, compels, comply, compulsion, compulsory, confine, confined, confinement [ ... and 164 more ]
+- [litigious]:
+  - abovementioned, abrogate, abrogated, abrogates, abrogating, abrogation, abrogations, absolve, absolved, absolves, absolving, accession, accessions, acquirees, acquirors, acquit, acquits, acquittal, acquittals, acquittance [ ... and 884 more ]
+- [negative]:
+  - abandon, abandoned, abandoning, abandonment, abandonments, abandons, abdicated, abdicates, abdicating, abdication, abdications, aberrant, aberration, aberrational, aberrations, abetting, abnormal, abnormalities, abnormality, abnormally [ ... and 2,335 more ]
+- [positive]:
+  - able, abundance, abundant, acclaimed, accomplish, accomplished, accomplishes, accomplishing, accomplishment, accomplishments, achieve, achieved, achievement, achievements, achieves, achieving, adequately, advancement, advancements, advances [ ... and 334 more ]
+- [superfluous]:
+  - aegis, amorphous, anticipatory, appertaining, assimilate, assimilating, assimilation, bifurcated, bifurcation, cessions, cognizable, concomitant, correlative, deconsolidation, delineation, demonstrable, demonstrably, derecognized, derecognizes, derivatively [ ... and 36 more ]
+- [uncertainty]:
+  - abeyance, abeyances, almost, alteration, alterations, ambiguities, ambiguity, ambiguous, anomalies, anomalous, anomalously, anomaly, anticipate, anticipated, anticipates, anticipating, anticipation, anticipations, apparent, apparently [ ... and 277 more ]</code></pre>
+</div>
+</div>
+</section>
+<section id="specijalizirani-rječnici" class="level2" data-number="17.4">
+<h2 data-number="17.4" class="anchored" data-anchor-id="specijalizirani-rječnici"><span class="header-section-number">17.4</span> Specijalizirani rječnici</h2>
+<p>Pritužbe potrošača govore o financijskim proizvodima pa je zanimljivo usporediti opći leksikon sentimenta s financijskim rječnikom Loughrana i McDonalda. Loughran i McDonald pokazali su da gotovo tri četvrtine riječi koje tada najčešće korišteni opći rječnik, <em>Harvard General Inquirer</em>, označava negativnima, u godišnjim izvješćima tvrtki obično nisu negativne jer u financijama imaju drugo značenje. Riječi poput <em>tax</em>, <em>cost</em>, <em>liability</em> ili <em>debt</em> u općem su jeziku negativne, a u financijama samo opisuju poslovanje. Provjerimo koje od negativnih riječi leksikona <code>bing</code> u našim pritužbama nisu negativne u financijskom rječniku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Negativne riječi leksikona loughran</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>loughran_negative <span class="ot">&lt;-</span> <span class="fu">get_sentiments</span>(<span class="st">"loughran"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sentiment <span class="sc">==</span> <span class="st">"negative"</span>)</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Najčešće negativne riječi prema leksikonu bing koje nisu negativne prema leksikonu loughran</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>complaint_bing_word_counts <span class="sc">|&gt;</span></span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(sentiment <span class="sc">==</span> <span class="st">"negative"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(loughran_negative, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">15</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 15 × 3
+   word       sentiment     n
+   &lt;chr&gt;      &lt;chr&gt;     &lt;int&gt;
+ 1 debt       negative   6074
+ 2 issue      negative   3415
+ 3 issues     negative   1341
+ 4 hard       negative    912
+ 5 scam       negative    718
+ 6 limit      negative    660
+ 7 hung       negative    521
+ 8 rude       negative    418
+ 9 lied       negative    323
+10 unknown    negative    313
+11 limited    negative    312
+12 risk       negative    282
+13 debts      negative    264
+14 freeze     negative    262
+15 ridiculous negative    248</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najčešće negativne riječi prema leksikonu loughran koje nisu negativne prema leksikonu bing</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>complaint_words <span class="sc">|&gt;</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(loughran_negative, <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">anti_join</span>(<span class="fu">get_sentiments</span>(<span class="st">"bing"</span>) <span class="sc">|&gt;</span> <span class="fu">filter</span>(sentiment <span class="sc">==</span> <span class="st">"negative"</span>), <span class="at">by =</span> <span class="st">"word"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(word, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 805 × 2
+   word              n
+   &lt;chr&gt;         &lt;int&gt;
+ 1 late           5222
+ 2 closed         3317
+ 3 closing        1407
+ 4 investigation  1370
+ 5 claims          963
+ 6 inquiry         948
+ 7 bankruptcy      864
+ 8 alleged         833
+ 9 questions       795
+10 cancel          732
+# ℹ 795 more rows</code></pre>
+</div>
+</div>
+<p>Najčešća negativna riječ leksikona <code>bing</code>, <em>debt</em>, u financijskom rječniku nije negativna, kao ni <em>issue</em>, <em>limit</em>, <em>unknown</em> ili <em>risk</em>. Financijski rječnik, dakle, ispravno prepoznaje da je dug u pritužbama predmet, a ne ocjena. S druge strane, financijski rječnik negativnima smatra riječi koje u općem leksikonu nemaju sentiment, poput <em>late</em> (5225 pojavljivanja), <em>closed</em>, <em>closing</em>, <em>investigation</em> i <em>bankruptcy</em>. Riječ <em>late</em> u financijskom smislu znači zakašnjelo plaćanje što je u pritužbama doista negativna informacija. Riječi <em>closed</em> i <em>closing</em>, međutim, u pritužbama često opisuju zatvaranje računa ili zaključenje kupoprodaje nekretnine pa ni financijski rječnik nije savršeno prilagođen ovim tekstovima. Pritužbe potrošača nisu godišnja izvješća tvrtki za koja je rječnik izrađen.</p>
+<p>Financijski rječnik ima i kategorije koje opći leksikoni nemaju. Kategorija sudsko-pravnih riječi (<em>litigious</em>) obuhvaća riječi poput <em>claim</em>, <em>contract</em>, <em>law</em> i <em>attorney</em>, kategorija nesigurnosti (<em>uncertainty</em>) riječi poput <em>approximately</em>, <em>pending</em> i <em>unknown</em>, a ograničavajuća kategorija (<em>constraining</em>) riječi poput <em>required</em>, <em>limit</em> i <em>obligation</em>. Primijenimo rječnik na pritužbe funkcijom <code>tokens_lookup()</code> i usporedimo proizvode.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Kategorije leksikona loughran u svakoj pritužbi, na 100 riječi</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>complaint_loughran <span class="ot">&lt;-</span> complaint_tokens <span class="sc">|&gt;</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tokens_lookup</span>(<span class="at">dictionary =</span> loughran_dictionary) <span class="sc">|&gt;</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dfm</span>() <span class="sc">|&gt;</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">convert</span>(<span class="at">to =</span> <span class="st">"data.frame"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">id =</span> <span class="fu">as.numeric</span>(doc_id),</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">words =</span> <span class="fu">ntoken</span>(complaint_tokens),</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">c</span>(litigious, uncertainty, constraining), \(x) x <span class="sc">/</span> words <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(complaints <span class="sc">|&gt;</span> <span class="fu">select</span>(id, product), <span class="at">by =</span> <span class="st">"id"</span>)</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Prosječne vrijednosti po proizvodima</span></span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a>complaint_loughran <span class="sc">|&gt;</span></span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(product) <span class="sc">|&gt;</span></span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(litigious, uncertainty, constraining), mean)) <span class="sc">|&gt;</span></span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>product, <span class="at">names_to =</span> <span class="st">"category"</span>, <span class="at">values_to =</span> <span class="st">"per_100"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> per_100, <span class="at">y =</span> <span class="fu">fct_reorder</span>(product, per_100))) <span class="sc">+</span></span>
+<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"#8B475D"</span>) <span class="sc">+</span></span>
+<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>category, <span class="at">scales =</span> <span class="st">"free_x"</span>) <span class="sc">+</span></span>
+<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Na 100 riječi"</span>, <span class="at">y =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_1_analiza_pomocu_rjecnika_files/figure-html/unnamed-chunk-23-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Sudsko-pravnih riječi najviše je u pritužbama na naplatu dugova (1,16 na 100 riječi), gotovo dvostruko više nego u većini drugih proizvoda. Potrošači u njima često osporavaju dug pozivajući se na zakone i prava, spominju odvjetnike i sud. Slijede pritužbe na kreditna izvješća (0,73) od kojih su mnoge pisane prema pravnim predlošcima. Ograničavajućih riječi najviše je u pritužbama na hipoteke (0,45) ponajviše zbog riječi <em>escrow</em> (namjenski račun za plaćanje poreza i osiguranja) i <em>required</em>. Riječi nesigurnosti podjednako su zastupljene u svim proizvodima, oko 0,4 do 0,5 na 100 riječi. Financijski rječnik, dakle, otkriva razlike koje opći leksikoni ne mogu otkriti, primjerice koliko se potrošači u pritužbama oslanjaju na pravni jezik.</p>
+</section>
+<section id="izrada-vlastitog-rječnika" class="level2" data-number="17.5">
+<h2 data-number="17.5" class="anchored" data-anchor-id="izrada-vlastitog-rječnika"><span class="header-section-number">17.5</span> Izrada vlastitog rječnika</h2>
+<p>Gotovi rječnici mjere ono za što su izrađeni. Ako nas zanima pojam za koji gotov rječnik ne postoji, moramo ga izraditi sami. Postupak obično ima nekoliko koraka:</p>
+<ol type="1">
+<li><p>Pojam koji želimo mjeriti jasno definiramo.</p></li>
+<li><p>Sastavljamo početni popis riječi i izraza koji ga izražavaju na temelju teorije, prethodnih istraživanja i poznavanja tekstova.</p></li>
+<li><p>Provjeravamo kako se te riječi koriste u našim tekstovima čitajući ih u kontekstu.</p></li>
+<li><p>Uklanjamo riječi koje se u našim tekstovima često koriste u drugom značenju, a dodajemo one koje smo u čitanju otkrili, a nedostaju.</p></li>
+<li><p>Provjeravamo valjanost rječnika na vanjskom kriteriju.</p></li>
+</ol>
+<p>Izradit ćemo rječnik <strong>financijske ugroženosti</strong>, odnosno teškoća u podmirivanju osnovnih životnih troškova i obveza. Takav pojam u opisima pritužbi izražavaju riječi o nemogućnosti plaćanja (<em>afford</em>, <em>unable to pay</em>), gubitku posla i prihoda (<em>unemployed</em>, <em>laid off</em>, <em>lost my job</em>), gubitku doma (<em>evict</em>, <em>foreclosure</em>, <em>homeless</em>), bankrotu i siromaštvu te osnovnim potrebama, poput stanarine, hrane i liječenja. Rječnik ima i drugu kategoriju, spominjanje pandemije koja će nam pomoći pratiti njezin utjecaj. Zamjenskim znakovima obuhvaćamo različite oblike riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Početni rječnik financijske ugroženosti i pandemije</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>hardship_dictionary <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">hardship =</span> <span class="fu">c</span>(<span class="st">"afford*"</span>, <span class="st">"hardship*"</span>, <span class="st">"struggl*"</span>, <span class="st">"evict*"</span>, <span class="st">"foreclos*"</span>, <span class="st">"bankrupt*"</span>, <span class="st">"unemploy*"</span>, <span class="st">"laid off"</span>, <span class="st">"lost my job"</span>, <span class="st">"income"</span>, <span class="st">"behind on"</span>, <span class="st">"unable to pay"</span>, <span class="st">"can't pay"</span>, <span class="st">"cannot pay"</span>, <span class="st">"medical bill*"</span>, <span class="st">"rent"</span>, <span class="st">"food"</span>, <span class="st">"disabled"</span>, <span class="st">"disability"</span>, <span class="st">"homeless*"</span>, <span class="st">"poverty"</span>),</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">covid =</span> <span class="fu">c</span>(<span class="st">"covid*"</span>, <span class="st">"coronavirus"</span>, <span class="st">"pandemic"</span>, <span class="st">"cares act"</span>, <span class="st">"stimulus"</span>, <span class="st">"quarantin*"</span>, <span class="st">"lockdown*"</span>)</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Prije upotrebe provjeravamo koje se riječi i izrazi iz rječnika u pritužbama doista pojavljuju i koliko često. Funkcija <code>kwic()</code> (engl. <em>keywords in context</em>) pronalazi svako pojavljivanje riječi ili izraza iz rječnika. Funkcijom <code>phrase()</code> označavamo da riječi razdvojene razmakom treba tražiti kao jedan izraz. Argumentom <code>window = 0</code> zadajemo da nas kontekst zasad ne zanima pa samo brojimo pronađene riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najčešće riječi i izrazi iz kategorije financijske ugroženosti</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kwic</span>(complaint_tokens, <span class="fu">phrase</span>(hardship_dictionary<span class="sc">$</span>hardship), <span class="at">window =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(keyword, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 60 × 2
+   keyword          n
+   &lt;chr&gt;        &lt;int&gt;
+ 1 income        1705
+ 2 bankruptcy     863
+ 3 foreclosure    678
+ 4 afford         599
+ 5 hardship       554
+ 6 rent           442
+ 7 unemployment   333
+ 8 struggling     199
+ 9 unemployed     161
+10 behind on      150
+# ℹ 50 more rows</code></pre>
+</div>
+</div>
+<p>Najčešća riječ iz rječnika je <em>income</em> (1705 pojavljivanja), a slijede <em>bankruptcy</em> (863), <em>foreclosure</em> (678), <em>afford</em> (599), <em>hardship</em> (554) i <em>rent</em> (442). Riječi poput <em>foreclosure</em>, <em>hardship</em> i <em>afford</em> izravno izražavaju financijske teškoće. Riječi <em>income</em> i <em>bankruptcy</em>, međutim, toliko su česte da bi mogle preuzeti cijeli rezultat pa je dobro provjeriti u kakvom se kontekstu pojavljuju. Kontekst dobivamo tako da funkciji <code>kwic()</code> zadamo veći prozor, primjerice šest riječi sa svake strane.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Osam nasumično odabranih pojavljivanja riječi income i bankruptcy u kontekstu</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2025</span>)</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="fu">kwic</span>(complaint_tokens, <span class="fu">c</span>(<span class="st">"income"</span>, <span class="st">"bankruptcy"</span>), <span class="at">window =</span> <span class="dv">6</span>) <span class="sc">|&gt;</span></span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(keyword) <span class="sc">|&gt;</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_sample</span>(<span class="at">n =</span> <span class="dv">8</span>) <span class="sc">|&gt;</span></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">context =</span> <span class="fu">paste</span>(pre, <span class="fu">toupper</span>(keyword), post))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 16 × 1
+   context                                                                      
+   &lt;chr&gt;                                                                        
+ 1 "on the i filed for chapter BANKRUPTCY on to buy some time for"              
+ 2 "from my report chapter bankruptcy chapter BANKRUPTCY "                      
+ 3 "seems to use punitive practices if BANKRUPTCY complaints are filed against …
+ 4 "chapter per my attorney and the BANKRUPTCY trustee since the chapter was se…
+ 5 "my report dpt ed bankruptcy dismissed BANKRUPTCY dismissed"                 
+ 6 "application and status lookup and the BANKRUPTCY order i am old years and"  
+ 7 "letter from the clerk of the BANKRUPTCY court validated all my payments wer…
+ 8 "moreover this debt was discharged in BANKRUPTCY court chapter filed in i ne…
+ 9 "would need to re-request for an INCOME driven repayment plan in order to"   
+10 "an modification involves paperwork and an INCOME review similar to qualifyi…
+11 "least a valid id proof of INCOME an active checking account and a"          
+12 "funds had an impact on my INCOME and my credit as a result"                 
+13 "job i have a six figure INCOME i've never used more than of"                
+14 "modification now i make even more INCOME and i stull cant afford to"        
+15 "i was and on a fixed INCOME only i am not able to"                          
+16 "amount was reduced to due to INCOME so i said ok to go"                     </code></pre>
+</div>
+</div>
+<p>Čitanje konteksta pokazuje da riječ <em>income</em> u pritužbama najčešće ne govori o nedostatku prihoda, nego o postupcima u kojima se prihod dokazuje ili provjerava, poput plana otplate studentskog zajma prema prihodu (<em>income driven repayment</em>) ili dokaza o prihodu pri zahtjevu za zajam. U nekim se pritužbama čak spominje visok prihod (<em>six figure income</em>). Riječ <em>bankruptcy</em> češće opisuje pravni postupak i stavke u kreditnom izvješću nego trenutnu financijsku ugroženost, a u nekim pritužbama potrošač čak tvrdi da nikad nije bankrotirao. Obje riječi zato uklanjamo iz rječnika. Funkcijom <code>setdiff()</code> iz popisa riječi kategorije <code>hardship</code> uklanjamo riječi <em>income</em> i <em>bankrupt*</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Prilagođeni rječnik bez riječi income i bankrupt*</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>hardship_dictionary_2 <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(</span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">hardship =</span> <span class="fu">setdiff</span>(hardship_dictionary<span class="sc">$</span>hardship, <span class="fu">c</span>(<span class="st">"income"</span>, <span class="st">"bankrupt*"</span>)),</span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">covid =</span> hardship_dictionary<span class="sc">$</span>covid</span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Rječnik primjenjujemo funkcijom <code>tokens_lookup()</code>, a rezultat pretvaramo u podatkovni okvir i dijelimo s brojem riječi u pritužbi. Broj riječi dobivamo funkcijom <code>ntoken()</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Primjena obiju inačica rječnika</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>apply_dictionary <span class="ot">&lt;-</span> <span class="cf">function</span>(dictionary) {</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>  complaint_tokens <span class="sc">|&gt;</span></span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tokens_lookup</span>(<span class="at">dictionary =</span> dictionary) <span class="sc">|&gt;</span></span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dfm</span>() <span class="sc">|&gt;</span></span>
+<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">convert</span>(<span class="at">to =</span> <span class="st">"data.frame"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb51-7"><a href="#cb51-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb51-8"><a href="#cb51-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">id =</span> <span class="fu">as.numeric</span>(doc_id), <span class="at">words =</span> <span class="fu">ntoken</span>(complaint_tokens)) <span class="sc">|&gt;</span></span>
+<span id="cb51-9"><a href="#cb51-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="sc">-</span>doc_id) <span class="sc">|&gt;</span></span>
+<span id="cb51-10"><a href="#cb51-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">left_join</span>(complaints <span class="sc">|&gt;</span> <span class="fu">select</span>(id, date, product, issue), <span class="at">by =</span> <span class="st">"id"</span>)</span>
+<span id="cb51-11"><a href="#cb51-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb51-12"><a href="#cb51-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-13"><a href="#cb51-13" aria-hidden="true" tabindex="-1"></a>complaint_hardship <span class="ot">&lt;-</span> <span class="fu">apply_dictionary</span>(hardship_dictionary)</span>
+<span id="cb51-14"><a href="#cb51-14" aria-hidden="true" tabindex="-1"></a>complaint_hardship_2 <span class="ot">&lt;-</span> <span class="fu">apply_dictionary</span>(hardship_dictionary_2)</span>
+<span id="cb51-15"><a href="#cb51-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb51-16"><a href="#cb51-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio pritužbi koje spominju pandemiju i prosječna ugroženost po tromjesečjima</span></span>
+<span id="cb51-17"><a href="#cb51-17" aria-hidden="true" tabindex="-1"></a>complaint_hardship_2 <span class="sc">|&gt;</span></span>
+<span id="cb51-18"><a href="#cb51-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(<span class="at">quarter =</span> <span class="fu">floor_date</span>(date, <span class="st">"quarter"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb51-19"><a href="#cb51-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb51-20"><a href="#cb51-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">covid =</span> <span class="fu">mean</span>(covid <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">*</span> <span class="dv">100</span>,</span>
+<span id="cb51-21"><a href="#cb51-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">hardship =</span> <span class="fu">mean</span>(hardship <span class="sc">/</span> words <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb51-22"><a href="#cb51-22" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 13 × 3
+   quarter    covid hardship
+   &lt;date&gt;     &lt;dbl&gt;    &lt;dbl&gt;
+ 1 2018-04-01  0      0.109 
+ 2 2018-07-01  0      0.148 
+ 3 2018-10-01  0      0.123 
+ 4 2019-01-01  0      0.140 
+ 5 2019-04-01  0      0.115 
+ 6 2019-07-01  0      0.128 
+ 7 2019-10-01  0      0.115 
+ 8 2020-01-01  2.67   0.119 
+ 9 2020-04-01 16.5    0.125 
+10 2020-07-01 15.3    0.110 
+11 2020-10-01 12.5    0.107 
+12 2021-01-01 12.4    0.132 
+13 2021-04-01  9.25   0.0706</code></pre>
+</div>
+</div>
+<p>Riječi iz kategorije pandemije prvi se put pojavljuju u prvom tromjesečju 2020. godine, a u drugom tromjesečju, nakon proglašenja pandemije, spominju se u 16,5 % pritužbi. Do kraja promatranog razdoblja udio postupno pada na 9,3 % u travnju 2021. Prosječna zastupljenost riječi financijske ugroženosti, naprotiv, nakon početka pandemije nije porasla. Kreće se oko 0,1 riječi na 100 riječi kao i prije pandemije. To je zanimljiv rezultat koji traži objašnjenje, a rječnik ga sam ne može dati. Jedno je moguće objašnjenje da su mjere pomoći, poput odgode plaćanja zajmova i zabrane deložacija, potrošače privremeno zaštitile od najtežih posljedica. Drugo je da se ugroženost u pritužbama iz tog razdoblja izražava riječima kojih nema u našem rječniku, primjerice opisima odgode plaćanja (<em>forbearance</em>). Da bismo to provjerili, trebali bismo čitati pritužbe i po potrebi proširiti rječnik.</p>
+</section>
+<section id="validacija" class="level2" data-number="17.6">
+<h2 data-number="17.6" class="anchored" data-anchor-id="validacija"><span class="header-section-number">17.6</span> Validacija</h2>
+<p>Rječnik financijske ugroženosti izradili smo na temelju vlastite procjene pa ne znamo mjeri li doista ono što bi trebao. Zato ga trebamo <strong>validirati</strong>, odnosno usporediti s nekim neovisnim pokazateljem istog pojma. Najbolji je takav pokazatelj ručno kodiranje. Istraživač ili više njih pročita uzorak tekstova i za svaki odredi izražava li pojam, a zatim se to usporedi s rezultatom rječnika. Ručno kodiranje, međutim, zahtijeva mnogo vremena pa se, kad god je moguće, koriste i drugi podaci o tekstovima.</p>
+<p>Naši podaci sadrže takav pokazatelj. Pri podnošenju pritužbe potrošač s popisa odabire problem na koji se žali (stupac <code>issue</code>). Za hipoteke, studentske zajmove, zajmove za vozila, kratkoročne zajmove i kreditne kartice na popisu se nalaze problemi poput <em>Struggling to pay mortgage</em> ili <em>Struggling to repay your loan</em> kojima potrošač sam kaže da ne može plaćati. Taj je podatak neovisan o tekstu pritužbe pa je dobar vanjski kriterij. Ako rječnik mjeri financijsku ugroženost, pritužbe s takvim problemom trebale bi mnogo češće sadržavati riječi iz rječnika. Validaciju provodimo samo na tih pet proizvoda jer za ostale proizvode takav problem nije ni ponuđen.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Proizvodi za koje postoji problem "Struggling to..."</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>struggle_products <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Hipoteka"</span>, <span class="st">"Studentski zajam"</span>, <span class="st">"Zajam za vozilo"</span>, <span class="st">"Kratkoročni zajam"</span>, <span class="st">"Kreditna kartica"</span>)</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Usporedba rječnika s problemom koji je odabrao potrošač</span></span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>validate <span class="ot">&lt;-</span> <span class="cf">function</span>(data) {</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>  data <span class="sc">|&gt;</span></span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(product <span class="sc">%in%</span> struggle_products) <span class="sc">|&gt;</span></span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
+<span id="cb53-9"><a href="#cb53-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">struggling =</span> <span class="fu">str_detect</span>(issue, <span class="st">"^Struggling"</span>),</span>
+<span id="cb53-10"><a href="#cb53-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">predicted =</span> hardship <span class="sc">&gt;</span> <span class="dv">0</span></span>
+<span id="cb53-11"><a href="#cb53-11" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span></span>
+<span id="cb53-12"><a href="#cb53-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(</span>
+<span id="cb53-13"><a href="#cb53-13" aria-hidden="true" tabindex="-1"></a>      <span class="at">complaints =</span> <span class="fu">n</span>(),</span>
+<span id="cb53-14"><a href="#cb53-14" aria-hidden="true" tabindex="-1"></a>      <span class="at">n_struggling =</span> <span class="fu">sum</span>(struggling),</span>
+<span id="cb53-15"><a href="#cb53-15" aria-hidden="true" tabindex="-1"></a>      <span class="at">n_predicted =</span> <span class="fu">sum</span>(predicted),</span>
+<span id="cb53-16"><a href="#cb53-16" aria-hidden="true" tabindex="-1"></a>      <span class="at">precision =</span> <span class="fu">mean</span>(struggling[predicted]),</span>
+<span id="cb53-17"><a href="#cb53-17" aria-hidden="true" tabindex="-1"></a>      <span class="at">recall =</span> <span class="fu">mean</span>(predicted[struggling])</span>
+<span id="cb53-18"><a href="#cb53-18" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb53-19"><a href="#cb53-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb53-20"><a href="#cb53-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-21"><a href="#cb53-21" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(</span>
+<span id="cb53-22"><a href="#cb53-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">initial =</span> <span class="fu">validate</span>(complaint_hardship),</span>
+<span id="cb53-23"><a href="#cb53-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">adjusted =</span> <span class="fu">validate</span>(complaint_hardship_2),</span>
+<span id="cb53-24"><a href="#cb53-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">.id =</span> <span class="st">"dictionary"</span></span>
+<span id="cb53-25"><a href="#cb53-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 6
+  dictionary complaints n_struggling n_predicted precision recall
+  &lt;chr&gt;           &lt;int&gt;        &lt;int&gt;       &lt;int&gt;     &lt;dbl&gt;  &lt;dbl&gt;
+1 initial         10000         1587        2314     0.370  0.539
+2 adjusted        10000         1587        1709     0.421  0.454</code></pre>
+</div>
+</div>
+<p>Od 10.000 pritužbi na tih pet proizvoda, njih 1587 odnosi se na problem s plaćanjem. Stupac <code>precision</code> sadrži <strong>preciznost</strong> (engl. <em>precision</em>), udio pritužbi koje se doista odnose na problem s plaćanjem među pritužbama koje je rječnik prepoznao kao financijsku ugroženost. Stupac <code>recall</code> sadrži <strong>odziv</strong> (engl. <em>recall</em>), udio pritužbi koje je rječnik prepoznao među svim pritužbama koje se odnose na problem s plaćanjem. Početni rječnik prepoznao je 54 % pritužbi s problemom plaćanja, ali je samo 37 % pritužbi koje je prepoznao doista bilo takvo. Nakon uklanjanja riječi <em>income</em> i <em>bankruptcy</em> preciznost je porasla na 42 %, a odziv se smanjio na 45 %. To je uobičajen odnos. Kad iz rječnika uklonimo višeznačne riječi, rjeđe griješi kad nešto prepozna, ali prepoznaje manje slučajeva.</p>
+<p>Obje mjere mogu se činiti niskima, ali ih treba tumačiti s obzirom na kriterij. Udio pritužbi s problemom plaćanja među svim pritužbama iznosi 16 % pa je preciznost od 42 % gotovo tri puta veća od onoga što bismo dobili nasumičnim odabirom. Uz to, problem koji potrošač odabere s popisa nije savršen kriterij. Potrošač koji se žali, primjerice, na pogrešno obračunate kamate može u opisu jasno izraziti financijsku ugroženost, a pritom odabrati drugi problem s popisa. Dio „pogrešaka” rječnika zato možda i nisu pogreške.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udio pritužbi s barem jednom riječi iz rječnika, prema problemu</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>complaint_hardship_2 <span class="sc">|&gt;</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(product <span class="sc">%in%</span> struggle_products) <span class="sc">|&gt;</span></span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">struggling =</span> <span class="fu">if_else</span>(<span class="fu">str_detect</span>(issue, <span class="st">"^Struggling"</span>), <span class="st">"Ne može plaćati"</span>, <span class="st">"Ostali problemi"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(product, struggling) <span class="sc">|&gt;</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">share =</span> <span class="fu">mean</span>(hardship <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> share, <span class="at">y =</span> product, <span class="at">fill =</span> struggling)) <span class="sc">+</span></span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="st">"dodge"</span>) <span class="sc">+</span></span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span><span class="fu">label_percent</span>()) <span class="sc">+</span></span>
+<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Udio pritužbi s riječima iz rječnika"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Problem"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="6_1_analiza_pomocu_rjecnika_files/figure-html/unnamed-chunk-30-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Za svih pet proizvoda pritužbe u kojima je potrošač odabrao problem s plaćanjem mnogo češće sadrže riječi iz rječnika nego ostale pritužbe. Kod hipoteka to je 60 % pritužbi s problemom plaćanja prema 17 % ostalih, kod kreditnih kartica 53 % prema 8 %, a kod zajmova za vozila 35 % prema 10 %. Rječnik, dakle, razlikuje pritužbe kako bismo očekivali pa možemo zaključiti da barem djelomično mjeri ono što bi trebao. Istodobno, više od polovine pritužbi s problemom plaćanja kod kratkoročnih zajmova i zajmova za vozila ne sadrži nijednu riječ iz rječnika. Rječnik bi se, dakle, mogao dalje proširivati, primjerice čitanjem takvih pritužbi i traženjem izraza kojima potrošači opisuju svoje teškoće.</p>
+</section>
+<section id="ograničenja-analize-pomoću-rječnika" class="level2" data-number="17.7">
+<h2 data-number="17.7" class="anchored" data-anchor-id="ograničenja-analize-pomoću-rječnika"><span class="header-section-number">17.7</span> Ograničenja analize pomoću rječnika</h2>
+<p>Analiza pomoću rječnika mjeri samo riječi, a ne značenje. Riječ izvučena iz rečenice gubi kontekst pa rječnik ne prepoznaje negaciju, ironiju ni višeznačnost, osim ako ih ne uzmemo u obzir posebnim postupcima, kao što smo pokazali s negacijom. Riječi koje su u jednoj domeni pozitivne ili negativne, u drugoj mogu biti neutralne, pa gotov rječnik izrađen za jednu vrstu tekstova na drugoj može davati pogrešne rezultate. U pritužbama potrošača to su bile riječi poput <em>debt</em>, <em>fair</em> ili <em>credit</em>. Rječnik ne obuhvaća ni sve načine na koje se neki pojam može izraziti. Potrošač može opisati financijske teškoće a da ne upotrijebi nijednu riječ iz našeg rječnika.</p>
+<p>Zbog svega toga rezultate analize pomoću rječnika treba uvijek provjeravati, pregledom riječi koje su im najviše pridonijele, čitanjem tekstova s najvišim i najnižim vrijednostima i, kad god je moguće, usporedbom s vanjskim kriterijem ili ručnim kodiranjem. Rječnik je mjerni instrument, a mjerni instrument vrijedi samo onoliko koliko je provjeren na podacima na kojima se koristi.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./5_3_strukturno_tematsko_modeliranje.html" class="pagination-link" aria-label="Strukturno tematsko modeliranje">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="pagination-link" aria-label="Ručno kodiranje i pouzdanost">
+        <span class="nav-page-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

@@ -43,7 +43,7 @@ Iz svakog smo časopisa preuzeli 200 najnovijih članaka sa sažetkom. Takav pri
 
 Sažetke preuzimamo iz [OpenAlexa](https://openalex.org), otvorene baze podataka o znanstvenim radovima. Za upotrebu programskog sučelja potreban je AIP ključ koji se dobiva besplatno nakon otvaranja korisničkog računa. Ključ spremamo u datoteku `.Renviron`, u redak `OPENALEX_API_KEY=ključ`, a u kodu ga čitamo funkcijom `Sys.getenv()` kako se ne bi vidio u kodu ni u knjizi.
 
-Članke svakog časopisa tražimo prema njegovu ISSN-u. Filtrom `type:article` zadržavamo samo članke, filtrom `has_abstract:true` samo članke sa sažetkom, a filtrom `from_publication_date` članke objavljene od 2015. godine. Argumentom `sort` članke slažemo od najnovijeg prema najstarijem, argumentom `per_page` tražimo 200 članaka, najviše koliko se može dobiti jednim upitom, a argumentom `select` samo podatke koji su nam potrebni. Odgovor za svaki časopis spremamo u zasebnu datoteku JSON.
+Članke svakog časopisa tražimo prema njegovu ISSN-u. Filtrom `type:article` zadržavamo samo članke, filtrom `has_abstract:true` samo članke sa sažetkom, filtrom `from_publication_date` članke objavljene od 2015. godine, a filtrom `to_publication_date` članke objavljene do 16. studenoga 2026., kad smo podatke preuzeli. Bez gornje granice upit bi pri svakom pokretanju vraćao druge, najnovije članke. Argumentom `sort` članke slažemo od najnovijeg prema najstarijem, argumentom `per_page` tražimo 200 članaka, najviše koliko se može dobiti jednim upitom, a argumentom `select` samo podatke koji su nam potrebni. Odgovor za svaki časopis spremamo u zasebnu datoteku JSON.
 
 ```{r}
 #| eval: false
@@ -63,14 +63,14 @@ walk2(names(journals), journals, \(field, issn) {
     req_url_query(
       filter = paste0(
         "primary_location.source.issn:", issn,
-        ",type:article,has_abstract:true,from_publication_date:2015-01-01"
+        ",type:article,has_abstract:true,from_publication_date:2015-01-01,to_publication_date:2026-11-16"
       ),
       sort = "publication_date:desc",
       per_page = 200,
       select = "id,doi,title,publication_date,abstract_inverted_index",
       api_key = Sys.getenv("OPENALEX_API_KEY")
     ) |>
-    req_user_agent("Analiza teksta u R-u (udzbenik)") |>
+    req_user_agent("Racunalna obrada teksta u R-u") |>
     req_throttle(rate = 1) |>
     req_perform() |>
     resp_body_string() |>

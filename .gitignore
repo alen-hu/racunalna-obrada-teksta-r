@@ -15,9 +15,9 @@ keys/
 .Ruserdata
 
 # Privremene datoteke Quarta, knitra i R Markdowna
-*_cache/
+/*_cache/
 /cache/
-*_files/
+/*_files/
 .quarto/
 *.utf8.md
 *.knit.md
@@ -30,3 +30,6 @@ keys/
 # Sustavske datoteke
 .DS_Store
 Thumbs.db
+
+/.quarto/
+**/*.quarto_ipynb

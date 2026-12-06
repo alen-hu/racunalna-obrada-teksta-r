@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="hr" xml:lang="hr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="U prethodnom smo poglavlju u tekstu tražili točno zadane riječi i znakove, no u stvarnom radu češće znamo kakav oblik ima ono što tražimo nego što ono točno glasi. Primjeri takvih oblika su adrese e-pošte, brojevi telefona, datumi ili iznosi plaća, a koji se u svakom se tekstu zapisuju drugačije, ali imaju prepoznatljiv oblik. Takvi prepoznatljivi izrazi nazivaju se regularnim izrazima. Regularni izrazi formalni su jezik za opisivanje uzoraka u tekstu i jedan od najmoćnijih alata za rad s tekstualnim nizovima u R-u. Stoga je za rad s tekstom ključno poznavati sintaksu regularnih izraza, od metaznakova, klasa znakova, kvantifikatora do sidara, ali i načine sastavljanja složenih uzoraka te izdvajanja podataka iz teksta u podatkovni okvir.">
+
+<title>5&nbsp; Regularni izrazi – Računalna obrada teksta u R-u za društvene znanosti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./3_1_ucitavanje_teksta.html" rel="next">
+<link href="./2_1_znakovni_nizovi.html" rel="prev">
+<link href="./rotR.svg" rel="icon" type="image/svg+xml">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #8B475D;
+      }
+</style>
+
+
+<link rel="stylesheet" href="custom.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html">RAD S TEKSTOM U R-U</a></li><li class="breadcrumb-item"><a href="./2_2_regularni_izrazi.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html">RAD S TEKSTOM U R-U</a></li><li class="breadcrumb-item"><a href="./2_2_regularni_izrazi.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></h1>
+                  <div>
+        <div class="description">
+          U prethodnom smo poglavlju u tekstu tražili točno zadane riječi i znakove, no u stvarnom radu češće znamo kakav oblik ima ono što tražimo nego što ono točno glasi. Primjeri takvih oblika su adrese e-pošte, brojevi telefona, datumi ili iznosi plaća, a koji se u svakom se tekstu zapisuju drugačije, ali imaju prepoznatljiv oblik. Takvi prepoznatljivi izrazi nazivaju se regularnim izrazima. Regularni izrazi formalni su jezik za opisivanje uzoraka u tekstu i jedan od najmoćnijih alata za rad s tekstualnim nizovima u R-u. Stoga je za rad s tekstom ključno poznavati sintaksu regularnih izraza, od metaznakova, klasa znakova, kvantifikatora do sidara, ali i načine sastavljanja složenih uzoraka te izdvajanja podataka iz teksta u podatkovni okvir.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Računalna obrada teksta u R-u za društvene znanosti</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">UVOD U OBRADU PRIRODNOG JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">RAD S TEKSTOM U R-U</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">OD IZVORA DO PODATAKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">OPISIVANJE TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">OTKRIVANJE STRUKTURA U TEKSTU</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true">
+ <span class="menu-text">MJERENJE POMOĆU TEKSTA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
+ <span class="menu-text">MODERNA OBRADA PRIRODNOGA JEZIKA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true">
+ <span class="menu-text">JEZIK, ETIKA I UMJETNA INTELIGENCIJA</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Literatura</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">Sadržaj poglavlja</h2>
+   
+  <ul>
+  <li><a href="#sintaksa-regularnih-izraza" id="toc-sintaksa-regularnih-izraza" class="nav-link active" data-scroll-target="#sintaksa-regularnih-izraza"><span class="header-section-number">5.1</span> Sintaksa regularnih izraza</a>
+  <ul class="collapse">
+  <li><a href="#klase-znakova" id="toc-klase-znakova" class="nav-link" data-scroll-target="#klase-znakova"><span class="header-section-number">5.1.1</span> Klase znakova</a></li>
+  <li><a href="#kvantifikatori" id="toc-kvantifikatori" class="nav-link" data-scroll-target="#kvantifikatori"><span class="header-section-number">5.1.2</span> Kvantifikatori</a></li>
+  <li><a href="#sidra-i-granice-riječi" id="toc-sidra-i-granice-riječi" class="nav-link" data-scroll-target="#sidra-i-granice-riječi"><span class="header-section-number">5.1.3</span> Sidra i granice riječi</a></li>
+  <li><a href="#alternacija-i-grupiranje" id="toc-alternacija-i-grupiranje" class="nav-link" data-scroll-target="#alternacija-i-grupiranje"><span class="header-section-number">5.1.4</span> Alternacija i grupiranje</a></li>
+  <li><a href="#grupe-hvatanja-i-povratne-reference" id="toc-grupe-hvatanja-i-povratne-reference" class="nav-link" data-scroll-target="#grupe-hvatanja-i-povratne-reference"><span class="header-section-number">5.1.5</span> Grupe hvatanja i povratne reference</a></li>
+  </ul></li>
+  <li><a href="#pogled-unaprijed-i-unatrag" id="toc-pogled-unaprijed-i-unatrag" class="nav-link" data-scroll-target="#pogled-unaprijed-i-unatrag"><span class="header-section-number">5.2</span> Pogled unaprijed i unatrag</a></li>
+  <li><a href="#izdvajanje-podataka-u-podatkovni-okvir" id="toc-izdvajanje-podataka-u-podatkovni-okvir" class="nav-link" data-scroll-target="#izdvajanje-podataka-u-podatkovni-okvir"><span class="header-section-number">5.3</span> Izdvajanje podataka u podatkovni okvir</a></li>
+  <li><a href="#sastavljanje-složenih-uzoraka" id="toc-sastavljanje-složenih-uzoraka" class="nav-link" data-scroll-target="#sastavljanje-složenih-uzoraka"><span class="header-section-number">5.4</span> Sastavljanje složenih uzoraka</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<div class="callout callout-style-default callout-tip no-icon callout-titled" title="Primjer: oglasi za posao">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Primjer: oglasi za posao
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Regularne izraze u ovom ćemo poglavlju pokazivati na šest kratkih oglasa za posao. Oglase je za potrebe ovog poglavlja izradio jezični model umjetne inteligencije. Riječ je o oglasima za istraživačkog asistenta, analitičara tekstualnih podataka, istraživača javnih politika, koordinatora rada u zajednici, doktoranda i UX istraživača. Ustanove, osobe, adrese i brojevi telefona u njima su izmišljeni, a adrese e-pošte i poveznice koriste domene koje su rezervirane upravo za primjere.</p>
+<p>Oglasi su spremljeni u imenovani vektor <code>job_ads</code> u kojem je svaki oglas jedan element, a svaki element ima ime prema radnom mjestu, primjerice <code>research_assistant</code> ili <code>phd_position</code>. Svaki oglas u prvom retku ima naziv radnog mjesta, u drugom šifru oglasa, a u trećem opis s adresom e-pošte, poveznicom, brojem telefona, adresom, rokom za prijavu i plaćom. Oglasi su namjerno napisani tako kao da su ih objavili različiti poslodavci u različitim zemljama pa su isti podaci u svakom oglasu zapisani drugačije. Rokovi su, primjerice, zapisani kao <em>15 March 2027</em>, <em>2027-03-31</em>, <em>April 8th, 2027</em>, <em>20.4.2027.</em>, <em>1st of May 2027</em> i <em>03/05/2027</em>, a plaće u funtama, eurima i dolarima, godišnje, mjesečno ili po satu, s različitim oznakama tisućica i decimala.</p>
+<p>Na oglasima ćemo najprije upoznati pojedine dijelove regularnih izraza, a zatim ćemo iz njih korak po korak izdvojiti naziv radnog mjesta, šifru oglasa, adresu e-pošte, poveznicu, broj telefona, rok za prijavu i plaću te sve podatke složiti u jedan podatkovni okvir. Ovako, primjerice, izgleda oglas za istraživačkog asistenta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ispis oglasa za istraživačkog asistenta</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(job_ads[[<span class="st">"research_assistant"</span>]])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Research Assistant (Survey Methods)
+Ref. No. RA-2027-014
+The Northbridge Institute for Social Research is looking for a Research Assistant to join its survey team for 2 years. The position is full-time (37.5 hours per week) and based at our office at 14 Mill Lane, Cambridge CB2 1RX. Salary: £29,500–£32,000 per annum. Applicants should hold a Master's degree (MA or MSc) in Sociology or a related field and have experience with R or Stata. Apply by 15 March 2027 via https://careers.example.org/jobs/RA-2027-014. Informal enquiries to Dr Jane Holloway (j.holloway@northbridge.example.org, +44 20 7946 0958).</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Regularni izrazi</strong> (<em>regular expressions</em>) su jezik za opisivanje uzoraka u nizovima znakova. Sam regularni izraz zapravo je niz znakova, ali u njemu pojedini znakovi imaju posebno značenje. Umjesto da u tekstu tražimo točno određenu riječ, regularnim izrazom opisujemo oblik onoga što tražimo, primjerice četiri uzastopne znamenke, riječ s velikim početnim slovom ili niz znakova u kojem se nalazi znak <code>@</code>. U praksi se regularni izrazi koriste za:</p>
+<ul>
+<li><p>provjeru podudaranja (npr. počinje li tekst brojem),</p></li>
+<li><p>izdvajanje dijelova teksta (npr. adrese e-pošte, brojeva ili datuma),</p></li>
+<li><p>čišćenje teksta (npr. uklanjanje višestrukih razmaka ili suvišnih simbola) te</p></li>
+<li><p>općenito za pripremu teksta za njegovu analizu.</p></li>
+</ul>
+<p>Iako je s regularnim izrazima moguće raditi i funkcijama osnovnog R-a, znatno je jednostavniji način rada s regularnim izrazima kroz paket <code>stringr</code>. Njegove funkcije imaju dosljedne nazive i argumente, niz im je uvijek prvi, a uzorak drugi argument, a rezultate vraćaju u predvidljivom obliku pa ih je lako povezivati. Većinu tih funkcija upoznali smo u prethodnom poglavlju gdje smo uzorak zadavali unutar funkcije <code>fixed()</code> kako bi se tumačio doslovno. Kad uzorak zadamo bez te funkcije, <code>stringr</code> ga tumači kao regularni izraz.</p>
+<p>Najjednostavnija i najpraktičnija funkcija paketa je <code>str_extract_all()</code> koja iz niza izdvaja sve dijelove koji odgovaraju zadanom uzorku, a za pronalaženje podudaranja koristi se i funkcija <code>str_view_all()</code> koja se koristi za vizualizaciju podudaranja između regularnog izraza i elemenata u nizovima, odnosno pomaže jasno vidjeti gdje i kako se uzorak podudara s tekstom.</p>
+<section id="sintaksa-regularnih-izraza" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="sintaksa-regularnih-izraza"><span class="header-section-number">5.1</span> Sintaksa regularnih izraza</h2>
+<p>Rad s regularnim izrazima zahtijeva poznavanje posebne sintakse u kojoj pojedini znakovi imaju specifično značenje, a kojima se opisuje uzorak koji tražimo.</p>
+<p>Najjednostavniji regularni izraz je obična riječ. Većina znakova u regularnom izrazu, poput slova i znamenki označava samu sebe pa uzorak <code>full-time</code> pronalazi upravo niz <em>full-time</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Je li riječ o poslu s punim radnim vremenom</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(job_ads, <span class="at">pattern =</span> <span class="st">"full-time"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  research_assistant         data_analyst    policy_researcher 
+                TRUE                FALSE                 TRUE 
+outreach_coordinator         phd_position        ux_researcher 
+               FALSE                FALSE                FALSE </code></pre>
+</div>
+</div>
+<p>Puno radno vrijeme izrijekom se spominje samo u oglasu za istraživačkog asistenta i u oglasu za istraživača javnih politika.</p>
+<p>Neki znakovi u regularnim izrazima ne označavaju sami sebe, nego imaju posebno značenje, pa ih nazivamo <strong>metaznakovima</strong>. To su <code>.</code>, <code>\</code>, <code>|</code>, <code>(</code>, <code>)</code>, <code>[</code>, <code>]</code>, <code>{</code>, <code>}</code>, <code>^</code>, <code>$</code>, <code>*</code>, <code>+</code> i <code>?</code>. Najjednostavniji od njih je točka koja označava bilo koji znak osim novog retka. Recimo da u oglasu za analitičara podataka tražimo decimalni broj <em>3.8</em>. Uzorak <code>3.8</code> pronaći će i svaki niz u kojem se između znamenki <em>3</em> i <em>8</em> nalazi bilo koji znak.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Točka kao bilo koji znak</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_view</span>(job_ads[[<span class="st">"data_analyst"</span>]], <span class="at">pattern =</span> <span class="st">"3.8"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] │ Data Analyst – Text Data (m/f/d)
+    │ Job ID: 48213
+    │ The Centre for Digital Society, Lindenweg 8, 10115 Berlin, is hiring a Data Analyst to work on large collections of news and social media texts. You will build text classifiers in Python or R and support researchers in our projects. 39 hours per week, salary EUR &lt;3,8&gt;50 gross per month. Deadline: 2027-03-31. Send your CV to jobs@digitalsociety.example.com or call +49 30 1234 5678. #hiring #textmining</code></pre>
+</div>
+</div>
+<p>Uzorak je pronašao početak iznosa plaće <em>3,850</em> jer je zarez između <em>3</em> i <em>8</em> jednako dobar znak kao i svaki drugi. Oglas ovdje funkciji <code>str_view()</code> predajemo s dvjema uglatim zagradama (<code>[["data_analyst"]]</code>), a ne s jednima. Jednim uglatim zagradama dobili bismo element vektora zajedno s njegovim imenom, a novije inačice paketa <code>stringr</code> tada javljaju pogrešku kada se uzorak u tekstu pojavljuje više puta, dok dvjema uglatim zagradama dobivamo samo tekst, bez imena.</p>
+<p>Želimo li da metaznak označava sam sebe, ispred njega stavljamo obrnutu kosu crtu (<code>\</code>), a takav postupak nazivamo <strong>izbjegavanjem</strong> (engl. <em>escaping</em>). Uzorak <code>\.</code> tako označava doslovnu točku. Ovdje se, međutim, javlja jedna nezgoda. Obrnuta kosa crta i u R-ovim nizovima ima posebno značenje, kao što smo vidjeli u prethodnom poglavlju, pa ju u nizu moramo zapisati dvaput. Regularni izraz <code>\.</code> u R-u se zato zapisuje kao <code>"\\."</code>, a regularni izraz <code>\d</code> kao <code>"\\d"</code>. Prva obrnuta kosa crta pritom R-u govori da je druga dio niza, a druga regularnom izrazu govori da točka nije metaznak. Isto vrijedi i za zagrade pa doslovnu otvorenu zagradu zapisujemo kao <code>"\\("</code>, a zatvorenu kao <code>"\\)"</code>. Pronađimo tako pozivni broj u zagradama u oglasu za istraživača javnih politika.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pronalaženje pozivnog broja u zagradama</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_view</span>(job_ads[[<span class="st">"policy_researcher"</span>]], <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">(503</span><span class="sc">\\</span><span class="st">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] │ Junior Policy Researcher
+    │ Reference: POL-07
+    │ Riverton City Council is seeking a junior researcher to analyse data on housing and local inequality. This is a full-time position. Salary range: $54,000 - $61,500 per year. Location: 220 Main Street, Suite 400, Riverton, OR 97301. Applications close on April 8th, 2027. Questions? Email HR@Riverton-Council.example.com or call &lt;(503)&gt; 555-0147.</code></pre>
+</div>
+</div>
+<p>Ako želimo da cijeli uzorak bude doslovan, jednostavnije je koristiti funkciju <code>fixed()</code> iz prethodnog poglavlja. Postoji i suprotna mogućnost. Kad uzorak zadamo unutar funkcije <code>regex()</code>, možemo mu dodati i neke postavke, a najkorisnija je <code>ignore_case = TRUE</code> kojom se zanemaruje razlika između velikih i malih slova. Pogledajmo koliko se puta u oglasima pojavljuje riječ <em>sociology</em>, najprije uz razlikovanje velikih i malih slova, a zatim bez njega.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj pojavljivanja uz razlikovanje velikih i malih slova</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_count</span>(job_ads, <span class="at">pattern =</span> <span class="st">"sociology"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  research_assistant         data_analyst    policy_researcher 
+                   0                    0                    0 
+outreach_coordinator         phd_position        ux_researcher 
+                   0                    0                    0 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj pojavljivanja bez razlikovanja velikih i malih slova</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_count</span>(job_ads, <span class="at">pattern =</span> <span class="fu">regex</span>(<span class="st">"sociology"</span>, <span class="at">ignore_case =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  research_assistant         data_analyst    policy_researcher 
+                   1                    0                    0 
+outreach_coordinator         phd_position        ux_researcher 
+                   0                    2                    0 </code></pre>
+</div>
+</div>
+<p>Uz razlikovanje velikih i malih slova riječ nije pronađena nijednom jer se u oglasima pojavljuje samo kao naziv struke ili dio naziva radnog mjesta, a tada se u engleskom piše velikim početnim slovom. Tek kad smo zanemarili velika i mala slova, pronađena je jednom u oglasu za istraživačkog asistenta i dvaput u oglasu za doktoranda.</p>
+<section id="klase-znakova" class="level3" data-number="5.1.1">
+<h3 data-number="5.1.1" class="anchored" data-anchor-id="klase-znakova"><span class="header-section-number">5.1.1</span> Klase znakova</h3>
+<p>Često ne tražimo jedan određeni znak, nego bilo koji znak neke vrste, primjerice bilo koju znamenku ili bilo koje slovo. Za to služe <strong>klase znakova</strong>, a najčešće korištene klase prikazane su u tablici u nastavku.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 73%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Izraz</th>
+<th>Značenje</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.</code></td>
+<td>bilo koji znak osim prijeloma reda</td>
+</tr>
+<tr class="even">
+<td><code>\\.</code></td>
+<td>doslovna točka</td>
+</tr>
+<tr class="odd">
+<td><code>\\d</code></td>
+<td>brojevi (0-9)</td>
+</tr>
+<tr class="even">
+<td><code>\\D</code></td>
+<td>bilo koji znak osim brojeva</td>
+</tr>
+<tr class="odd">
+<td><code>\\w</code></td>
+<td>slova, brojevi ili donja crta</td>
+</tr>
+<tr class="even">
+<td><code>\\W</code></td>
+<td>bilo koji znak osim slova, brojeva i donje crte</td>
+</tr>
+<tr class="odd">
+<td><code>"\\s"</code></td>
+<td>bjelina (razmak, tabulator ili novi redak)</td>
+</tr>
+<tr class="even">
+<td><code>"\\S"</code></td>
+<td>bilo koji znak osim bjeline</td>
+</tr>
+<tr class="odd">
+<td><code>"\\p{L}"</code></td>
+<td>bilo koje slovo, bez obzira na jezik i pismo</td>
+</tr>
+<tr class="even">
+<td><code>"\\p{Lu}"</code></td>
+<td>bilo koje veliko slovo</td>
+</tr>
+<tr class="odd">
+<td><code>"\\p{Ll}"</code></td>
+<td>bilo koje malo slovo</td>
+</tr>
+<tr class="even">
+<td><code>[A-Za-z]</code></td>
+<td>veliko ili malo slovo engleske abecede</td>
+</tr>
+<tr class="odd">
+<td><code>[A-Za-zČĆĐŠŽčćđšž]</code></td>
+<td>veliko ili malo slovo (uključujući č, ć, đ, š i ž)</td>
+</tr>
+<tr class="even">
+<td><code>[aeiou]</code></td>
+<td>bilo koji od navedenih znakova (ovdje mali samoglasnici)</td>
+</tr>
+<tr class="odd">
+<td><code>"[^aeiou]"</code></td>
+<td>bilo koji znak osim navedenih</td>
+</tr>
+<tr class="even">
+<td><code>"[[:punct:]]"</code></td>
+<td>bilo koji znak interpunkcije</td>
+</tr>
+</tbody>
+</table>
+<p>Klasa <code>\\d</code> obuhvaća bilo koju znamenku pa njome možemo, primjerice, prebrojiti koliko znamenki ima svaki oglas. Velika slova u klasama <code>\\D</code>, <code>\\W</code> i <code>\\S</code> obrću značenje pa <code>\\D</code> obuhvaća sve znakove osim znamenki.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj znamenki u svakom oglasu</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_count</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">d"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  research_assistant         data_analyst    policy_researcher 
+                  50                   37                   38 
+outreach_coordinator         phd_position        ux_researcher 
+                  37                   24                   30 </code></pre>
+</div>
+</div>
+<p>Vlastitu klasu znakova sastavljamo tako da znakove stavimo u uglate zagrade. Klasa <code>[aeiou]</code> obuhvaća bilo koji od pet malih samoglasnika, a crticom se mogu zadati i rasponi, pa <code>[a-z]</code> obuhvaća sva mala, a <code>[A-Z]</code> sva velika slova engleske abecede. Kad je znak <code>^</code> prvi unutar uglatih zagrada, značenje klase se obrće pa <code>[^aeiou]</code> obuhvaća bilo koji znak osim malih samoglasnika. Unutar uglatih zagrada većina metaznakova gubi posebno značenje, pa klasa <code>[\\d.,]</code> obuhvaća znamenke, doslovnu točku i zarez, odnosno sve znakove od kojih se sastoji zapis iznosa poput <em>3,850</em> ili <em>1.150,00</em>.</p>
+<p>Rasponi poput <code>[A-Z]</code> i <code>[a-z]</code> imaju jedan važan nedostatak. Obuhvaćaju samo slova engleske abecede pa ne prepoznaju slova poput <em>č</em>, <em>ć</em>, <em>š</em>, <em>ž</em>, <em>é</em> ili <em>ü</em>. To se jasno vidi ako u oglasu za koordinatora rada u zajednici pokušamo pronaći sve riječi koje počinju velikim slovom. Uzorak <code>[A-Z][a-z]+</code> traži jedno veliko slovo iza kojeg slijedi jedno ili više malih slova, a znak <code>+</code> upoznat ćemo u sljedećem odjeljku.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s velikim početnim slovom prema engleskoj abecedi</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads[<span class="st">"outreach_coordinator"</span>], <span class="at">pattern =</span> <span class="st">"[A-Z][a-z]+"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$outreach_coordinator
+ [1] "Community"    "Outreach"     "Coordinator"  "Ref"          "The"         
+ [6] "Centre"       "Social"       "Inclusion"    "Zagreb"       "Part"        
+[11] "Address"      "Ilica"        "Zagreb"       "Applications" "For"         
+[16] "Ivana"       </code></pre>
+</div>
+</div>
+<p>Uzorak je pronašao ime kontaktne osobe <em>Ivana</em>, ali ne i njezino prezime <em>Šimić</em> jer slovo <em>Š</em> nije obuhvaćeno klasom <code>[A-Z]</code>. Slova hrvatske abecede možemo, doduše, dodati u klasu, pa klasa <code>[A-Za-zČĆĐŠŽčćđšž]</code> obuhvaća i njih, ali i dalje ne obuhvaća slova poput <em>é</em> i <em>ü</em>. Zato je bolje koristiti Unicode klase, i to <code>\\p{L}</code> za bilo koje slovo, <code>\\p{Lu}</code> za veliko i <code>\\p{Ll}</code> za malo slovo, bez obzira na jezik i pismo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Riječi s velikim početnim slovom prema Unicode klasama</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads[<span class="st">"outreach_coordinator"</span>], <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">p{Lu}</span><span class="sc">\\</span><span class="st">p{Ll}+"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$outreach_coordinator
+ [1] "Community"    "Outreach"     "Coordinator"  "Ref"          "The"         
+ [6] "Centre"       "Social"       "Inclusion"    "Zagreb"       "Part"        
+[11] "Address"      "Ilica"        "Zagreb"       "Applications" "For"         
+[16] "Ivana"        "Šimić"       </code></pre>
+</div>
+</div>
+<p>Sada je među rezultatima i prezime <em>Šimić</em>. Pri radu s tekstovima koji sadrže slova izvan engleske abecede, a osobito s tekstovima na hrvatskom jeziku, zato uvijek treba koristiti Unicode klase, a ne raspone poput <code>[A-Z]</code> i <code>[a-z]</code>.</p>
+<p>Klasa <code>\\w</code> također obuhvaća slova svih jezika, ali uz njih obuhvaća i znamenke i donju crtu pa nije isto što i slovo. Klasa <code>[[:punct:]]</code> obuhvaća znakove interpunkcije, a klasa <code>\\s</code> bjeline. Klase se mogu i kombinirati pa klasa <code>[\\p{L}\\d]</code> obuhvaća bilo koje slovo ili znamenku.</p>
+</section>
+<section id="kvantifikatori" class="level3" data-number="5.1.2">
+<h3 data-number="5.1.2" class="anchored" data-anchor-id="kvantifikatori"><span class="header-section-number">5.1.2</span> Kvantifikatori</h3>
+<p>Klasa znakova opisuje samo jedan znak, a rijetko tražimo samo jedan znak. Zato se, osim znakova iz tablice, u regularnim izrazima koriste i <strong>kvantifikatori</strong> (<em>quantifiers</em>) koji se pišu neposredno iza elementa na koji se odnose. Oni određuju koliko se puta element koji im neposredno prethodi smije ili mora ponoviti. Element pritom može biti jedan znak (npr. <code>b</code>), klasa znakova (npr. <code>\\d</code> ili <code>[aeiou]</code>) ili cijela grupa u zagradama.</p>
+<p>Broj ponavljanja najpreciznije se zadaje vitičastim zagradama <code>{}</code> pri čemu:</p>
+<ul>
+<li><p>zagrada s jednim brojem (npr. <code>{2}</code>) znači da se element mora pojaviti točno toliko puta,</p></li>
+<li><p>zagrada s dva broja odvojena zarezom (npr. <code>{2,4}</code>) zadaje najmanji i najveći dopušteni broj ponavljanja, a</p></li>
+<li><p>zagrada s jednim brojem iza kojeg slijedi zarez (npr. <code>{2,}</code>) zadaje samo donju granicu, dok gornje granice nema.</p></li>
+</ul>
+<p>Uzorak <code>\\d{4}</code> označava četiri uzastopne znamenke. Mogli bismo pomisliti da ćemo njime iz oglasa izdvojiti godine, ali rezultat pokazuje nešto drugo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje četiriju uzastopnih znamenki</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">d{4}"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "2027" "2027" "2027" "7946" "0958"
+
+$data_analyst
+[1] "4821" "1011" "2027" "1234" "5678"
+
+$policy_researcher
+[1] "9730" "2027" "0147"
+
+$outreach_coordinator
+[1] "2027" "1000" "2027" "2345"
+
+$phd_position
+[1] "3511" "2027"
+
+$ux_researcher
+[1] "2027" "7700" "9001"</code></pre>
+</div>
+</div>
+<p>Budući da jedan oglas može sadržavati više podudaranja, koristimo funkciju <code>str_extract_all()</code> koja vraća listu s jednim elementom za svaki oglas. Uz godinu <em>2027</em> uzorak je izdvojio i dijelove brojeva telefona, poput <em>7946</em> i <em>0958</em>, ali i prve četiri znamenke duljih brojeva, primjerice <em>4821</em> iz šifre oglasa <em>48213</em> i <em>1011</em> iz poštanskog broja <em>10115</em>. Uzorak, naime, ne zna što je godina, nego samo traži četiri znamenke zaredom bez obzira na to jesu li dio duljeg broja. Kako se to sprječava, vidjet ćemo u sljedećem odjeljku.</p>
+<p>Dodatno, postoje još tri znaka za kvantifikacije. Znak plus (<code>+</code>) označava da se element pojavljuje jednom ili više puta, zvjezdica (<code>*</code>) da se pojavljuje nula ili više puta, a upitnik (<code>?</code>) da se pojavljuje nula puta ili jednom, odnosno da je neobavezan. Pomoću njih možemo izdvojiti broj radnih sati tjedno koji je u oglasima zapisan kao <em>37.5 hours</em>, <em>39 hours</em>, <em>10 hours</em> i <em>20 h</em>. Uzorak <code>\\d+(\\.\\d+)? ?h(ours)?\\b</code> traži jednu ili više znamenki, zatim neobavezan decimalni dio koji se sastoji od točke i znamenki, neobavezan razmak, slovo <em>h</em> i neobavezan nastavak <em>ours</em>. Granica riječi <code>\\b</code> na kraju uzorka, koju ćemo upoznati u sljedećem odjeljku, sprječava da uzorak pronađe slovo <em>h</em> na početku neke druge riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje broja radnih sati</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">d+(</span><span class="sc">\\</span><span class="st">.</span><span class="sc">\\</span><span class="st">d+)? ?h(ours)?</span><span class="sc">\\</span><span class="st">b"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "37.5 hours"
+
+$data_analyst
+[1] "39 hours"
+
+$policy_researcher
+character(0)
+
+$outreach_coordinator
+[1] "20 h"
+
+$phd_position
+character(0)
+
+$ux_researcher
+[1] "10 hours"</code></pre>
+</div>
+</div>
+<p>Ključno je razumjeti razliku između plusa i zvjezdice. Uz plus element se mora pojaviti barem jednom, a uz zvjezdicu je potpuno neobavezan pa se uzorak sa zvjezdicom podudara i s praznim nizom. Uzorak <code>\\d*</code> tako se podudara sa svakim tekstom pa i s onim u kojem nema nijedne znamenke jer nula znamenki postoji u svakom nizu. Zvjezdica je zato korisna samo kao dio šireg uzorka, a kad tražimo nešto što mora postojati, koristimo plus.</p>
+<p>Kvantifikatori <code>+</code>, <code>*</code> i <code>{n,m}</code> uvijek uzimaju što je moguće više znakova. To je najčešće upravo ono što želimo pa uzorak <code>\\d+</code> izdvaja cijele brojeve, a ne pojedinačne znamenke. Katkad nam, međutim, to nije potrebno. Recimo da iz oglasa za istraživačkog asistenta želimo izdvojiti sve dijelove teksta u zagradama. Uzorak <code>\\(.*\\)</code> traži otvorenu zagradu, zatim bilo koje znakove i zatvorenu zagradu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pohlepni kvantifikator</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads[<span class="st">"research_assistant"</span>], <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">(.*</span><span class="sc">\\</span><span class="st">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "(Survey Methods)"                                                                                                                                                                                                                                                                                                                                                                                                     
+[2] "(37.5 hours per week) and based at our office at 14 Mill Lane, Cambridge CB2 1RX. Salary: £29,500–£32,000 per annum. Applicants should hold a Master's degree (MA or MSc) in Sociology or a related field and have experience with R or Stata. Apply by 15 March 2027 via https://careers.example.org/jobs/RA-2027-014. Informal enquiries to Dr Jane Holloway (j.holloway@northbridge.example.org, +44 20 7946 0958)"</code></pre>
+</div>
+</div>
+<p>Prvi je rezultat ispravan jer je dio naslova koji se nalazi u zasebnom retku, a točka ne obuhvaća novi redak. Drugi je rezultat, međutim, jedan dugi niz od prve otvorene do posljednje zatvorene zagrade u trećem retku jer je kvantifikator <code>*</code> uzeo što je više znakova mogao. Ako iza kvantifikatora dodamo upitnik, on uzima što je moguće manje znakova pa se podudaranje zaustavlja na prvoj sljedećoj zatvorenoj zagradi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Lijeni kvantifikator</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads[<span class="st">"research_assistant"</span>], <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">(.*?</span><span class="sc">\\</span><span class="st">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "(Survey Methods)"                                      
+[2] "(37.5 hours per week)"                                 
+[3] "(MA or MSc)"                                           
+[4] "(j.holloway@northbridge.example.org, +44 20 7946 0958)"</code></pre>
+</div>
+</div>
+<p>Upitnik tako ima dvije uloge. Iza znaka, klase ili grupe označava da je element neobavezan, a iza drugog kvantifikatora da je taj kvantifikator lijen. Isti se rezultat može dobiti i negiranom klasom znakova. Uzorak <code>\\([^)]+\\)</code> traži otvorenu zagradu, zatim jedan ili više znakova koji nisu zatvorena zagrada i na kraju zatvorenu zagradu. Unutar uglatih zagrada zatvorena zagrada gubi posebno značenje pa je ondje ne moramo izbjegavati. Takav je uzorak često pouzdaniji od lijenog kvantifikatora jer točno kaže koji znakovi smiju biti unutar zagrada.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Negirana klasa znakova umjesto lijenog kvantifikatora</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads[<span class="st">"research_assistant"</span>], <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">([^)]+</span><span class="sc">\\</span><span class="st">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "(Survey Methods)"                                      
+[2] "(37.5 hours per week)"                                 
+[3] "(MA or MSc)"                                           
+[4] "(j.holloway@northbridge.example.org, +44 20 7946 0958)"</code></pre>
+</div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Kvantifikator</th>
+<th>Značenje</th>
+<th>Isto kao</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>{n}</code></td>
+<td>točno <em>n</em> puta</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>{n,m}</code></td>
+<td>najmanje <em>n</em>, a najviše <em>m</em> puta</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>{n,}</code></td>
+<td>najmanje <em>n</em> puta</td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>+</code></td>
+<td>jednom ili više puta</td>
+<td><code>{1,}</code></td>
+</tr>
+<tr class="odd">
+<td><code>*</code></td>
+<td>nula ili više puta</td>
+<td><code>{0,}</code></td>
+</tr>
+<tr class="even">
+<td><code>?</code></td>
+<td>nula puta ili jednom</td>
+<td><code>{0,1}</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="sidra-i-granice-riječi" class="level3" data-number="5.1.3">
+<h3 data-number="5.1.3" class="anchored" data-anchor-id="sidra-i-granice-riječi"><span class="header-section-number">5.1.3</span> Sidra i granice riječi</h3>
+<p>Dosadašnji uzorci tražili su podudaranje bilo gdje u nizu. <strong>Sidra</strong> (engl. <em>anchors</em>) određuju mjesto na kojem se podudaranje mora nalaziti, a sama ne odgovaraju nijednom znaku. Znak <code>^</code> označava početak, a znak <code>$</code> kraj niza. Svaki oglas počinje nazivom radnog mjesta koji je zapisan u prvom retku pa uzorkom <code>^.+</code> možemo izdvojiti nazive svih oglasa. Točka ne obuhvaća novi redak pa se podudaranje zaustavlja na kraju prvog retka.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje prvog retka svakog oglasa</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract</span>(job_ads, <span class="at">pattern =</span> <span class="st">"^.+"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                          research_assistant 
+       "Research Assistant (Survey Methods)" 
+                                data_analyst 
+          "Data Analyst – Text Data (m/f/d)" 
+                           policy_researcher 
+                  "Junior Policy Researcher" 
+                        outreach_coordinator 
+"Community Outreach Coordinator (part-time)" 
+                                phd_position 
+   "PhD Position in Computational Sociology" 
+                               ux_researcher 
+         "UX Researcher (freelance, remote)" </code></pre>
+</div>
+</div>
+<p>Znak <code>^</code> ima, dakle, dva različita značenja, ovisno o mjestu na kojem se nalazi. Izvan uglatih zagrada označava početak niza, a kao prvi znak unutar njih obrće značenje klase. Uzorkom <code>\\S+$</code>, s druge strane, izdvajamo posljednju riječ svakog oglasa, zajedno s interpunkcijom.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje posljednje riječi</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">S+$"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               research_assistant                      data_analyst 
+                         "0958)."                     "#textmining" 
+                policy_researcher              outreach_coordinator 
+                      "555-0147."                    "01/2345-678." 
+                     phd_position                     ux_researcher 
+"a.devries@eastmoor.example.org."                         "900123." </code></pre>
+</div>
+</div>
+<p>Prema zadanim postavkama znakovi <code>^</code> i <code>$</code> označavaju početak i kraj cijelog niza, čak i kad se niz sastoji od više redaka. Želimo li da označavaju početak i kraj svakog retka, uzorak zadajemo unutar funkcije <code>regex()</code> s postavkom <code>multiline = TRUE</code>. Uzorak <code>^.+$</code> tada obuhvaća svaki redak zasebno pa njime oglas možemo rastaviti na retke.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje svakog retka</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads[<span class="st">"research_assistant"</span>], <span class="at">pattern =</span> <span class="fu">regex</span>(<span class="st">"^.+$"</span>, <span class="at">multiline =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "Research Assistant (Survey Methods)"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+[2] "Ref. No. RA-2027-014"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+[3] "The Northbridge Institute for Social Research is looking for a Research Assistant to join its survey team for 2 years. The position is full-time (37.5 hours per week) and based at our office at 14 Mill Lane, Cambridge CB2 1RX. Salary: £29,500–£32,000 per annum. Applicants should hold a Master's degree (MA or MSc) in Sociology or a related field and have experience with R or Stata. Apply by 15 March 2027 via https://careers.example.org/jobs/RA-2027-014. Informal enquiries to Dr Jane Holloway (j.holloway@northbridge.example.org, +44 20 7946 0958)."</code></pre>
+</div>
+</div>
+<p><strong>Granica riječi</strong> (engl. <em>word boundary</em>) zapisuje se kao <code>\\b</code> i označava mjesto između znaka riječi i znaka koji to nije, odnosno početak ili kraj riječi. Ni ona ne odgovara nijednom znaku. Stavimo li granicu riječi na oba kraja uzorka, uzorak će pronaći samo cijele riječi. Vratimo se uzorku za četiri znamenke koji je izdvajao i dijelove duljih brojeva.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje samo brojeva s točno četiri znamenke</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">b</span><span class="sc">\\</span><span class="st">d{4}</span><span class="sc">\\</span><span class="st">b"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "2027" "2027" "2027" "7946" "0958"
+
+$data_analyst
+[1] "2027" "1234" "5678"
+
+$policy_researcher
+[1] "2027" "0147"
+
+$outreach_coordinator
+[1] "2027" "2027" "2345"
+
+$phd_position
+[1] "3511" "2027"
+
+$ux_researcher
+[1] "2027" "7700"</code></pre>
+</div>
+</div>
+<p>Sada više nisu izdvojeni dijelovi šifre <em>48213</em> ni poštanskih brojeva <em>10115</em>, <em>97301</em> i <em>10000</em>, jer uzorak zahtijeva da broj ondje počne i završi. I dalje su, međutim, izdvojeni dijelovi brojeva telefona, poput <em>7946</em> i <em>0958</em>, jer su razmaci između skupina znamenki granice riječi. Ovaj primjer dobro pokazuje da regularni izraz prepoznaje oblik niza, a ne njegovo značenje pa uzorak uvijek treba provjeriti na stvarnom tekstu.</p>
+</section>
+<section id="alternacija-i-grupiranje" class="level3" data-number="5.1.4">
+<h3 data-number="5.1.4" class="anchored" data-anchor-id="alternacija-i-grupiranje"><span class="header-section-number">5.1.4</span> Alternacija i grupiranje</h3>
+<p><strong>Okomita crta</strong> (<code>|</code>) znači <em>ili</em> i dijeli uzorak na mogućnosti od kojih se bilo koja može podudarati s nizom. Uzorkom <code>£|€|\\$|EUR</code> tako jednim uzorkom pronalazimo sve oznake valuta koje se pojavljuju u oglasima. Znak dolara je metaznak pa ga izbjegavamo.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pronalaženje oznaka valuta</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"£|€|</span><span class="sc">\\</span><span class="st">$|EUR"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "£" "£"
+
+$data_analyst
+[1] "EUR"
+
+$policy_researcher
+[1] "$" "$"
+
+$outreach_coordinator
+[1] "EUR"
+
+$phd_position
+[1] "€" "€"
+
+$ux_researcher
+[1] "EUR"</code></pre>
+</div>
+</div>
+<p>Okomita crta dijeli cijeli uzorak, a ne samo znakove koji su joj najbliži. Kad želimo da se mogućnosti odnose samo na dio uzorka, stavljamo ih u <strong>zagrade</strong>. Uzorak <code>(full|part)-time</code> tako traži riječ <em>full</em> ili riječ <em>part</em> iza koje slijedi <em>-time</em>, dok bi uzorak <code>full|part-time</code> tražio riječ <em>full</em> ili niz <em>part-time</em>. Dodamo li postavku <code>ignore_case = TRUE</code>, pronaći ćemo i oblik <em>Part-time</em> koji se nalazi na početku rečenice u oglasu za koordinatora.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Puno ili nepuno radno vrijeme</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="fu">regex</span>(<span class="st">"(full|part)-time"</span>, <span class="at">ignore_case =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "full-time"
+
+$data_analyst
+character(0)
+
+$policy_researcher
+[1] "full-time"
+
+$outreach_coordinator
+[1] "part-time" "Part-time"
+
+$phd_position
+character(0)
+
+$ux_researcher
+character(0)</code></pre>
+</div>
+</div>
+<p>Zagrade imaju i drugu ulogu jer se kvantifikator iza njih odnosi na cijeli sadržaj zagrada. Tako smo već u uzorku za radne sate zapisali <code>(ours)?</code>, odnosno neobavezan nastavak <em>ours</em>, a uzorak <code>(st|nd|rd|th)?</code> označavao bi neobavezan nastavak engleskog rednog broja kakav se pojavljuje u datumima poput <em>April 8th, 2027</em> ili <em>1st of May 2027</em>.</p>
+<p>Kad mogućnosti ima mnogo, uzorak je lakše sastaviti od vektora. U prethodnom smo poglavlju vidjeli da funkcija <code>str_c()</code> s argumentom <code>collapse</code> spaja elemente vektora u jedan niz, a ako kao separator zadamo okomitu crtu, dobivamo uzorak u kojem je svaki element jedna mogućnost. Sastavimo tako uzorak od naziva mjeseci koji će nam trebati pri izdvajanju rokova za prijavu.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nazivi mjeseci</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>mjeseci <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"January"</span>, <span class="st">"February"</span>, <span class="st">"March"</span>, <span class="st">"April"</span>, <span class="st">"May"</span>, <span class="st">"June"</span>, <span class="st">"July"</span>, <span class="st">"August"</span>, <span class="st">"September"</span>, <span class="st">"October"</span>, <span class="st">"November"</span>, <span class="st">"December"</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Spajanje naziva u uzorak</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>uzorak_mjeseci <span class="ot">&lt;-</span> <span class="fu">str_c</span>(mjeseci, <span class="at">collapse =</span> <span class="st">"|"</span>)</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>uzorak_mjeseci</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "January|February|March|April|May|June|July|August|September|October|November|December"</code></pre>
+</div>
+</div>
+</section>
+<section id="grupe-hvatanja-i-povratne-reference" class="level3" data-number="5.1.5">
+<h3 data-number="5.1.5" class="anchored" data-anchor-id="grupe-hvatanja-i-povratne-reference"><span class="header-section-number">5.1.5</span> Grupe hvatanja i povratne reference</h3>
+<p>Zagrade u regularnom izrazu ne služe samo za grupiranje. Svaki dio uzorka u zagradama ujedno je i <strong>grupa hvatanja</strong> (engl. <em>capturing group</em>) čiji se sadržaj može zasebno izdvojiti. Za to služi funkcija <code>str_match()</code> koja vraća matricu u kojoj je u prvom stupcu cijelo podudaranje, a u svakom sljedećem stupcu sadržaj jedne grupe. U oglasu za istraživača javnih politika broj telefona zapisan je u američkom obliku <em>(503) 555-0147</em> pa ga možemo opisati uzorkom s tri grupe, za pozivni broj, prvi i drugi dio broja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje dijelova broja telefona</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_match</span>(job_ads[<span class="st">"policy_researcher"</span>], <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">((</span><span class="sc">\\</span><span class="st">d{3})</span><span class="sc">\\</span><span class="st">) (</span><span class="sc">\\</span><span class="st">d{3})-(</span><span class="sc">\\</span><span class="st">d{4})"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                  [,1]             [,2]  [,3]  [,4]  
+policy_researcher "(503) 555-0147" "503" "555" "0147"</code></pre>
+</div>
+</div>
+<p>Funkcija <code>str_match()</code> izdvaja samo prvo podudaranje, a funkcija <code>str_match_all()</code> sva podudaranja. Grupama možemo dati i imena tako da iza otvorene zagrade napišemo upitnik i ime u šiljastim zagradama, primjerice <code>(?&lt;korisnik&gt;...)</code>. Imena tada postaju nazivi stupaca matrice. Ime grupe smije sadržavati samo slova engleske abecede i znamenke pa ne smije sadržavati hrvatska slova, razmake ili donju crtu. Rastavimo tako adrese e-pošte na korisničko ime koje se nalazi ispred znaka <code>@</code> i domenu koja se nalazi iza njega.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rastavljanje adresa e-pošte na korisničko ime i domenu</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_match</span>(job_ads, <span class="at">pattern =</span> <span class="st">"(?&lt;korisnik&gt;[</span><span class="sc">\\</span><span class="st">w.]+)@(?&lt;domena&gt;[</span><span class="sc">\\</span><span class="st">w.-]+</span><span class="sc">\\</span><span class="st">w)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                                          korisnik    
+research_assistant   "j.holloway@northbridge.example.org" "j.holloway"
+data_analyst         "jobs@digitalsociety.example.com"    "jobs"      
+policy_researcher    "HR@Riverton-Council.example.com"    "HR"        
+outreach_coordinator "posao@inclusion.example.org"        "posao"     
+phd_position         "a.devries@eastmoor.example.org"     "a.devries" 
+ux_researcher        NA                                   NA          
+                     domena                        
+research_assistant   "northbridge.example.org"     
+data_analyst         "digitalsociety.example.com"  
+policy_researcher    "Riverton-Council.example.com"
+outreach_coordinator "inclusion.example.org"       
+phd_position         "eastmoor.example.org"        
+ux_researcher        NA                            </code></pre>
+</div>
+</div>
+<p>Uzorak za domenu završava klasom <code>\\w</code> kako se točka na kraju rečenice ne bi smatrala dijelom adrese, a u oglasu za UX istraživača adresa nije pronađena jer je znak <code>@</code> ondje zapisan kao <em>[at]</em>. To ćemo riješiti u nastavku poglavlja.</p>
+<p>Sadržaj grupa može se koristiti i pri zamjeni teksta. U argumentu <code>replacement</code> funkcija <code>str_replace()</code> i <code>str_replace_all()</code> na sadržaj pojedine grupe pozivamo se njezinim rednim brojem, ispred kojeg stoje dvije obrnute kose crte, pa se <code>\\1</code> zamjenjuje sadržajem prve grupe, <code>\\2</code> sadržajem druge i tako dalje. Takve se oznake nazivaju <strong>povratne reference</strong> (engl. <em>backreferences</em>). Pomoću njih možemo promijeniti redoslijed dijelova datuma pa rok iz oglasa za koordinatora, zapisan kao <em>20.4.2027.</em>, zapisati u međunarodnom obliku <em>godina-mjesec-dan</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Zapisivanje datuma u obliku godina-mjesec-dan</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_replace</span>(</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  job_ads[<span class="st">"outreach_coordinator"</span>],</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">pattern =</span> <span class="st">"(</span><span class="sc">\\</span><span class="st">d{1,2})</span><span class="sc">\\</span><span class="st">.(</span><span class="sc">\\</span><span class="st">d{1,2})</span><span class="sc">\\</span><span class="st">.(</span><span class="sc">\\</span><span class="st">d{4})</span><span class="sc">\\</span><span class="st">."</span>,</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">replacement =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">3-</span><span class="sc">\\</span><span class="st">2-</span><span class="sc">\\</span><span class="st">1"</span></span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                                                                                                                                                                                                                                                                                                                                                                                outreach_coordinator 
+"Community Outreach Coordinator (part-time)\nRef.: COC-2027-3\nThe Centre for Social Inclusion in Zagreb is looking for a coordinator to work with local communities and volunteers. Part-time (20 h/week), net salary 1.150,00 EUR per month. Address: Ilica 245, 10000 Zagreb. Applications should be sent by 2027-4-20 to posao@inclusion.example.org. For more information, contact Ivana Šimić on 01/2345-678." </code></pre>
+</div>
+</div>
+<p>Datum je sada zapisan kao <em>2027-4-20</em>. Katkad zagrade trebamo samo za grupiranje, a sadržaj nam nije potreban. Tada koristimo <strong>grupu bez hvatanja</strong> (engl. <em>non-capturing group</em>) koja se zapisuje kao <code>(?:...)</code>. Takva grupa ponaša se jednako kao obična, ali se njezin sadržaj ne izdvaja i ne dobiva redni broj pa ne remeti numeriranje ostalih grupa.</p>
+</section>
+</section>
+<section id="pogled-unaprijed-i-unatrag" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="pogled-unaprijed-i-unatrag"><span class="header-section-number">5.2</span> Pogled unaprijed i unatrag</h2>
+<p>Ponekad želimo izdvojiti neki dio teksta samo ako se nalazi uz neki drugi dio, ali taj drugi dio ne želimo u rezultatu. Za to služe <strong>pogled unaprijed</strong> (engl. <em>lookahead</em>) i <strong>pogled unatrag</strong> (engl. <em>lookbehind</em>) koji, kao i sidra, ne odgovaraju nijednom znaku, nego samo provjeravaju što se nalazi ispred ili iza nekog mjesta u nizu. Pogled unaprijed zapisuje se kao <code>(?=...)</code> i provjerava slijedi li iza nekog mjesta zadani uzorak, a pogled unatrag zapisuje se kao <code>(?&lt;=...)</code> i provjerava prethodi li tom mjestu zadani uzorak. Postoje i njihove negirane inačice, <code>(?!...)</code> i <code>(?&lt;!...)</code> koje provjeravaju da zadani uzorak <em>ne</em> slijedi, odnosno <em>ne</em> prethodi.</p>
+<p>Uzorkom <code>(?&lt;=€)\\d[\\d,]*</code> izdvajamo iznose ispred kojih se nalazi znak eura, a sam znak ne ulazi u rezultat.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje iznosa iza znaka eura</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"(?&lt;=€)</span><span class="sc">\\</span><span class="st">d[</span><span class="sc">\\</span><span class="st">d,]*"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+character(0)
+
+$data_analyst
+character(0)
+
+$policy_researcher
+character(0)
+
+$outreach_coordinator
+character(0)
+
+$phd_position
+[1] "2,770" "3,539"
+
+$ux_researcher
+character(0)</code></pre>
+</div>
+</div>
+<p>Na sličan način, uzorkom <code>\\d+(\\.\\d+)?(?= hours)</code> izdvajamo samo brojeve iza kojih slijedi riječ <em>hours</em> bez same riječi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje brojeva iza kojih slijedi riječ hours</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">d+(</span><span class="sc">\\</span><span class="st">.</span><span class="sc">\\</span><span class="st">d+)?(?= hours)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "37.5"
+
+$data_analyst
+[1] "39"
+
+$policy_researcher
+character(0)
+
+$outreach_coordinator
+character(0)
+
+$phd_position
+character(0)
+
+$ux_researcher
+[1] "10"</code></pre>
+</div>
+</div>
+<p>Broj sati iz oglasa za koordinatora pritom nije pronađen jer je ondje zapisan kao <em>20 h</em>.</p>
+</section>
+<section id="izdvajanje-podataka-u-podatkovni-okvir" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="izdvajanje-podataka-u-podatkovni-okvir"><span class="header-section-number">5.3</span> Izdvajanje podataka u podatkovni okvir</h2>
+<p>Regularni izrazi mogu se primijeniti i na stupce podatkovnog okvira. Tako iz nestrukturiranog teksta možemo izdvojiti podatke i spremiti ih u zasebne stupce. Sad imamo sve što nam je potrebno da iz oglasa korak po korak izdvojimo podatke i složimo ih u podatkovni okvir. Najprije ćemo oglase spremiti u podatkovni okvir u kojem stupac <code>ad</code> sadrži oznaku oglasa, a stupac <code>text</code> sam tekst.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spremanje oglasa u podatkovni okvir</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>job_ads_df <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">ad =</span> <span class="fu">names</span>(job_ads),</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">text =</span> job_ads</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>job_ads_df</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  ad                   text                                                     
+  &lt;chr&gt;                &lt;chr&gt;                                                    
+1 research_assistant   "Research Assistant (Survey Methods)\nRef. No. RA-2027-0…
+2 data_analyst         "Data Analyst – Text Data (m/f/d)\nJob ID: 48213\nThe Ce…
+3 policy_researcher    "Junior Policy Researcher\nReference: POL-07\nRiverton C…
+4 outreach_coordinator "Community Outreach Coordinator (part-time)\nRef.: COC-2…
+5 phd_position         "PhD Position in Computational Sociology\nVacancy number…
+6 ux_researcher        "UX Researcher (freelance, remote)\nRef: UXR-112\nA smal…</code></pre>
+</div>
+</div>
+<p><strong>1. Naziv radnog mjesta i šifra oglasa</strong></p>
+<p>Svaki oglas u prvom retku ima naziv radnog mjesta, a u drugom šifru oglasa, a ostatak oglasa zapisan je u trećem retku. Kad iz teksta želimo izdvojiti više podataka odjednom i svaki spremiti u zaseban stupac, koristimo funkciju <code>separate_wider_regex()</code> iz paketa <code>tidyr</code>. Uzorak joj se ne zadaje kao jedan niz, nego kao vektor dijelova uzorka. Svaki imenovani dio postaje novi stupac istog naziva, a neimenovani dijelovi moraju se podudarati s tekstom, ali se ne spremaju. Funkcija pritom zahtijeva da se uzorak podudara s cijelim tekstom, od prvog do posljednjeg znaka. Funkcija ima sljedeće argumente:</p>
+<ul>
+<li><p><code>data</code> - podatkovni okvir,</p></li>
+<li><p><code>cols</code> - stupac u kojem je tekst,</p></li>
+<li><p><code>patterns</code> - imenovani vektor dijelova regularnog izraza (svaki imenovani dio postaje novi stupac istog naziva, a neimenovani dijelovi moraju se podudarati s tekstom, ali se ne spremaju),</p></li>
+<li><p><code>too_few</code> - što učiniti kada se uzorak s nekim retkom ne podudara (zadana vrijednost <code>"error"</code> znači da funkcija javlja grešku),</p></li>
+<li><p><code>cols_remove</code> - treba li ukloniti izvorni stupac (zadana vrijednost je <code>TRUE</code>).</p></li>
+</ul>
+<p>Naziv i oznaku opisujemo klasom <code>[^\\n]+</code>, odnosno jednim ili više znakova koji nisu novi redak, a između njih stoji znak novog retka.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje naziva, oznake i opisa</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>osnovno <span class="ot">&lt;-</span> job_ads_df <span class="sc">|&gt;</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">separate_wider_regex</span>(</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">cols =</span> text,</span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">patterns =</span> <span class="fu">c</span>(</span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">naziv =</span> <span class="st">"[^</span><span class="sc">\\</span><span class="st">n]+"</span>,</span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>      <span class="st">"</span><span class="sc">\\</span><span class="st">n"</span>,</span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a>      <span class="at">oznaka =</span> <span class="st">"[^</span><span class="sc">\\</span><span class="st">n]+"</span>,</span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>      <span class="st">"</span><span class="sc">\\</span><span class="st">n"</span>,</span>
+<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">opis =</span> <span class="st">".+"</span></span>
+<span id="cb55-11"><a href="#cb55-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb55-12"><a href="#cb55-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb55-13"><a href="#cb55-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-14"><a href="#cb55-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb55-15"><a href="#cb55-15" aria-hidden="true" tabindex="-1"></a>osnovno <span class="sc">|&gt;</span></span>
+<span id="cb55-16"><a href="#cb55-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, naziv, oznaka)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  ad                   naziv                                      oznaka        
+  &lt;chr&gt;                &lt;chr&gt;                                      &lt;chr&gt;         
+1 research_assistant   Research Assistant (Survey Methods)        Ref. No. RA-2…
+2 data_analyst         Data Analyst – Text Data (m/f/d)           Job ID: 48213 
+3 policy_researcher    Junior Policy Researcher                   Reference: PO…
+4 outreach_coordinator Community Outreach Coordinator (part-time) Ref.: COC-202…
+5 phd_position         PhD Position in Computational Sociology    Vacancy numbe…
+6 ux_researcher        UX Researcher (freelance, remote)          Ref: UXR-112  </code></pre>
+</div>
+</div>
+<p>Stupac <code>oznaka</code> sadrži šifru oglasa, ali i različite natpise ispred nje, poput <em>Ref. No.</em>, <em>Job ID:</em> ili <em>Vacancy number:</em>. Svim je oznakama zajedničko da je šifra posljednja riječ u retku pa je izdvajamo uzorkom <code>\\S+$</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje šifre oglasa</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>osnovno <span class="ot">&lt;-</span> osnovno <span class="sc">|&gt;</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">sifra =</span> <span class="fu">str_extract</span>(oznaka, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">S+$"</span>))</span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb57-6"><a href="#cb57-6" aria-hidden="true" tabindex="-1"></a>osnovno <span class="sc">|&gt;</span></span>
+<span id="cb57-7"><a href="#cb57-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, oznaka, sifra)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  ad                   oznaka                     sifra      
+  &lt;chr&gt;                &lt;chr&gt;                      &lt;chr&gt;      
+1 research_assistant   Ref. No. RA-2027-014       RA-2027-014
+2 data_analyst         Job ID: 48213              48213      
+3 policy_researcher    Reference: POL-07          POL-07     
+4 outreach_coordinator Ref.: COC-2027-3           COC-2027-3 
+5 phd_position         Vacancy number: SOC/PHD/03 SOC/PHD/03 
+6 ux_researcher        Ref: UXR-112               UXR-112    </code></pre>
+</div>
+</div>
+<p>Izvorni stupac <code>text</code> funkcija <code>separate_wider_regex()</code> prema zadanim postavkama uklanja, a ako ga želimo zadržati, zadajemo argument <code>cols_remove = FALSE</code>. Ako se uzorak s nekim retkom ne podudara, funkcija javlja pogrešku. Argumentom <code>too_few = "align_start"</code> možemo zadati da takve retke popuni vrijednostima <code>NA</code>, ali je pogreška obično korisnija jer nas upozorava da podaci nisu izdvojeni iz svih redaka.</p>
+<p><strong>2. Adrese e-pošte, poveznice i brojevi telefona</strong></p>
+<p>Adresa e-pošte sastoji se od korisničkog imena, znaka <code>@</code> i domene, a koja se sastoji od dva ili više dijelova odvojenih točkom. Uzorak <code>[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+</code> zato traži jedan ili više znakova riječi, točaka, plusova ili crtica, zatim znak <code>@</code>, jedan ili više znakova riječi ili crtica te jedno ili više ponavljanja točke iza koje slijede znakovi riječi ili crtice. Grupu iza znaka <code>@</code> zapisujemo kao grupu bez hvatanja jer nam njezin sadržaj nije potreban. Budući da domena ne smije završiti točkom, uzorak neće obuhvatiti točku na kraju rečenice.</p>
+<p>U oglasu za UX istraživača znak <code>@</code> zapisan je kao <em>[at]</em>, kako adresu ne bi pronašli programi koji s internetskih stranica prikupljaju adrese za neželjenu poštu. Takav zapis prije izdvajanja funkcijom <code>str_replace_all()</code> zamjenjujemo znakom <code>@</code>, a pri čemu uglate zagrade izbjegavamo jer su metaznakovi, a uzorkom <code>\\s*</code> uklanjamo i razmake oko njih. Na kraju sve adrese funkcijom <code>str_to_lower()</code> pretvaramo u mala slova jer se u adresama e-pošte velika i mala slova ne razlikuju, a jedna je adresa zapisana i velikim slovima.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje adresa e-pošte</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>kontakt <span class="ot">&lt;-</span> job_ads_df <span class="sc">|&gt;</span></span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">text =</span> <span class="fu">str_replace_all</span>(text, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">s*</span><span class="sc">\\</span><span class="st">[at</span><span class="sc">\\</span><span class="st">]</span><span class="sc">\\</span><span class="st">s*"</span>, <span class="at">replacement =</span> <span class="st">"@"</span>),</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">email =</span> text <span class="sc">|&gt;</span></span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_extract</span>(<span class="at">pattern =</span> <span class="st">"[</span><span class="sc">\\</span><span class="st">w.+-]+@[</span><span class="sc">\\</span><span class="st">w-]+(?:</span><span class="sc">\\</span><span class="st">.[</span><span class="sc">\\</span><span class="st">w-]+)+"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_to_lower</span>()</span>
+<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a>kontakt <span class="sc">|&gt;</span></span>
+<span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, email)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  ad                   email                             
+  &lt;chr&gt;                &lt;chr&gt;                             
+1 research_assistant   j.holloway@northbridge.example.org
+2 data_analyst         jobs@digitalsociety.example.com   
+3 policy_researcher    hr@riverton-council.example.com   
+4 outreach_coordinator posao@inclusion.example.org       
+5 phd_position         a.devries@eastmoor.example.org    
+6 ux_researcher        talent@example.com                </code></pre>
+</div>
+</div>
+<p>Poveznica počinje s <em>http://</em> ili <em>https://</em>, a zatim slijede znakovi koji nisu bjeline. Uzorak <code>https?://\\S+</code> imao bi, međutim, isti problem kao i adrese e-pošte jer bi obuhvatio i točku na kraju rečenice koja nije dio poveznice. Zato uzorku dodajemo klasu <code>[^\\s.,]</code> koja zahtijeva da poveznica završi znakom koji nije bjelina, točka ili zarez.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje poveznica</span></span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>kontakt <span class="ot">&lt;-</span> kontakt <span class="sc">|&gt;</span></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">poveznica =</span> <span class="fu">str_extract</span>(text, <span class="at">pattern =</span> <span class="st">"https?://</span><span class="sc">\\</span><span class="st">S+[^</span><span class="sc">\\</span><span class="st">s.,]"</span>))</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb61-6"><a href="#cb61-6" aria-hidden="true" tabindex="-1"></a>kontakt <span class="sc">|&gt;</span></span>
+<span id="cb61-7"><a href="#cb61-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, poveznica)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  ad                   poveznica                                   
+  &lt;chr&gt;                &lt;chr&gt;                                       
+1 research_assistant   https://careers.example.org/jobs/RA-2027-014
+2 data_analyst         &lt;NA&gt;                                        
+3 policy_researcher    &lt;NA&gt;                                        
+4 outreach_coordinator &lt;NA&gt;                                        
+5 phd_position         https://www.example.org/vacancies/soc-phd-03
+6 ux_researcher        &lt;NA&gt;                                        </code></pre>
+</div>
+</div>
+<p>Brojevi telefona najteži su dio ovog koraka jer se u svakoj zemlji zapisuju drugačije. Mogli bismo pokušati s općenitim uzorkom koji traži neobavezan znak plus, a zatim najmanje osam znakova od kojih je svaki znamenka, razmak, zagrada, kosa crta ili crtica.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Općeniti uzorak za brojeve telefona</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_extract_all</span>(job_ads, <span class="at">pattern =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">+?[</span><span class="sc">\\</span><span class="st">d(][</span><span class="sc">\\</span><span class="st">d ()/-]{7,}</span><span class="sc">\\</span><span class="st">d"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$research_assistant
+[1] "+44 20 7946 0958"
+
+$data_analyst
+[1] "2027-03-31"       "+49 30 1234 5678"
+
+$policy_researcher
+[1] "(503) 555-0147"
+
+$outreach_coordinator
+[1] "01/2345-678"
+
+$phd_position
+character(0)
+
+$ux_researcher
+[1] "03/05/2027"      "+44 7700 900123"</code></pre>
+</div>
+</div>
+<p>Uz brojeve telefona uzorak je izdvojio i rokove <em>2027-03-31</em> i <em>03/05/2027</em> jer se i oni sastoje od znamenki i crtica ili kosih crta. Zato je bolje za svaki oblik zapisa napisati zaseban uzorak, a zatim ih spojiti okomitom crtom. Međunarodni broj počinje znakom plus i pozivnim brojem zemlje, a zatim slijede dvije ili tri skupine znamenki odvojene razmakom. Američki broj ima pozivni broj u zagradama i crticu između dvaju dijelova broja, a hrvatski broj kosu crtu iza pozivnog broja i crticu unutar broja.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uzorci za različite oblike zapisa brojeva telefona</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>oblici_telefona <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">medjunarodni =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">+</span><span class="sc">\\</span><span class="st">d{1,3}(?: </span><span class="sc">\\</span><span class="st">d{2,6}){2,3}"</span>,</span>
+<span id="cb65-4"><a href="#cb65-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">americki =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">(</span><span class="sc">\\</span><span class="st">d{3}</span><span class="sc">\\</span><span class="st">) </span><span class="sc">\\</span><span class="st">d{3}-</span><span class="sc">\\</span><span class="st">d{4}"</span>,</span>
+<span id="cb65-5"><a href="#cb65-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">hrvatski =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">b0</span><span class="sc">\\</span><span class="st">d{1,2}/</span><span class="sc">\\</span><span class="st">d{3,4}-</span><span class="sc">\\</span><span class="st">d{3,4}</span><span class="sc">\\</span><span class="st">b"</span></span>
+<span id="cb65-6"><a href="#cb65-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb65-7"><a href="#cb65-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb65-8"><a href="#cb65-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje brojeva telefona</span></span>
+<span id="cb65-9"><a href="#cb65-9" aria-hidden="true" tabindex="-1"></a>kontakt <span class="ot">&lt;-</span> kontakt <span class="sc">|&gt;</span></span>
+<span id="cb65-10"><a href="#cb65-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">telefon =</span> <span class="fu">str_extract</span>(text, <span class="at">pattern =</span> <span class="fu">str_c</span>(oblici_telefona, <span class="at">collapse =</span> <span class="st">"|"</span>)))</span>
+<span id="cb65-11"><a href="#cb65-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb65-12"><a href="#cb65-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb65-13"><a href="#cb65-13" aria-hidden="true" tabindex="-1"></a>kontakt <span class="sc">|&gt;</span></span>
+<span id="cb65-14"><a href="#cb65-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, telefon)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  ad                   telefon         
+  &lt;chr&gt;                &lt;chr&gt;           
+1 research_assistant   +44 20 7946 0958
+2 data_analyst         +49 30 1234 5678
+3 policy_researcher    (503) 555-0147  
+4 outreach_coordinator 01/2345-678     
+5 phd_position         &lt;NA&gt;            
+6 ux_researcher        +44 7700 900123 </code></pre>
+</div>
+</div>
+<p>Pronađeni su svi brojevi telefona, a oglas za doktoranda nema broj telefona pa je u njemu vrijednost <code>NA</code>.</p>
+<p><strong>3. Rokovi za prijavu</strong></p>
+<p>Rokovi su u svakom oglasu zapisani drugačije pa ćemo za svaki oblik zapisa napisati zaseban uzorak, a zatim ih spojiti u jedan. U svim uzorcima koristimo granice riječi kako ne bismo dio broja proglasili danom ili godinom, a nazive mjeseci i nastavke rednih brojeva stavljamo u grupe bez hvatanja jer ih u ovom koraku ne želimo izdvajati. Uzorke s nazivima mjeseci sastavljamo funkcijom <code>glue()</code> koja u niz umeće sadržaj varijable <code>uzorak_mjeseci</code>. Budući da vitičaste zagrade u funkciji <code>glue()</code> označavaju R kod, vitičaste zagrade kvantifikatora moramo udvostručiti, a funkcija ih u rezultatu ponovno pretvara u jednostruke.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uzorci za različite oblike zapisa datuma</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>oblici_datuma <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">tocke =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">b</span><span class="sc">\\</span><span class="st">d{1,2}</span><span class="sc">\\</span><span class="st">.</span><span class="sc">\\</span><span class="st">s?</span><span class="sc">\\</span><span class="st">d{1,2}</span><span class="sc">\\</span><span class="st">.</span><span class="sc">\\</span><span class="st">s?</span><span class="sc">\\</span><span class="st">d{4}</span><span class="sc">\\</span><span class="st">b"</span>,</span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">kosa_crta =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">b</span><span class="sc">\\</span><span class="st">d{1,2}/</span><span class="sc">\\</span><span class="st">d{1,2}/</span><span class="sc">\\</span><span class="st">d{4}</span><span class="sc">\\</span><span class="st">b"</span>,</span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">iso =</span> <span class="st">"</span><span class="sc">\\</span><span class="st">b</span><span class="sc">\\</span><span class="st">d{4}-</span><span class="sc">\\</span><span class="st">d{2}-</span><span class="sc">\\</span><span class="st">d{2}</span><span class="sc">\\</span><span class="st">b"</span>,</span>
+<span id="cb67-6"><a href="#cb67-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">dan_prvi =</span> <span class="fu">glue</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">b</span><span class="sc">\\</span><span class="st">d{{1,2}}(?:st|nd|rd|th)? (?:of )?(?:{uzorak_mjeseci}) </span><span class="sc">\\</span><span class="st">d{{4}}</span><span class="sc">\\</span><span class="st">b"</span>),</span>
+<span id="cb67-7"><a href="#cb67-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">mjesec_prvi =</span> <span class="fu">glue</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">b(?:{uzorak_mjeseci}) </span><span class="sc">\\</span><span class="st">d{{1,2}}(?:st|nd|rd|th)?, </span><span class="sc">\\</span><span class="st">d{{4}}</span><span class="sc">\\</span><span class="st">b"</span>)</span>
+<span id="cb67-8"><a href="#cb67-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Prvi uzorak, <code>tocke</code>, opisuje datume poput <em>20.4.2027</em> ili <em>20. 4. 2027</em> u kojima iza točke može, ali ne mora biti razmak. Drugi opisuje datume poput <em>03/05/2027</em>, a treći međunarodni oblik <em>2027-03-31</em>. Četvrti opisuje datume u kojima dan dolazi prije mjeseca, poput <em>15 March 2027</em> i <em>1st of May 2027</em>, a peti datume u kojima mjesec dolazi prije dana, poput <em>April 8th, 2027</em>. Uzorke spajamo okomitom crtom u jedan uzorak, a funkcijom <code>str_extract()</code> izdvajamo rok iz svakog oglasa.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje rokova</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>rokovi <span class="ot">&lt;-</span> job_ads_df <span class="sc">|&gt;</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">rok =</span> <span class="fu">str_extract</span>(text, <span class="at">pattern =</span> <span class="fu">str_c</span>(oblici_datuma, <span class="at">collapse =</span> <span class="st">"|"</span>))) <span class="sc">|&gt;</span></span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, rok)</span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb68-6"><a href="#cb68-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb68-7"><a href="#cb68-7" aria-hidden="true" tabindex="-1"></a>rokovi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  ad                   rok            
+  &lt;chr&gt;                &lt;chr&gt;          
+1 research_assistant   15 March 2027  
+2 data_analyst         2027-03-31     
+3 policy_researcher    April 8th, 2027
+4 outreach_coordinator 20.4.2027      
+5 phd_position         1st of May 2027
+6 ux_researcher        03/05/2027     </code></pre>
+</div>
+</div>
+<p>Sada rokove treba zapisati na isti način, a za to ćemo koristiti međunarodni oblik <em>godina-mjesec-dan</em> koji R može pretvoriti u datum. Prvi je korak zamijeniti nazive mjeseci brojevima. Funkcija <code>str_replace_all()</code> može primiti imenovani vektor u kojem su imena uzorci, a vrijednosti nizovi kojima ih zamjenjujemo. Takav vektor sastavljamo funkcijom <code>set_names()</code> kojom vektoru brojeva mjeseci dodjeljujemo nazive mjeseci kao imena. Nakon toga funkcijom <code>str_remove_all()</code> uklanjamo nastavke rednih brojeva, riječ <em>of</em> i zarez. Nastavke rednih brojeva uklanjamo samo ako se nalaze iza znamenke za što koristimo pogled unatrag, kako ne bismo slova <em>st</em> ili <em>th</em> uklonili iz nekog drugog dijela teksta.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Brojevi mjeseci s nazivima mjeseci kao imenima</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>mjeseci_brojevi <span class="ot">&lt;-</span> <span class="fu">set_names</span>(</span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">"01"</span>, <span class="st">"02"</span>, <span class="st">"03"</span>, <span class="st">"04"</span>, <span class="st">"05"</span>, <span class="st">"06"</span>, <span class="st">"07"</span>, <span class="st">"08"</span>, <span class="st">"09"</span>, <span class="st">"10"</span>, <span class="st">"11"</span>, <span class="st">"12"</span>),</span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a>  mjeseci</span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb70-6"><a href="#cb70-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-7"><a href="#cb70-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Zamjena naziva mjeseci brojevima i uklanjanje suvišnih znakova</span></span>
+<span id="cb70-8"><a href="#cb70-8" aria-hidden="true" tabindex="-1"></a>rokovi <span class="ot">&lt;-</span> rokovi <span class="sc">|&gt;</span></span>
+<span id="cb70-9"><a href="#cb70-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb70-10"><a href="#cb70-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">cisto =</span> rok <span class="sc">|&gt;</span></span>
+<span id="cb70-11"><a href="#cb70-11" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_replace_all</span>(mjeseci_brojevi) <span class="sc">|&gt;</span></span>
+<span id="cb70-12"><a href="#cb70-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_remove_all</span>(<span class="st">"(?&lt;=</span><span class="sc">\\</span><span class="st">d)(?:st|nd|rd|th)|of |,"</span>)</span>
+<span id="cb70-13"><a href="#cb70-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb70-14"><a href="#cb70-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-15"><a href="#cb70-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb70-16"><a href="#cb70-16" aria-hidden="true" tabindex="-1"></a>rokovi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  ad                   rok             cisto     
+  &lt;chr&gt;                &lt;chr&gt;           &lt;chr&gt;     
+1 research_assistant   15 March 2027   15 03 2027
+2 data_analyst         2027-03-31      2027-03-31
+3 policy_researcher    April 8th, 2027 04 8 2027 
+4 outreach_coordinator 20.4.2027       20.4.2027 
+5 phd_position         1st of May 2027 1 05 2027 
+6 ux_researcher        03/05/2027      03/05/2027</code></pre>
+</div>
+</div>
+<p>Sada se u stupcu <code>cisto</code> nalaze samo brojevi odvojeni točkama, razmacima, kosim crtama ili crticama, ali su datumi i dalje zapisani u tri različita redoslijeda. U većini njih dan dolazi prije mjeseca, a mjesec prije godine, u roku iz oglasa za istraživača javnih politika mjesec dolazi prije dana, a rok iz oglasa za analitičara već je zapisan u obliku <em>godina-mjesec-dan</em>. Zato svaki redoslijed pretvaramo zasebno, za što koristimo funkciju <code>case_when()</code> iz paketa <code>dplyr</code>. Ona za svaki redak provjerava uvjete redom i primjenjuje prvu zamjenu čiji je uvjet ispunjen. Datume u obliku <em>godina-mjesec-dan</em> ostavljamo kakvi jesu. U datumima koji su u izvornom zapisu počinjali nazivom mjeseca prva grupa hvata mjesec, druga dan, a treća godinu pa ih zamjenom <code>\\3-\\1-\\2</code> slažemo redom godina, mjesec i dan. U svim ostalim datumima prva grupa hvata dan, druga mjesec, a treća godinu pa ih slažemo zamjenom <code>\\3-\\2-\\1</code>. Na kraju funkcijom <code>as.Date()</code> niz pretvaramo u datum.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje svih rokova u oblik godina-mjesec-dan</span></span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>rokovi <span class="ot">&lt;-</span> rokovi <span class="sc">|&gt;</span></span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">iso =</span> <span class="fu">case_when</span>(</span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(cisto, <span class="st">"^</span><span class="sc">\\</span><span class="st">d{4}-</span><span class="sc">\\</span><span class="st">d{2}-</span><span class="sc">\\</span><span class="st">d{2}$"</span>) <span class="sc">~</span> cisto,</span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(rok, <span class="fu">glue</span>(<span class="st">"^(?:{uzorak_mjeseci})"</span>)) <span class="sc">~</span> <span class="fu">str_replace</span>(cisto, <span class="st">"^(</span><span class="sc">\\</span><span class="st">d{2}) (</span><span class="sc">\\</span><span class="st">d{1,2}) (</span><span class="sc">\\</span><span class="st">d{4})$"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">3-</span><span class="sc">\\</span><span class="st">1-</span><span class="sc">\\</span><span class="st">2"</span>),</span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">.default =</span> <span class="fu">str_replace</span>(cisto, <span class="st">"^(</span><span class="sc">\\</span><span class="st">d{1,2})[./ ]</span><span class="sc">\\</span><span class="st">s?(</span><span class="sc">\\</span><span class="st">d{1,2})[./ ]</span><span class="sc">\\</span><span class="st">s?(</span><span class="sc">\\</span><span class="st">d{4})$"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">3-</span><span class="sc">\\</span><span class="st">2-</span><span class="sc">\\</span><span class="st">1"</span>)</span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">rok_d =</span> <span class="fu">as.Date</span>(iso)</span>
+<span id="cb72-10"><a href="#cb72-10" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb72-11"><a href="#cb72-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb72-12"><a href="#cb72-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb72-13"><a href="#cb72-13" aria-hidden="true" tabindex="-1"></a>rokovi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 5
+  ad                   rok             cisto      iso        rok_d     
+  &lt;chr&gt;                &lt;chr&gt;           &lt;chr&gt;      &lt;chr&gt;      &lt;date&gt;    
+1 research_assistant   15 March 2027   15 03 2027 2027-03-15 2027-03-15
+2 data_analyst         2027-03-31      2027-03-31 2027-03-31 2027-03-31
+3 policy_researcher    April 8th, 2027 04 8 2027  2027-04-8  2027-04-08
+4 outreach_coordinator 20.4.2027       20.4.2027  2027-4-20  2027-04-20
+5 phd_position         1st of May 2027 1 05 2027  2027-05-1  2027-05-01
+6 ux_researcher        03/05/2027      03/05/2027 2027-05-03 2027-05-03</code></pre>
+</div>
+</div>
+<p>Svi su rokovi sada zapisani na isti način. Stupac <code>iso</code> je niz, u kojem neki dani i mjeseci još uvijek imaju samo jednu znamenku, ali je stupac <code>rok_d</code> pravi datum s kojim R može računati.</p>
+<p>Jedan rok zaslužuje posebnu pozornost. Datum <em>03/05/2027</em> iz oglasa za UX istraživača protumačili smo kao 3. svibnja 2027. jer se u većini europskih zemalja dan piše prije mjeseca. U SAD-u isti bi se zapis, međutim, čitao kao 5. ožujka 2027. Regularni izraz takvu dvoznačnost ne može razriješiti, nego o njoj moramo odlučiti sami na temelju onoga što znamo o izvoru teksta.</p>
+<p><strong>4. Plaće</strong></p>
+<p>Plaće su zapisane na najviše različitih načina. Razlikuju se valute koje su označene i simbolima (<em>£</em>, <em>€</em>, <em>$</em>) i kraticama (<em>EUR</em>) razdoblja na koja se plaća odnosi i zapisi samih iznosa. U engleskom se tisućice odvajaju zarezom, a decimale točkom pa je <em>3,850</em> tri tisuće osamsto pedeset, dok se u hrvatskom tisućice odvajaju točkom, a decimale zarezom pa je <em>1.150,00</em> tisuću sto pedeset. Zato ćemo plaću izdvojiti u tri koraka.</p>
+<p>U prvom koraku izdvajamo valutu i razdoblje. Valutu tražimo uzorkom u kojem su okomitom crtom navedeni svi simboli i kratice, a zatim je funkcijom <code>str_replace_all()</code> i imenovanim vektorom zamjenjujemo kraticom. Isto činimo i s razdobljem koje je u oglasima zapisano kao <em>per annum</em>, <em>per year</em>, <em>per month</em>, <em>monthly</em> i <em>/hour</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje valute i razdoblja</span></span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>place <span class="ot">&lt;-</span> job_ads_df <span class="sc">|&gt;</span></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">valuta =</span> text <span class="sc">|&gt;</span></span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_extract</span>(<span class="st">"£|€|</span><span class="sc">\\</span><span class="st">$|EUR"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_replace_all</span>(<span class="fu">c</span>(<span class="st">"£"</span> <span class="ot">=</span> <span class="st">"GBP"</span>, <span class="st">"€"</span> <span class="ot">=</span> <span class="st">"EUR"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">$"</span> <span class="ot">=</span> <span class="st">"USD"</span>)),</span>
+<span id="cb74-7"><a href="#cb74-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">razdoblje =</span> text <span class="sc">|&gt;</span></span>
+<span id="cb74-8"><a href="#cb74-8" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_extract</span>(<span class="st">"per (?:annum|year|month|hour)|monthly|/hour"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb74-9"><a href="#cb74-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_replace_all</span>(<span class="fu">c</span>(<span class="st">"per annum|per year"</span> <span class="ot">=</span> <span class="st">"godina"</span>, <span class="st">"per month|monthly"</span> <span class="ot">=</span> <span class="st">"mjesec"</span>, <span class="st">"per hour|/hour"</span> <span class="ot">=</span> <span class="st">"sat"</span>))</span>
+<span id="cb74-10"><a href="#cb74-10" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb74-11"><a href="#cb74-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-12"><a href="#cb74-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb74-13"><a href="#cb74-13" aria-hidden="true" tabindex="-1"></a>place <span class="sc">|&gt;</span></span>
+<span id="cb74-14"><a href="#cb74-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, valuta, razdoblje)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  ad                   valuta razdoblje
+  &lt;chr&gt;                &lt;chr&gt;  &lt;chr&gt;    
+1 research_assistant   GBP    godina   
+2 data_analyst         EUR    mjesec   
+3 policy_researcher    USD    godina   
+4 outreach_coordinator EUR    mjesec   
+5 phd_position         EUR    mjesec   
+6 ux_researcher        EUR    sat      </code></pre>
+</div>
+</div>
+<p>U drugom koraku izdvajamo iznose. Iznos se može nalaziti iza simbola valute ili kratice i razmaka kao u <em>£29,500</em> i <em>EUR 3,850</em> ili ispred kratice kao u <em>1.150,00 EUR</em> i <em>45 EUR</em>. Obje mogućnosti opisujemo zasebnim dijelom uzorka i spajamo ih okomitom crtom, a sam iznos opisujemo kao znamenku iza koje slijede znamenke, točke ili zarezi.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uzorak za iznose</span></span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>uzorak_iznosa <span class="ot">&lt;-</span> <span class="st">"(?:[£€$]|EUR )</span><span class="sc">\\</span><span class="st">d[</span><span class="sc">\\</span><span class="st">d.,]*|</span><span class="sc">\\</span><span class="st">d[</span><span class="sc">\\</span><span class="st">d.,]* ?EUR"</span></span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje iznosa</span></span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>place <span class="ot">&lt;-</span> place <span class="sc">|&gt;</span></span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">iznos =</span> <span class="fu">str_extract_all</span>(text, <span class="at">pattern =</span> uzorak_iznosa)) <span class="sc">|&gt;</span></span>
+<span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, valuta, razdoblje, iznos) <span class="sc">|&gt;</span></span>
+<span id="cb76-8"><a href="#cb76-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">unnest_longer</span>(iznos)</span>
+<span id="cb76-9"><a href="#cb76-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb76-11"><a href="#cb76-11" aria-hidden="true" tabindex="-1"></a>place</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 4
+  ad                   valuta razdoblje iznos       
+  &lt;chr&gt;                &lt;chr&gt;  &lt;chr&gt;     &lt;chr&gt;       
+1 research_assistant   GBP    godina    £29,500     
+2 research_assistant   GBP    godina    £32,000     
+3 data_analyst         EUR    mjesec    EUR 3,850   
+4 policy_researcher    USD    godina    $54,000     
+5 policy_researcher    USD    godina    $61,500     
+6 outreach_coordinator EUR    mjesec    1.150,00 EUR
+7 phd_position         EUR    mjesec    €2,770      
+8 phd_position         EUR    mjesec    €3,539      
+9 ux_researcher        EUR    sat       45 EUR      </code></pre>
+</div>
+</div>
+<p>Funkcija <code>str_extract_all()</code> vraća listu jer neki oglasi sadrže dva iznosa, najmanji i najveći. Funkcija <code>unnest_longer()</code> iz paketa <code>tidyr</code> takav stupac raspakirava pa svaki iznos dobiva zaseban redak.</p>
+<p>U trećem koraku iznose pretvaramo u brojeve. Najprije funkcijom <code>str_remove_all()</code> i negiranom klasom <code>[^\\d.,]</code> uklanjamo sve znakove osim znamenki, točaka i zareza. Zatim provjeravamo završava li iznos zarezom iza kojeg slijede dvije znamenke, što je znak hrvatskog zapisa. Ako završava, uklanjamo točke i zarez zamjenjujemo točkom, a ako ne završava, uklanjamo zareze. Na kraju funkcijom <code>as.numeric()</code> niz pretvaramo u broj, a za svaki oglas određujemo najmanji i najveći iznos.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje iznosa u brojeve</span></span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>place <span class="ot">&lt;-</span> place <span class="sc">|&gt;</span></span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">broj =</span> <span class="fu">str_remove_all</span>(iznos, <span class="st">"[^</span><span class="sc">\\</span><span class="st">d.,]"</span>),</span>
+<span id="cb78-5"><a href="#cb78-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">broj =</span> <span class="fu">if_else</span>(</span>
+<span id="cb78-6"><a href="#cb78-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_detect</span>(broj, <span class="st">",</span><span class="sc">\\</span><span class="st">d{2}$"</span>),</span>
+<span id="cb78-7"><a href="#cb78-7" aria-hidden="true" tabindex="-1"></a>      broj <span class="sc">|&gt;</span> <span class="fu">str_remove_all</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">."</span>) <span class="sc">|&gt;</span> <span class="fu">str_replace</span>(<span class="st">","</span>, <span class="st">"."</span>),</span>
+<span id="cb78-8"><a href="#cb78-8" aria-hidden="true" tabindex="-1"></a>      <span class="fu">str_remove_all</span>(broj, <span class="st">","</span>)</span>
+<span id="cb78-9"><a href="#cb78-9" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb78-10"><a href="#cb78-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">broj =</span> <span class="fu">as.numeric</span>(broj)</span>
+<span id="cb78-11"><a href="#cb78-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb78-12"><a href="#cb78-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-13"><a href="#cb78-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb78-14"><a href="#cb78-14" aria-hidden="true" tabindex="-1"></a>place</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 5
+  ad                   valuta razdoblje iznos         broj
+  &lt;chr&gt;                &lt;chr&gt;  &lt;chr&gt;     &lt;chr&gt;        &lt;dbl&gt;
+1 research_assistant   GBP    godina    £29,500      29500
+2 research_assistant   GBP    godina    £32,000      32000
+3 data_analyst         EUR    mjesec    EUR 3,850     3850
+4 policy_researcher    USD    godina    $54,000      54000
+5 policy_researcher    USD    godina    $61,500      61500
+6 outreach_coordinator EUR    mjesec    1.150,00 EUR  1150
+7 phd_position         EUR    mjesec    €2,770        2770
+8 phd_position         EUR    mjesec    €3,539        3539
+9 ux_researcher        EUR    sat       45 EUR          45</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Najmanji i najveći iznos za svaki ad</span></span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a>place <span class="ot">&lt;-</span> place <span class="sc">|&gt;</span></span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(ad, valuta, razdoblje) <span class="sc">|&gt;</span></span>
+<span id="cb80-4"><a href="#cb80-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">placa_od =</span> <span class="fu">min</span>(broj), <span class="at">placa_do =</span> <span class="fu">max</span>(broj), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Iznos <em>1.150,00</em> pretvoren je u 1150, a iznos <em>3,850</em> u 3850 pa su oba zapisa ispravno protumačena.</p>
+<p><strong>5. Spajanje podataka u jednu tablicu</strong></p>
+<p>Na kraju možemo spojiti sve što smo izdvojili. Funkcijom <code>left_join()</code> iz paketa <code>dplyr</code> spajamo tablice s nazivima i šiframa, kontaktima, rokovima i plaćama prema stupcu <code>ad</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spajanje svih podataka u jednu tablicu</span></span>
+<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a>oglasi_tablica <span class="ot">&lt;-</span> osnovno <span class="sc">|&gt;</span></span>
+<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(ad, naziv, sifra) <span class="sc">|&gt;</span></span>
+<span id="cb81-4"><a href="#cb81-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(kontakt <span class="sc">|&gt;</span> <span class="fu">select</span>(ad, email, telefon), <span class="at">by =</span> <span class="st">"ad"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb81-5"><a href="#cb81-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(rokovi <span class="sc">|&gt;</span> <span class="fu">select</span>(ad, <span class="at">rok =</span> rok_d), <span class="at">by =</span> <span class="st">"ad"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb81-6"><a href="#cb81-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(place, <span class="at">by =</span> <span class="st">"ad"</span>)</span>
+<span id="cb81-7"><a href="#cb81-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb81-8"><a href="#cb81-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Pregled</span></span>
+<span id="cb81-9"><a href="#cb81-9" aria-hidden="true" tabindex="-1"></a>oglasi_tablica <span class="sc">|&gt;</span></span>
+<span id="cb81-10"><a href="#cb81-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">width =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 10
+  ad                   naziv                                      sifra      
+  &lt;chr&gt;                &lt;chr&gt;                                      &lt;chr&gt;      
+1 research_assistant   Research Assistant (Survey Methods)        RA-2027-014
+2 data_analyst         Data Analyst – Text Data (m/f/d)           48213      
+3 policy_researcher    Junior Policy Researcher                   POL-07     
+4 outreach_coordinator Community Outreach Coordinator (part-time) COC-2027-3 
+5 phd_position         PhD Position in Computational Sociology    SOC/PHD/03 
+6 ux_researcher        UX Researcher (freelance, remote)          UXR-112    
+  email                              telefon          rok        valuta
+  &lt;chr&gt;                              &lt;chr&gt;            &lt;date&gt;     &lt;chr&gt; 
+1 j.holloway@northbridge.example.org +44 20 7946 0958 2027-03-15 GBP   
+2 jobs@digitalsociety.example.com    +49 30 1234 5678 2027-03-31 EUR   
+3 hr@riverton-council.example.com    (503) 555-0147   2027-04-08 USD   
+4 posao@inclusion.example.org        01/2345-678      2027-04-20 EUR   
+5 a.devries@eastmoor.example.org     &lt;NA&gt;             2027-05-01 EUR   
+6 talent@example.com                 +44 7700 900123  2027-05-03 EUR   
+  razdoblje placa_od placa_do
+  &lt;chr&gt;        &lt;dbl&gt;    &lt;dbl&gt;
+1 godina       29500    32000
+2 mjesec        3850     3850
+3 godina       54000    61500
+4 mjesec        1150     1150
+5 mjesec        2770     3539
+6 sat             45       45</code></pre>
+</div>
+</div>
+<p>Od šest oglasa, u kojima su isti podaci zapisani na mnogo različitih načina, dobili smo uredni podatkovni okvir s nazivom radnog mjesta, šifrom oglasa, adresom e-pošte, brojem telefona, rokom za prijavu, valutom, razdobljem te najmanjom i najvećom plaćom. S njime možemo dalje raditi kao s bilo kojim drugim podacima, primjerice poredati oglase prema roku za prijavu ili zadržati samo one s mjesečnom plaćom u eurima.</p>
+</section>
+<section id="sastavljanje-složenih-uzoraka" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="sastavljanje-složenih-uzoraka"><span class="header-section-number">5.4</span> Sastavljanje složenih uzoraka</h2>
+<p>Uzorci poput onih za datume i brojeve telefona brzo postaju dugi i nepregledni. Jedan od načina da ih učinimo preglednijima već smo vidjeli, a to je sastavljanje uzorka od manjih dijelova spremljenih u vektor ili u zasebne varijable. Drugi je način zadati uzorak unutar funkcije <code>regex()</code> s postavkom <code>comments = TRUE</code>. Tada se razmaci i novi retci u uzorku zanemaruju, a sve što se nalazi iza znaka <code>#</code> smatra se komentarom, pa uzorak možemo rastaviti na više redaka i svaki dio opisati. Budući da se razmaci zanemaruju, razmak koji je dio uzorka moramo zapisati kao <code>\\s</code> ili kao <code>[ ]</code>. Pokažimo to na uzorku za adresu e-pošte koji ćemo proširiti grupama hvatanja za korisničko ime, naziv domene i završni dio domene.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uzorak zapisan u više redaka s komentarima</span></span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a>uzorak_email <span class="ot">&lt;-</span> <span class="fu">regex</span>(<span class="st">"</span></span>
+<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a><span class="st">  ([</span><span class="sc">\\</span><span class="st">w.+-]+)              # korisničko ime</span></span>
+<span id="cb83-4"><a href="#cb83-4" aria-hidden="true" tabindex="-1"></a><span class="st">  @                        # znak @</span></span>
+<span id="cb83-5"><a href="#cb83-5" aria-hidden="true" tabindex="-1"></a><span class="st">  ([</span><span class="sc">\\</span><span class="st">w-]+(?:</span><span class="sc">\\</span><span class="st">.[</span><span class="sc">\\</span><span class="st">w-]+)*) # naziv domene</span></span>
+<span id="cb83-6"><a href="#cb83-6" aria-hidden="true" tabindex="-1"></a><span class="st">  </span><span class="sc">\\</span><span class="st">.                      # točka</span></span>
+<span id="cb83-7"><a href="#cb83-7" aria-hidden="true" tabindex="-1"></a><span class="st">  ([a-z]{2,})              # završni dio domene, npr. org ili com</span></span>
+<span id="cb83-8"><a href="#cb83-8" aria-hidden="true" tabindex="-1"></a><span class="st">"</span>, <span class="at">comments =</span> <span class="cn">TRUE</span>, <span class="at">ignore_case =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb83-9"><a href="#cb83-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb83-10"><a href="#cb83-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje dijelova adrese</span></span>
+<span id="cb83-11"><a href="#cb83-11" aria-hidden="true" tabindex="-1"></a><span class="fu">str_match</span>(job_ads, <span class="at">pattern =</span> uzorak_email)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                     [,1]                                 [,2]        
+research_assistant   "j.holloway@northbridge.example.org" "j.holloway"
+data_analyst         "jobs@digitalsociety.example.com"    "jobs"      
+policy_researcher    "HR@Riverton-Council.example.com"    "HR"        
+outreach_coordinator "posao@inclusion.example.org"        "posao"     
+phd_position         "a.devries@eastmoor.example.org"     "a.devries" 
+ux_researcher        NA                                   NA          
+                     [,3]                       [,4] 
+research_assistant   "northbridge.example"      "org"
+data_analyst         "digitalsociety.example"   "com"
+policy_researcher    "Riverton-Council.example" "com"
+outreach_coordinator "inclusion.example"        "org"
+phd_position         "eastmoor.example"         "org"
+ux_researcher        NA                         NA   </code></pre>
+</div>
+</div>
+<p>Uzorak je svaku adresu rastavio na korisničko ime, naziv domene i završni dio domene, a u oglasu za UX istraživača nije pronašao ništa jer smo ga primijenili na izvorne oglase, u kojima je znak <code>@</code> zapisan kao <em>[at]</em>. Takav je uzorak duži, ali ga je mnogo lakše čitati i mijenjati, a za nekoliko mjeseci lakše ćemo se sjetiti što koji njegov dio radi.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/alen-hu\.github\.io\/racunalna-obrada-teksta-r\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./2_1_znakovni_nizovi.html" class="pagination-link" aria-label="Znakovni nizovi">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./3_1_ucitavanje_teksta.html" class="pagination-link" aria-label="Učitavanje teksta">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Alen Husnjak · Tekst <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr">CC BY-NC-SA 4.0</a> · Kod <a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE">MIT</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
