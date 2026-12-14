@@ -75,3 +75,36 @@ p code {
 #refs {
   display: block !important;
 }
+
+.btn-rot {
+  background-color: #8B475D;
+  border-color: #8B475D;
+  color: #ffffff;
+  margin-right: 0.5rem;
+}
+.btn-rot:hover {
+  background-color: #6f3849;
+  border-color: #6f3849;
+  color: #ffffff;
+}
+.btn-rot-outline {
+  border-color: #8B475D;
+  color: #8B475D;
+}
+.btn-rot-outline:hover {
+  background-color: #8B475D;
+  color: #ffffff;
+}
+
+.cell-output pre,
+.cell-output-stdout pre {
+  background-color: #FAFAFA;
+  border: 1px solid #E5D3DA;
+  border-radius: 4px;
+  padding: 0.6em 0.8em;
+}
+
+div.sourceCode,
+div.sourceCode pre.sourceCode {
+  border-radius: 6px;
+}

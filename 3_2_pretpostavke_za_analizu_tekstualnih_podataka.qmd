@@ -14,19 +14,15 @@ library(pdftools)
 library(textstem)
 ```
 
-Prije same analize teksta potrebno je provesti nekoliko postupaka koji tekst pripremaju za analizu. Bez njih analiza ne može ni započeti jer računalo tekst vidi kao dugačak niz znakova, a ne kao riječi koje se mogu brojati i uspoređivati. Zajedno, ti postupci čine predobradu teksta, odnosno **pretpostavke analize teksta**:
+Prije same analize teksta potrebno je provesti nekoliko postupaka koji tekst pripremaju za analizu. Bez njih analiza ne može ni započeti jer računalo tekst vidi kao dugačak niz znakova, a ne kao riječi koje se mogu brojati i uspoređivati. Ti postupci čine predobradu teksta, odnosno **pretpostavke analize teksta**:
 
-1. Prvi je postupak oblikovanje teksta u podatkovni okvir u kojem je uz svaki dio teksta zapisano odakle dolazi.
-
+1. Prvi je postupak oblikovanje teksta u podatkovni okvir.
 2. Drugi je čišćenje teksta kojim se iz njega uklanjaju znakovi i dijelovi koji ne pripadaju sadržaju.
-
 3. Treći je tokenizacija kojom se tekst dijeli na manje jedinice, poput riječi ili nizova riječi.
-
 4. Četvrti je uklanjanje zaustavnih riječi, odnosno vrlo čestih riječi koje malo govore o sadržaju teksta.
-
 5. Peti je lematizacija kojom se različiti oblici iste riječi svode na njezin rječnički oblik.
 
-Svaki od tih postupaka uključuje odluke o tome što u tekstu zadržati, a što ukloniti. Te odluke nisu neutralne jer o njima ovise i rezultati svake daljnje analize. Zato ih je dobro donositi svjesno, provjeravati njihov učinak i zapisati ih u kodu, kako bi ih drugi mogli vidjeti i ponoviti.
+Svaki od tih postupaka uključuje odluke o tome što u tekstu zadržati, a što ukloniti. Te odluke nisu neutralne jer o njima ovise i rezultati svake daljnje analize. Zato ih je dobro donositi svjesno, provjeravati njihov učinak i zapisati ih u kodu kako bi ih drugi mogli vidjeti i ponoviti.
 
 ::: {.callout-tip icon="false" collapse="true" title="Primjer: Public Health Reports"}
 Postupke ćemo pokazati na broju biltena *Public Health Reports* od 8.11.1918. Bilten je tjedno izdavala američka javnozdravstvena služba, a u jesen 1918. iz tjedna u tjedan izvještavao je o pandemiji gripe koja se tada nazivala i španjolskom gripom. U ovom se broju nalaze tablice s brojem oboljelih i umrlih po saveznim državama i gradovima, prijevodi izvještaja o gripi iz europskih zemalja, ali i pregled pisama u kojima su građani javnozdravstvenoj službi slali vlastite lijekove protiv gripe. Bilten je skeniran, a njegov je tekst dobiven optičkim prepoznavanjem znakova (engl. *optical character recognition*, OCR). Takav tekst sadrži mnogo pogrešaka. Slova su pogrešno prepoznata, riječi su prelomljene na kraju retka, tablice su se raspale u nizove brojeva i točaka, a na vrhu svake stranice nalazi se zaglavlje koje ne pripada tekstu. Zato je dobar primjer teksta na kojem se svi koraci pripreme stvarno moraju provesti.
@@ -64,26 +60,20 @@ cat(phr_text[1])
 
 Već prva stranica pokazuje zašto takav tekst nije spreman za analizu. Na njoj su pogrešno prepoznate riječi, poput *tablo*, *lhas*, *beeni* i *wvas*, riječi prelomljene na kraju retka, poput *com-* i *plete*, a na dnu stranice tiskarska oznaka i broj stranice u zagradi.
 
-Prije čišćenja tekst ćemo urediti u podatkovni okvir. Takav redoslijed nije nužan, no kod teksta iz datoteka PDF praktičniji je. Mnogi koraci čišćenja ovise o tome na kojoj se stranici i u kojem retku nešto nalazi, a u podatkovnom okviru taj se podatak čuva uz svaki redak teksta.
+Prije čišćenja tekst ćemo urediti u podatkovni okvir. Takav redoslijed nije nužan, no kod teksta iz datoteka PDF je praktičniji. Mnogi koraci čišćenja ovise o tome na kojoj se stranici i u kojem retku nešto nalazi, a u podatkovnom okviru taj se podatak čuva uz svaki redak teksta.
 
 Tekstualni podaci u R-u mogu biti organizirani u nekoliko različitih oblika, a svaki od njih ima svoje prednosti, ovisno o vrsti analize. Najčešće se koriste znakovni vektori, podatkovni okviri (i njihova inačica *tibble*), korpusi, matrice dokumenata i pojmova te tokenizirani objekti.
 
-Podatkovni okvir (engl. *data frame*) i njegova modernija inačica *tibble* tablični su oblici podataka. U njima svaki redak obično predstavlja jednu jedinicu analize (dokument, stranicu, odlomak, rečenicu ili riječ), a stupci sadrže tekst i pripadajuće metapodatke, poput broja stranice. Takav oblik omogućuje korištenje alata iz skupa paketa `tidyverse`. *Tibble* je modernija inačica podatkovnog okvira razvijena u sklopu skupa paketa `tidyverse`. Od klasičnog podatkovnog okvira (`data.frame()`) razlikuje se ponajprije u ponašanju:
+Podatkovni okvir (engl. *data frame*), i njegova modernija inačica *tibble*, tablični su oblici podataka. U njima svaki redak obično predstavlja jednu jedinicu analize (dokument, stranicu, odlomak, rečenicu ili riječ), a stupci sadrže tekst i pripadajuće metapodatke, poput broja stranice. *Tibble* je modernija inačica podatkovnog okvira razvijena u sklopu skupa paketa `tidyverse`. Od klasičnog podatkovnog okvira razlikuje se ponajprije u ponašanju:
 
 - Pri ispisu prikazuje samo prvih nekoliko redaka i onoliko stupaca koliko stane na zaslon, uz vrstu podataka u svakom stupcu (npr. `<int>` za cijele brojeve, `<chr>` za tekst).
-
 - Nikad sam ne mijenja vrstu podataka ni imena stupaca.
-
 - Upozorava kad se pozove stupac koji ne postoji umjesto da tiho vrati `NULL`.
 
-Zbog toga se s njim lakše radi, osobito kod velikih tablica, a on je i uobičajen oblik za rad s paketom `tidytext`.
-
-Podatkovni okvir stvaramo funkcijom `tibble()`. Svaki argument te funkcije postaje jedan stupac, pri čemu je ime argumenta ime stupca, a vrijednost argumenta njegov sadržaj. Ovdje stvaramo tri stupca.
+Zbog toga se s njim lakše radi, osobito kod velikih tablica, a on je i uobičajen oblik za rad s paketom `tidytext`. *Tibble* stvaramo funkcijom `tibble()`. Svaki argument te funkcije postaje jedan stupac, a pri čemu je ime argumenta ime stupca, a vrijednost argumenta njegov sadržaj. Ovdje stvaramo tri stupca:
 
 - `page` - redni broj stranice u datoteci PDF (funkcija `seq_along()` stvara niz brojeva od 1 do broja elemenata vektora),
-
-- `report_page` - broj stranice otisnut u biltenu,
-
+- `report_page` - broj stranice otisnut u biltenu i
 - `text` - tekst stranice.
 
 Stranice biltena numerirane su redom kroz cijelo godište pa ovaj broj ne počinje stranicom 1, nego stranicom 1913, što se vidi u zagradi na dnu prve stranice. Otisnuti broj stranice zato dobivamo tako da rednom broju stranice dodamo 1912. Funkcija `tibble()` stupce stvara redom pa se pri stvaranju stupca `report_page` možemo pozvati na upravo stvoreni stupac `page`.
@@ -148,9 +138,9 @@ str_subset(phr_lines$text, "[^\\x00-\\x7F]") |>
   str_squish()
 ```
 
-Nijedan od tih znakova nije dio stvarne riječi. Svi su nastali pogrešnim prepoznavanjem, najčešće u tablicama. Znak £ pojavljuje se, primjerice, umjesto slova *S* u kratici *Sept.* ili umjesto slova *l* u kratici *Ala.* za Alabamu. Zato sve znakove izvan skupa ASCII zamjenjujemo razmakom. Za to koristimo funkciju `str_replace_all()`. Njezin je prvi argument (`string`) znakovni vektor koji se čisti, drugi (`pattern`) uzorak koji se traži, a treći (`replacement`) tekst kojim se pronađeni uzorak zamjenjuje. Razmak umjesto praznog niza koristimo zato što znak ponekad stoji između dviju riječi, a njegovim bi se uklanjanjem one spojile.
+Nijedan od tih znakova nije dio stvarne riječi. Svi su nastali pogrešnim prepoznavanjem, najčešće u tablicama. Znak £ pojavljuje se, primjerice, umjesto slova *S* u kratici *Sept.* ili umjesto slova *l* u kratici *Ala.* za Alabamu. Zato sve znakove izvan skupa ASCII zamjenjujemo razmakom. Za to koristimo funkciju `str_replace_all()`. Razmak umjesto praznog niza koristimo zato što znak ponekad stoji između dvije riječi, a njegovim bi se uklanjanjem one spojile.
 
-Takvu odluku smijemo donijeti samo nakon pregleda konteksta. U nekom drugom tekstu znakovi izvan skupa ASCII mogli bi biti dio stvarnih riječi, primjerice slova s dijakritičkim znakovima u imenima ili tipografski znakovi poput zaobljenih apostrofa i navodnika. Zaobljeni apostrof (’) i ravni apostrof (') za računalo su dva različita znaka pa se riječ *don’t* ne bi podudarala s riječju *don't* iz popisa zaustavnih riječi. Takve bismo znakove zamijenili njihovim jednostavnim inačicama, a ne razmakom. U ovom biltenu svi su apostrofi ravni pa taj problem ne postoji.
+Takvu odluku smijemo donijeti samo nakon pregleda konteksta. U nekom drugom tekstu znakovi izvan skupa ASCII mogli bi biti dio stvarnih riječi, primjerice slova s dijakritičkim znakovima u imenima ili tipografski znakovi poput zaobljenih apostrofa i navodnika. Zaobljeni apostrof i ravni apostrof za računalo su dva različita znaka pa se riječ *don’t* ne bi podudarala s riječju *don't* iz popisa zaustavnih riječi. Takve bismo znakove zamijenili njihovim jednostavnim inačicama, a ne razmakom. U ovom biltenu svi su apostrofi ravni pa taj problem ne postoji.
 
 ```{r}
 # Zamjena znakova izvan skupa ASCII razmakom
@@ -169,7 +159,7 @@ Sljedeća je provjera traženje **kontrolnih znakova**. To su znakovi koji ne pr
 sum(str_count(phr_lines$text, "\\p{Cc}"))
 ```
 
-U tekstu nema kontrolnih znakova. Znak za novi redak (`\n`) koji je također kontrolni znak, uklonili smo već pri podjeli stranica na retke. Kad bi kontrolnih znakova bilo, uklonili bismo ih istom funkcijom `str_replace_all()`, i to tako da ih zamijenimo razmakom. Među njima se nalazi i tabulator (`\t`) koji često odvaja riječi pa bi se njegovim uklanjanjem one spojile. Ako znak treba samo ukloniti, bez zamjene, umjesto `str_replace_all(x, uzorak, "")` može se koristiti kraća funkcija `str_remove_all(x, uzorak)`.
+U tekstu nema kontrolnih znakova. Znak za novi redak (`\n`), koji je također kontrolni znak, uklonili smo već pri podjeli stranica na retke. Kad bi kontrolnih znakova bilo, uklonili bismo ih istom funkcijom `str_replace_all()` tako da ih zamijenimo razmakom. Među njima se nalazi i tabulator (`\t`) koji često odvaja riječi pa bi se njegovim uklanjanjem one spojile. Ako znak treba samo ukloniti, bez zamjene, umjesto `str_replace_all(x, uzorak, "")` može se koristiti kraća funkcija `str_remove_all(x, uzorak)`.
 
 ### Uklanjanje praznih redaka i zaglavlja
 
@@ -218,7 +208,7 @@ Pravilo je prepoznalo `r sum(running_heads)` zaglavlja na 56 stranica. Na preost
 
 Najveći dio ovog broja biltena čine tablice s brojem oboljelih i umrlih. OCR ih nije mogao pravilno pročitati pa su se raspale u nizove brojeva, točaka i dijelova riječi. Takve tablice ne možemo spasiti čišćenjem, a u analizi riječi samo bi smetale. Zato ih moramo prepoznati i ukloniti.
 
-Retci tablica razlikuju se od redaka teksta po dva obilježja. Sadrže malo slova, a mnogo znamenki i interpunkcije, i često sadrže točkaste crte (npr. `Cases ..........`) koje povezuju naziv retka s brojevima. Za svaki redak zato računamo udio slova među znakovima koji nisu razmaci. Funkcija `str_count()` s uzorkom `"\\p{L}"` broji slova u retku, a funkcija `str_remove_all()` uklanja razmake prije brojanja svih znakova. Redak smatramo retkom tablice ako su manje od 60 % njegovih znakova slova ili ako sadrži tri ili više točaka zaredom (uzorak `"\\.{3,}"`).
+Retci tablica razlikuju se od redaka teksta po dva obilježja. Sadrže malo slova, a mnogo znamenki i interpunkcije te često sadrže točkaste crte (npr. `Cases ..........`) koje povezuju naziv retka s brojevima. Za svaki redak zato računamo udio slova među znakovima koji nisu razmaci. Funkcija `str_count()` s uzorkom `"\\p{L}"` broji slova u retku, a funkcija `str_remove_all()` uklanja razmake prije brojanja svih znakova. Redak smatramo retkom tablice ako su manje od 60 % njegovih znakova slova ili ako sadrži tri ili više točaka zaredom (uzorak `"\\.{3,}"`).
 
 ```{r}
 phr_lines <- phr_lines |>
@@ -250,7 +240,7 @@ page_types |>
   print(n = 16)
 ```
 
-Razlika između stranica jasno se vidi. Na `r sum(page_types$text_share >= 0.75)` stranica tri četvrtine ili više redaka čine retci teksta, a na svim ostalim stranicama to su dvije trećine redaka ili manje. Zato zadržavamo samo stranice na kojima je udio redaka teksta barem 0,75. Granica je odabrana nakon pregleda podataka, a ne unaprijed, pa ju je kod drugog teksta potrebno ponovno provjeriti.
+Razlika između stranica jasno se vidi. Na `r sum(page_types$text_share >= 0.75)` stranica tri četvrtine ili više redaka čine retci teksta, a na svim ostalim stranicama to su dvije trećine redaka ili manje. Zato zadržavamo samo stranice na kojima je udio redaka teksta barem 0.75. Granica je odabrana nakon pregleda podataka, a ne unaprijed pa ju je kod drugog teksta potrebno ponovno provjeriti.
 
 ```{r}
 # Stranice na kojima prevladava tekst
@@ -282,7 +272,7 @@ phr_lines <- phr_lines |>
 
 ### Spajanje riječi prelomljenih spojnicom
 
-Za spajanje prelomljenih riječi retke svake stranice najprije spajamo u jedan znakovni niz. Funkcijom `summarise()` za svaku stranicu stvaramo jedan redak, a funkcija `str_c()` uz argument `collapse = "\n"` spaja sve retke stranice i između njih umeće znak za novi redak. Tako podatak o tome gdje je izvorni tekst imao prijelome ostaje sačuvan. Grupiranjem i po stupcu `report_page` taj se stupac zadržava u rezultatu.
+Za spajanje prelomljenih riječi retke svake stranice najprije spajamo u jedan znakovni niz. Funkcijom `summarise()` za svaku stranicu stvaramo jedan redak, a funkcija `str_c()` uz argument `collapse = "\n"` spaja sve retke stranice i između njih umeće znak za novi redak. Tako podatak o tome gdje je izvorni tekst imao prijelome ostaje sačuvan. Grupiranjem i po stupcu `report_page` taj se stupac zadržava.
 
 ```{r}
 # Spajanje redaka svake stranice u jedan znakovni niz
@@ -293,14 +283,11 @@ phr_clean <- phr_lines |>
 phr_clean
 ```
 
-Sljedeći su problem riječi prelomljene na kraju retka. Takva riječ počinje u jednom retku, a završava u sljedećem, pri čemu prvi dio završava spojnicom (`-`), npr. `com-\nplete`. Ako je ne spojimo, pri tokenizaciji će postati dvije besmislene riječi. Takve riječi spajamo funkcijom `str_replace_all()` i regularnim izrazom `"(\\p{L})-\\n(\\p{L})"` koji se sastoji od sljedećih dijelova.
+Sljedeći su problem riječi prelomljene na kraju retka. Takva riječ počinje u jednom retku, a završava u sljedećem, pri čemu prvi dio završava spojnicom (`-`), npr. `com-\nplete`. Ako je ne spojimo, pri tokenizaciji će postati dvije besmislene riječi. Takve riječi spajamo funkcijom `str_replace_all()` i regularnim izrazom `"(\\p{L})-\\n(\\p{L})"` koji se sastoji od sljedećih dijelova:
 
 - `(\\p{L})` - slovo ispred spojnice (zagrade ga spremaju kao prvu skupinu),
-
 - `-` - spojnica na kraju retka,
-
 - `\\n` - prijelom retka i
-
 - `(\\p{L})` - prvo slovo nastavka riječi spremljeno kao druga skupina.
 
 Zamjena `"\\1\\2"` znači „vrati samo prvu i drugu skupinu”, odnosno oba slova bez spojnice i prijeloma između njih. Uzorak `\\p{L}` obuhvaća slova bilo kojeg pisma pa ispravno radi i sa slovima poput č, ć ili đ. Budući da zahtijevamo slovo neposredno ispred spojnice, izraz ne spaja retke koji završavaju spojnicom odvojenom razmakom. Funkcijom `str_count()` prije i poslije zamjene brojimo koliko je takvih prijeloma u tekstu.
@@ -366,9 +353,7 @@ saveRDS(phr_clean, file = "data/phr_clean.rds")
 Tokenizacija se u paketu `tidytext` provodi funkcijom `unnest_tokens()`. Funkcija ima tri obavezna argumenta.
 
 - `tbl` - podatkovni okvir u kojem se nalazi tekst,
-
 - `output` - naziv novog stupca u kojem će biti tokeni i
-
 - `input` - naziv stupca u kojem se nalazi tekst.
 
 Neobavezan, ali bitan argument je `token` kojim se određuje vrsta tokena. Ako se ne navede, zadana vrijednost je `"words"` pa se tekst dijeli na riječi. Osnovna i najčešća tokenizacija je tokenizacija na riječi. Tada je svaka riječ u tekstu jedan token. Zato ćemo stupac s tokenima nazvati `word`. Tekst se nalazi u podatkovnom okviru `phr_clean`, u stupcu `text`.
@@ -502,11 +487,8 @@ phr_word_tokens |>
 Na vrhu popisa nalaze se brojevi i godine, a zatim pogrešno prepoznate česte riječi, poput *tlhe*, *thle* i *thie* umjesto *the*, *anid* i *andl* umjesto *and* te *lhas* umjesto *has*. Dio tokena ne možemo ispraviti, ali ih možemo ukloniti pravilima koja opisuju kako izgleda riječ. Funkcijom `filter()` zadržavamo samo tokene koji zadovoljavaju četiri uvjeta.
 
 1. Token se sastoji samo od malih slova engleske abecede i apostrofa (uzorak `"^[a-z']+$"`). Tako se uklanjaju brojevi i tokeni u kojima su slova pomiješana sa znamenkama.
-
 2. Token je dulji od jednog znaka ili je riječ *a* ili *i*, jedine jednoslovne riječi u engleskom jeziku.
-
 3. Token sadrži barem jedan samoglasnik (uzorak `"[aeiouy]"`) jer su nizovi samih suglasnika uglavnom ostaci pogrešnog prepoznavanja. Tim uvjetom uklanjamo i kratice poput *dr* ili *st*, a što je još jedna odluka koje moramo biti svjesni.
-
 4. Token ne sadrži isto slovo tri ili više puta zaredom (uzorak `"(\\p{L})\\1{2,}"` u kojem se `\\1` odnosi na slovo spremljeno u prvoj skupini). U engleskom jeziku takvih riječi gotovo nema, a u tekstu dobivenom OCR-om nastaju od linija i ukrasa na stranici.
 
 ```{r}
@@ -529,9 +511,7 @@ Dio pogrešaka može se i ispraviti. Na popisu najčešćih pogrešaka vidi se d
 Pravila ne smijemo primijeniti na sve tokene jer bi pokvarila i ispravne riječi. Primjenjujemo ih samo na tokene kojih nema u rječniku, a ispravak prihvaćamo samo ako je rezultat riječ iz rječnika. Postupak ima tri koraka:
 
 1. Funkcijom `filter()` izdvajamo tokene kojih nema u rječniku, a funkcijom `distinct()` zadržavamo svaki takav token samo jednom.
-
 2. Funkcijom `mutate()` stvaramo stupac `candidate` u kojem su tokeni nakon primjene pravila.
-
 3. Funkcijom `filter()` zadržavamo samo parove u kojima je kandidat riječ iz rječnika.
 
 ```{r}
@@ -667,10 +647,7 @@ Pregled popisa ipak je i ovdje nužan jer postupak griješi na nekoliko načina.
 
 ```{r}
 # Pogrešni ispravci
-wrong_corrections <- c(
-  "oyed", "latt", "lity", "gorms", "lary", "secon", "pneumonias",
-  "iola", "accor", "mals", "procee", "thon", "nover"
-)
+wrong_corrections <- c("oyed", "latt", "lity", "gorms", "lary", "secon", "pneumonias", "iola", "accor", "mals", "procee", "thon", "nover")
 
 # Uklanjanje pogrešnih ispravaka
 edit_corrections <- edit_corrections |>
@@ -688,37 +665,11 @@ mean(phr_tokens_clean$word %in% english_words)
 
 Pravila i udaljenost uređivanja ne isključuju se, nego nadopunjuju. Pravila su predvidljiva i rijetko griješe jer ispravljaju samo pogreške koje smo uočili i provjerili, ali ne obuhvaćaju ništa izvan njih. Udaljenost uređivanja pronalazi mnogo više pogrešaka bez unaprijed zadanih pravila, ali češće griješi, osobito kod kratkih tokena, dijelova razlomljenih riječi i naziva mjesta. Kad OCR stalno ponavlja iste pogreške, kao u ovom biltenu, korisno je najprije primijeniti pravila, a udaljenost uređivanja koristiti za preostale pogreške. U oba je slučaja popis ispravaka potrebno pregledati prije nego što se primijeni.
 
-### Uredni i drugi formati
-
-Uredni format nije jedini način na koji se tokenizirani tekst može zapisati. Mnogi paketi za analizu teksta koriste druge formate. **Korpus** je objekt koji sadrži zbirku dokumenata zajedno s njihovim metapodacima, a koriste ga, primjerice, paketi `quanteda` i `tm`. **Matrica dokumenata i pojmova** (engl. *document-term matrix*) tablica je u kojoj je svaki redak jedan dokument, svaki stupac jedan pojam, a u ćelijama je broj pojavljivanja pojma u dokumentu. Takva se matrica koristi u mnogim statističkim postupcima, primjerice u tematskom modeliranju. Budući da se većina pojmova ne pojavljuje u većini dokumenata, gotovo su sve ćelije matrice nule. Zato se matrica obično zapisuje kao rijetka matrica (engl. *sparse matrix*) u kojoj se spremaju samo vrijednosti različite od nule.
-
-Paket `tidytext` sadrži funkcije za pretvaranje između urednog formata i tih formata. Funkcija `cast_sparse()` od urednog formata stvara rijetku matricu. Prije toga funkcijom `count()` brojimo koliko se puta svaka riječ pojavljuje na svakoj stranici. Prvi argument funkcije `cast_sparse()` stupac je s dokumentima, drugi stupac s pojmovima, a treći stupac s vrijednostima. Funkcija `dim()` vraća broj redaka i stupaca matrice, odnosno broj stranica i broj različitih riječi.
-
-```{r}
-# Rijetka matrica dokumenata i pojmova
-phr_matrix <- phr_tokens_clean |>
-  count(page, word) |>
-  cast_sparse(page, word, n)
-
-# Broj dokumenata i broj pojmova
-dim(phr_matrix)
-```
-
-Slične funkcije postoje i za druge formate. Funkcija `cast_dtm()` stvara matricu dokumenata i pojmova za paket `tm`, a funkcija `cast_dfm()` za paket `quanteda`. Funkcija `tidy()` radi obrnuto i takve objekte vraća u uredni format. Tako se u istoj analizi mogu kombinirati alati iz različitih paketa.
-
 ## Uklanjanje zaustavnih riječi
 
 Tekst u obliku jednog tokena po retku može se lako obrađivati i vizualizirati. Ipak, u analizi je često poželjno ukloniti riječi koje su iznimno česte, a malo govore o sadržaju teksta, poput *the*, *of* ili *to*. Takve riječi nazivaju se **zaustavne riječi** (engl. *stop words*). To su uglavnom veznici, prijedlozi, članovi, zamjenice i pomoćni glagoli koji povezuju dijelove rečenice, ali ne nose specifično značenje. Uklanjaju se kako bi se analiza usmjerila na riječi koje više govore o sadržaju.
 
-Paket `tidytext` sadrži skup podataka `stop_words` s popisom engleskih zaustavnih riječi iz tri rječnika (`onix`, `SMART` i `snowball`). Rječnici su različitih veličina, što se vidi kad funkcijom `count()` prebrojimo riječi u svakome od njih.
-
-```{r}
-# Broj zaustavnih riječi u svakom rječniku
-stop_words |>
-  count(lexicon)
-```
-
-Zaustavne riječi iz tokeniziranog teksta uklanjamo funkcijom `anti_join()` iz paketa `dplyr`. Ona zadržava samo one retke prvog podatkovnog okvira koji nemaju odgovarajući redak u drugom, odnosno samo one riječi koje se ne nalaze na popisu zaustavnih riječi. Argumentom `by = "word"` navodimo da se podatkovni okviri uspoređuju prema stupcu `word`. Ispravci iz prethodnog koraka ovdje dolaze do izražaja. Da nismo ispravili *tlhe*, *anid* i *tho*, te bi pogrešno prepoznate zaustavne riječi ostale u tekstu.
+Paket `tidytext` sadrži skup podataka `stop_words` s popisom engleskih zaustavnih riječi iz tri rječnika (`onix`, `SMART` i `snowball`). Zaustavne riječi iz tokeniziranog teksta uklanjamo funkcijom `anti_join()` iz paketa `dplyr`. Ona zadržava samo one retke prvog podatkovnog okvira koji nemaju odgovarajući redak u drugom, odnosno samo one riječi koje se ne nalaze na popisu zaustavnih riječi. Argumentom `by = "word"` navodimo da se podatkovni okviri uspoređuju prema stupcu `word`. Ispravci iz prethodnog koraka ovdje dolaze do izražaja. Da nismo ispravili *tlhe*, *anid* i *tho*, te bi pogrešno prepoznate zaustavne riječi ostale u tekstu.
 
 ```{r}
 # Uklanjanje zaustavnih riječi

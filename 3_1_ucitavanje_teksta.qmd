@@ -23,7 +23,7 @@ U ovom ćemo poglavlju sve postupke pokazati na tekstovima o **Grimmovim bajkama
 
 ## Odakle dolaze tekstovi
 
-Najjednostavniji su put do teksta gotovi korpusi koji dolaze u R paketima. Paket `janeaustenr`, primjerice, sadrži romane Jane Austen, a paket `quanteda` inauguracijske govore američkih predsjednika pa se takvi tekstovi učitavaju jednom naredbom, bez traženja i preuzimanja datoteka. Paket `gutenbergr` omogućuje pristup djelima u javnoj domeni s Project Gutenberga. Njime se knjige preuzimaju prema broju e-knjige, a paket pritom sam uklanja zaglavlje i podnožje s napomenama o licenci koje nisu dio teksta.
+Najjednostavniji su put do teksta gotovi korpusi koji dolaze u R paketima. Paket `janeaustenr`, primjerice, sadrži romane Jane Austen, a paket `quanteda` inauguracijske govore američkih predsjednika, pa se takvi tekstovi učitavaju jednom naredbom, bez traženja i preuzimanja datoteka. Paket `gutenbergr` omogućuje pristup djelima u javnoj domeni s Project Gutenberga. Njime se knjige preuzimaju prema broju e-knjige, a paket pritom sam uklanja zaglavlje i podnožje s napomenama o licenci koje nisu dio teksta.
 
 ```{r}
 #| eval: false
@@ -39,11 +39,11 @@ Gotovi korpusi ipak pokrivaju tek malen dio onoga što istraživače zanima pa t
 Ako je tekst spremljen kao obična tekstna datoteka, u formatu .txt, u kojem se tekstualni podaci najčešće i čuvaju, u R se može učitati funkcijom `readLines()` kojoj se kao argument zadaje putanja do datoteke.
 
 ::: {.callout-note title="Napomena"}
-Putanju do datoteke u R-u možete zapisati na nekoliko načina, ovisno o operacijskom sustavu (Windows, macOS ili Linux) i organizaciji projekta. Najjednostavnije je zapisati je kao znakovni niz. U Windowsu se mape odvajaju obrnutom kosom crtom (`\`), no ona u R-u ima posebno značenje pa je treba udvostručiti (`\\`) ili umjesto nje koristiti kosu crtu (`/`) koja radi na svim operacijskim sustavima. Putanja se tako može zapisati kao:
+Putanju do datoteke u R-u može se zapisati na nekoliko načina, ovisno o operacijskom sustavu (Windows, macOS ili Linux) i organizaciji projekta. Najjednostavnije je zapisati je kao znakovni niz. U Windowsu se mape odvajaju obrnutom kosom crtom (`\`), no ona u R-u ima posebno značenje pa je treba udvostručiti (`\\`) ili umjesto nje koristiti kosu crtu (`/`) koja radi na svim operacijskim sustavima. Putanja se tako može zapisati kao:
 
 `"C:\\Users\\Ime\\Dokumenti\\datoteka.txt"` ili kao `"C:/Users/Ime/Dokumenti/datoteka.txt"`
 
-Osim apsolutnih, mogu se koristiti i relativne putanje koje R tumači u odnosu na radni direktorij, a on se provjerava funkcijom `getwd()`. Ako se datoteka nalazi u mapi `podaci` unutar radnog direktorija, dovoljno je napisati `"podaci/datoteka.txt"`. Znak `~` označava korisnikovu početnu mapu pa putanja poput `"~/podaci/datoteka.txt"` nije relativna u odnosu na projekt i na tuđem računalu najčešće neće raditi.
+Osim apsolutnih, mogu se koristiti i relativne putanje koje R tumači u odnosu na radni direktorij, a on se provjerava funkcijom `getwd()`. Ako se datoteka nalazi u mapi `data` unutar radnog direktorija, dovoljno je napisati `"data/datoteka.txt"`. Znak `~` označava korisnikovu početnu mapu pa putanja poput `"~/podaci/datoteka.txt"` nije relativna u odnosu na projekt i na tuđem računalu najčešće neće raditi.
 :::
 
 Tekst Grimmovih bajki preuzimamo s Project Gutenberga kao običnu tekstnu datoteku, zajedno sa zaglavljem i podnožjem s napomenama o licenci i spremamo u mapu `data`.
@@ -90,7 +90,7 @@ Cijela je knjiga sada jedan niz od više od pola milijuna znakova u kojem su pri
 
 ### Kodiranje znakova
 
-Pri učitavanju teksta može se pojaviti problem s neprepoznatim znakovima koji se u tekstu prikazuju kao � ili kao neobični nizovi poput `\x92`. Uzrok je u tome što sadržaj tekstne datoteke nisu „čista slova”, nego niz bajtova, a koji bajt odgovara kojem znaku određuje **kodiranje znakova** (engl. *character encoding*). Da bi se sva poznata slova, simboli i emojiji mogli zapisati na isti način, predložen je standard Unicode, ali i on zahtijeva neki oblik digitalnog zapisa od kojih je danas najrašireniji **UTF-8**. UTF-8 standard je za internetske stranice, a koriste ga i novije verzije R-a, RStudio i paket `stringr`. Starije datoteke iz sustava Windows i mnoge e-knjige, međutim, često su kodirane u obliku Windows-1252 za zapadnoeuropske jezike ili Windows-1250 za srednjoeuropske jezike, uključujući hrvatski. Ako R datoteku pročita pod pogrešnim kodiranjem, pojedine bajtove ne može ispravno protumačiti pa se u tekstu pojavljuju neobični znakovi. Preporuka je zato jednostavna, a to je da u R-u svi tekstovi budu kodirani u obliku UTF-8, bilo tako da ih učitamo iz datoteka kodiranih u tom obliku, bilo tako da ih pri učitavanju pretvorimo iz poznatog kodiranja.
+Pri učitavanju teksta može se pojaviti problem s neprepoznatim znakovima koji se u tekstu prikazuju kao � ili kao neobični nizovi poput `\x92`. Uzrok je u tome što sadržaj tekstne datoteke nisu „čista slova”, nego niz bajtova, a koji bajt odgovara kojem znaku određuje **kodiranje znakova** (engl. *character encoding*). Da bi se sva poznata slova, simboli i emojiji mogli zapisati na isti način, predložen je standard unicode, ali i on zahtijeva neki oblik digitalnog zapisa od kojih je danas najrašireniji **UTF-8**. UTF-8 je standard za internetske stranice, a koriste ga i novije verzije R-a, RStudio i paket `stringr`. Starije datoteke iz sustava Windows i mnoge e-knjige, međutim, često su kodirane u obliku Windows-1252 za zapadnoeuropske jezike ili Windows-1250 za srednjoeuropske jezike, uključujući hrvatski. Ako R datoteku pročita pod pogrešnim kodiranjem, pojedine bajtove ne može ispravno protumačiti pa se u tekstu pojavljuju neobični znakovi. Preporuka je zato jednostavna, a to je da u R-u svi tekstovi budu kodirani u obliku UTF-8, bilo tako da ih učitamo iz datoteka kodiranih u tom obliku, bilo tako da ih pri učitavanju pretvorimo iz poznatog kodiranja.
 
 Prije daljnje obrade zato je dobro provjeriti kodiranje datoteke. Funkcija `guess_encoding()` iz paketa `readr` procjenjuje najvjerojatnija kodiranja i uz svako navodi stupanj pouzdanosti. Riječ je o procjeni, a ne o jamstvu pa rezultat valja provjeriti pregledom teksta.
 
@@ -99,7 +99,7 @@ Prije daljnje obrade zato je dobro provjeriti kodiranje datoteke. Funkcija `gues
 readr::guess_encoding("data/Grimms_Fairy_Tales.txt")
 ```
 
-Funkcija s potpunom pouzdanošću procjenjuje da je datoteka kodirana u obliku UTF-8 pa je ne treba pretvarati. Primijetimo da funkciju pozivamo zajedno s imenom paketa, kao `readr::guess_encoding()`. Paket `rvest`, koji ćemo koristiti u nastavku poglavlja, ima istoimenu, ali zastarjelu funkciju pa bi se nakon njegova učitavanja pozvala ona, a ona za istu datoteku daje drugačiju i pogrešnu procjenu.
+Funkcija s potpunom pouzdanošću procjenjuje da je datoteka kodirana u obliku UTF-8 pa je ne treba pretvarati. Primijetimo da funkciju pozivamo zajedno s imenom paketa, kao `readr::guess_encoding()`. Paket `rvest`, koji ćemo koristiti u nastavku poglavlja, ima istoimenu, ali zastarjelu funkciju pa bi se nakon njegova učitavanja pozvala ona koja za istu datoteku daje drugačiju i pogrešnu procjenu.
 
 Kako izgleda tekst učitan pod pogrešnim kodiranjem, možemo pokazati tako da jedan redak Grimmovih bajki spremimo u privremenu datoteku kodiranu u obliku Windows-1252, a zatim je učitamo. Funkcija `tempfile()` pritom stvara putanju do privremene datoteke koja se briše kad zatvorimo R, a funkcija `iconv()` pretvara redak u kodiranje Windows-1252.
 
@@ -172,7 +172,7 @@ Rad s mnogo različitih paketa i njihovim različitim rezultatima može biti zam
 
 ### Učitavanje više datoteka odjednom
 
-U istraživanjima se korpus rijetko sastoji od jedne datoteke. Transkripti intervjua, novinski članci ili saborski govori najčešće su spremljeni kao zasebne datoteke u jednoj mapi pa ih treba učitati sve odjednom. Funkciji `readtext()` putanju tada možemo zadati s uzorkom poput `"intervjui/*.txt"` pa će učitati sve datoteke s nastavkom .txt iz mape `intervjui`. Funkcija može pretraživati i podmape te učitati sve datoteke iz arhive ZIP, a svaku datoteku učitava prema njezinoj vrsti pa u istoj mapi mogu biti i datoteke različitih vrsta. Argumentom `encoding` može se zadati i kodiranje datoteka.
+U istraživanjima se korpus rijetko sastoji od jedne datoteke, nego su tekstovi najčešće spremljeni kao zasebne datoteke u jednoj mapi pa ih treba učitati sve odjednom. Funkciji `readtext()` putanju tada možemo zadati s uzorkom poput `"intervjui/*.txt"` pa će učitati sve datoteke s nastavkom .txt iz mape `intervjui`. Funkcija može pretraživati i podmape te učitati sve datoteke iz arhive ZIP, a svaku datoteku učitava prema njezinoj vrsti pa u istoj mapi mogu biti i datoteke različitih vrsta. Argumentom `encoding` može se zadati i kodiranje datoteka.
 
 ```{r}
 #| eval: false
@@ -217,9 +217,9 @@ HTML dokument sastoji se od **elemenata**. Element obično počinje početnom oz
 </html>
 ```
 
-Iz ovog se primjera vide tri važne osobine HTML-a. Prvo, elementi imaju značenje pa oznaka `<h1>` označava naslov prve razine (postoje i oznake od `<h2>` do `<h6>`), oznaka `<p>` odlomak, `<a>` poveznicu, `<b>` podebljani tekst, `<table>` tablicu, a `<div>` i `<section>` općenite odjeljke kojima se sadržaj grupira. Svaka stranica mora imati element `<html>`, a on dva elementa, `<head>` u kojem su podaci o stranici, poput naslova u kartici preglednika, i `<body>` u kojem je sadržaj koji vidimo u pregledniku.
+Iz ovog se primjera vide tri važne osobine HTML-a. Prvo, elementi imaju značenje pa oznaka `<h1>` označava naslov prve razine (postoje i oznake od `<h2>` do `<h6>`), oznaka `<p>` odlomak, `<a>` poveznicu, `<b>` podebljani tekst, `<table>` tablicu, a `<div>` i `<section>` općenite odjeljke kojima se sadržaj grupira. Svaka stranica mora imati element `<html>`, a on dva elementa, `<head>` u kojem su podaci o stranici, poput naslova u kartici preglednika i `<body>` u kojem je sadržaj koji vidimo u pregledniku.
 
-Drugo, elementi su ugniježđeni. Element `<b>` nalazi se unutar elementa `<p>`, koji se nalazi unutar elementa `<body>`, a on unutar elementa `<html>`. HTML dokument zato ima strukturu stabla u kojoj svaki element ima svog „roditelja” i može imati „djecu”.
+Drugo, elementi su ugniježđeni. Element `<b>` nalazi se unutar elementa `<p>` koji se nalazi unutar elementa `<body>`, a on unutar elementa `<html>`. HTML dokument zato ima strukturu stabla u kojoj svaki element ima svog „roditelja” i može imati „djecu”.
 
 Treće, elementi mogu imati **atribute** koji se pišu u početnoj oznaci, u obliku `ime="vrijednost"`. Atribut `href` elementa `<a>` sadrži, primjerice, adresu na koju poveznica vodi. Za preuzimanje sadržaja posebno su važni atributi `class` i `id`. Atribut `class` označava skupinu elemenata iste vrste pa više elemenata može imati istu klasu, a atribut `id` jedinstveno označava jedan element na stranici.
 
@@ -281,9 +281,9 @@ Ako se podaci na stranici nalaze u tablici, izvlačimo ih funkcijom `html_table(
 # Pojednostavljena stranica s tablicom
 tablica <- minimal_html('
   <table>
-    <tr><th>Bajka</th><th>Broj odlomaka</th></tr>
-    <tr><td>Rapunzel</td><td>12</td></tr>
-    <tr><td>Hansel and Gretel</td><td>15</td></tr>
+    <tr><th>Broj odlomka</th><th>Broj odlomaka</th></tr>
+    <tr><td>1</td><td>12</td></tr>
+    <tr><td>3</td><td>15</td></tr>
   </table>
 ')
 
@@ -385,11 +385,11 @@ Opisani postupak radi na stranicama čiji se sadržaj nalazi izravno u HTML-u ko
 
 Prije nego što počnemo preuzimati sadržaj s neke stranice, trebamo se zapitati smijemo li to učiniti i kako to učiniti a da nikome ne naštetimo. Pravna je situacija složena i razlikuje se od zemlje do zemlje, a ni sudske odluke nisu dosljedne. Većina poznatih sudskih sporova ticala se preuzimanja u komercijalne svrhe pa je ponovno objavljivanje tuđeg sadržaja radi zarade mnogo ozbiljnije pitanje od preuzimanja stranica za istraživanje. Kao opće pravilo vrijedi da je preuzimanje vjerojatno dopušteno ako su podaci javni, ako nisu osobni i ako su činjenični, a te su tri odrednice povezane s uvjetima korištenja stranice, zaštitom osobnih podataka i autorskim pravom.
 
-Mnoge stranice imaju **uvjete korištenja** (engl. *terms of service*) koji često zabranjuju automatizirano preuzimanje sadržaja. U Europi su sudovi pritom presuđivali da su takvi uvjeti obvezujući čak i kad ih korisnik nije izričito prihvatio. Pri preuzimanju osobnih podataka, poput imena, adresa e-pošte, brojeva telefona ili datuma rođenja, treba biti iznimno oprezan, čak i kad su podaci javno dostupni jer Europa ima vrlo stroge propise o njihovu prikupljanju i pohrani. Konačno, tekst je u pravilu zaštićen **autorskim pravom**, za razliku od samih činjenica, a u Europi su posebno zaštićene i baze podataka.
+Mnoge stranice imaju uvjete korištenja koji često zabranjuju automatizirano preuzimanje sadržaja. U Europi su sudovi pritom presuđivali da su takvi uvjeti obvezujući čak i kad ih korisnik nije izričito prihvatio. Pri preuzimanju osobnih podataka, poput imena, adresa e-pošte, brojeva telefona ili datuma rođenja, treba biti iznimno oprezan, čak i kad su podaci javno dostupni jer EU ima vrlo stroge propise o njihovu prikupljanju i pohrani. Konačno, tekst je u pravilu zaštićen **autorskim pravom**, za razliku od samih činjenica, a u Europi su posebno zaštićene i baze podataka.
 
 Mnoge stranice u svom korijenskom direktoriju imaju i datoteku **robots.txt** u kojoj navode koje dijelove stranice automatizirani programi smiju preuzimati, a koje ne smiju. Ta datoteka nema zakonsku snagu i ne sprječava preuzimanje, nego je preporuka vlasnika stranice, ali je svakako treba poštovati. Datoteka se nalazi na adresi koja se sastoji od adrese stranice i nastavka `/robots.txt`, a pravila su u njoj zapisana tako da redak `User-agent` označava program na koji se pravila odnose, a pri čemu zvjezdica označava sve programe, a retci `Disallow` i `Allow` dijelove stranice koje taj program ne smije, odnosno smije preuzimati. Redak `Crawl-delay` traži da program između dva zahtjeva pričeka zadani broj sekundi.
 
-Uz to, pri preuzimanju sadržaja treba se ponašati pristojno. Kad god je moguće, podatke treba preuzimati preko programskog sučelja ili ih zatražiti od vlasnika, a stranice preuzimati samo kad drugog načina nema. Treba ostati prepoznatljiv, odnosno u zahtjevu navesti tko preuzima sadržaj i kako ga se može kontaktirati, a promet treba svesti na najmanju moguću mjeru pa svaku stranicu treba preuzeti samo jednom i preuzimati samo ono što nam je doista potrebno. Ako preuzimamo mnogo stranica, između dvaju zahtjeva treba pričekati, za što možemo koristiti funkciju `Sys.sleep()` koja zaustavlja izvršavanje koda na zadani broj sekundi. Isto to automatski čini paket `polite` koji poštuje pravila iz datoteke robots.txt, čeka između zahtjeva i pamti već preuzete stranice pa istu stranicu nikada ne preuzima dvaput.
+Uz to, pri preuzimanju sadržaja treba se ponašati pristojno. Kad god je moguće, podatke treba preuzimati preko programskog sučelja ili ih zatražiti od vlasnika, a stranice preuzimati samo kad drugog načina nema. Treba ostati prepoznatljiv, odnosno u zahtjevu navesti tko preuzima sadržaj i kako ga se može kontaktirati, a promet treba svesti na najmanju moguću mjeru pa svaku stranicu treba preuzeti samo jednom i preuzimati samo ono što nam je doista potrebno. Ako preuzimamo mnogo stranica, između dva zahtjeva treba pričekati, za što možemo koristiti funkciju `Sys.sleep()` koja zaustavlja izvršavanje koda na zadani broj sekundi. Isto to automatski čini paket `polite` koji poštuje pravila iz datoteke robots.txt, čeka između zahtjeva i pamti već preuzete stranice pa istu stranicu nikada ne preuzima dvaput.
 
 ```{r}
 #| eval: false
@@ -422,7 +422,7 @@ Gutendex je otvoreno programsko sučelje koje vraća podatke o knjigama s Projec
 # Zahtjev za podatke o Grimmovim bajkama
 odgovor_gutendex <- request("https://gutendex.com/books") |>
   req_url_path_append("2591") |>
-  req_user_agent("Racunalna obrada teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u za drustvene znanosti") |>
   req_perform()
 
 # Spremanje odgovora u datoteku
@@ -464,7 +464,7 @@ Parametre zahtjeva zadajemo funkcijom `req_url_query()`. Sučelje Gutendex ima, 
 # Pretraživanje knjiga braće Grimm na engleskom
 odgovor_pretraga <- request("https://gutendex.com/books") |>
   req_url_query(search = "grimm", languages = "en") |>
-  req_user_agent("Racunalna obrada teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u za drustvene znanosti") |>
   req_perform()
 
 # Spremanje odgovora u datoteku
@@ -508,7 +508,7 @@ Sada imamo sve što nam treba da preuzmemo tekst knjige. Na dobivenu adresu šal
 #| eval: false
 # Preuzimanje teksta knjige s dobivene adrese
 tekst_knjige <- request(adresa_teksta) |>
-  req_user_agent("Racunalna obrada teksta u R-u") |>
+  req_user_agent("Racunalna obrada teksta u R-u za drustvene znanosti") |>
   req_perform() |>
   resp_body_string()
 
@@ -569,7 +569,7 @@ hansel_gretel_tekst |>
 
 ### Programsko sučelje s ključem
 
-Mnoga programska sučelja traže da se korisnik registrira, a zauzvrat dobiva **ključ** (engl. *API key*), odnosno niz znakova koji se šalje uz svaki zahtjev i po kojem sučelje prepoznaje tko ga koristi. Pomoću ključa vlasnik sučelja može ograničiti broj zahtjeva, primjerice na određen broj u sekundi ili u danu, i prepoznati korisnike koji ta ograničenja ne poštuju. Ta ograničenja treba poštovati, a svrhu za koju koristimo sučelje dobro je opisati već pri registraciji.
+Mnoga programska sučelja traže da se korisnik registrira, a zauzvrat dobiva **ključ** (engl. *API key*), odnosno niz znakova koji se šalje uz svaki zahtjev i po kojem sučelje prepoznaje tko ga koristi. Pomoću ključa vlasnik sučelja može ograničiti broj zahtjeva, primjerice na određen broj u sekundi ili određen broj u danu te prepoznati korisnike koji ta ograničenja ne poštuju. Ta ograničenja treba poštovati, a svrhu za koju koristimo sučelje dobro je opisati već pri registraciji.
 
 Kao primjer koristit ćemo programsko sučelje novina The Guardian preko kojeg se mogu pretraživati i preuzimati njihovi članci. Ključ za nekomercijalnu upotrebu dobiva se besplatno nakon registracije na stranici *The Guardian Open Platform*, a uvjete korištenja i ograničenja broja zahtjeva treba provjeriti u dokumentaciji sučelja.
 
@@ -637,7 +637,7 @@ clanci <- tibble(clanak = odgovor$response$results) |>
 clanci
 ```
 
-U podatkovnom okviru clanci tekst svakog članka nalazi se u stupcu bodyText. Sučelje ga vraća samo zato što smo u zahtjevu zadali parametar `show-fields = "bodyText"`. Bez tog parametra odgovor sadrži samo naslov, datum, adresu i druge podatke o članku, ali ne i njegov tekst. Polje `bodyText` sadrži čisti tekst članka, bez oznaka HTML, pa ga možemo odmah koristiti u analizi. Tekst pojedinog članka dohvaćamo kao i svaku drugu vrijednost iz stupca podatkovnog okvira pa tekst prvog članka dobivamo s `clanci$bodyText[1]`. Budući da su članci dugi, a i zaštićeni autorskim pravom, ispisujemo samo naslov, datum i početak teksta prvog članka.
+U podatkovnom okviru `clanci` tekst svakog članka nalazi se u stupcu `bodyText`. Sučelje ga vraća samo zato što smo u zahtjevu zadali parametar `show-fields = "bodyText"`. Bez tog parametra odgovor sadrži samo naslov, datum, adresu i druge podatke o članku, ali ne i njegov tekst. Polje `bodyText` sadrži čisti tekst članka, bez oznaka HTML, pa ga možemo odmah koristiti u analizi. Tekst pojedinog članka dohvaćamo kao i svaku drugu vrijednost iz stupca podatkovnog okvira pa tekst prvog članka dobivamo s `clanci$bodyText[1]`. Budući da su članci dugi, a i zaštićeni autorskim pravom, ispisujemo samo naslov, datum i početak teksta prvog članka.
 
 ```{r}
 # Naslov i datum objave prvog članka
@@ -708,6 +708,6 @@ clanci <- tibble(clanak = map(stranice, \(s) s$response$results) |> list_flatten
 nrow(clanci)
 ```
 
-Funkcija `map2()` iz paketa `purrr` za svaki par broja stranice i naziva datoteke šalje jedan zahtjev, sprema odgovor u datoteku i vraća ga kao listu, pa je rezultat lista odgovora sa svih pet stranica. Funkcijom `list_flatten()` popise članaka s pojedinih stranica spajamo u jedan popis, koji zatim pretvaramo u podatkovni okvir na isti način kao i prije. Ako rezultata ima manje od pet stranica, onda sučelje za nepostojeće stranice javlja pogrešku pa broj stranica treba uskladiti s vrijednošću `odgovor$response$pages`.
+Funkcija `map2()` iz paketa `purrr` za svaki par broja stranice i naziva datoteke šalje jedan zahtjev, sprema odgovor u datoteku i vraća ga kao listu pa je rezultat lista odgovora sa svih pet stranica. Funkcijom `list_flatten()` popise članaka s pojedinih stranica spajamo u jedan popis, koji zatim pretvaramo u podatkovni okvir na isti način kao i prije. Ako rezultata ima manje od pet stranica, onda sučelje za nepostojeće stranice javlja pogrešku pa broj stranica treba uskladiti s vrijednošću `odgovor$response$pages`.
 
 Tekstovi preuzeti preko programskog sučelja zaštićeni su autorskim pravom kao i svi drugi novinski članci. Uvjeti korištenja sučelja određuju što s njima smijemo činiti pa ih valja pročitati prije nego što preuzete tekstove objavimo ili podijelimo s drugima.

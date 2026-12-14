@@ -4,8 +4,10 @@ project:
 
 book:
   title: "Računalna obrada teksta u R-u za društvene znanosti"
+  subtitle: "Priručnik za društvene znanstvenike"
   author: "Alen Husnjak"
-  date: "Zagreb, prosinac 2026."
+  date-format: "[Zagreb,] MMMM YYYY."
+  date: "2026-12-01"
   cover-image: rotR.svg
   favicon: rotR.svg
   site-url: https://alen-hu.github.io/racunalna-obrada-teksta-r/
@@ -16,7 +18,7 @@ book:
     foreground: "#ffffff"
     border: "#dddddd"
     left: "© 2026 Alen Husnjak · Tekst [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hr) · Kod [MIT](https://github.com/alen-hu/racunalna-obrada-teksta-r/blob/main/LICENSE)"
-    right: "Izrađeno u [R-u](https://www.r-project.org/) i [Quartu](https://quarto.org/)"
+    right: "Izrađeno u [R](https://www.r-project.org/)-u i [Quartu](https://quarto.org/)"
   chapters:
     - index.qmd
     - part: "UVOD U OBRADU PRIRODNOG JEZIKA"
@@ -70,8 +72,11 @@ license: "CC BY-NC-SA"
 
 language:
   title-block-author-single: "Autor"
-  title-block-published: "Objavljeno"
+  title-block-published: "Izdanje"
   appendix-title: "Dodaci"
+  other-links-title: "Poveznice"
+  repo-action-links-issue: "Prijavi problem"
+  toc-title-document: "Sadržaj poglavlja"
 
 format:
   html:
@@ -85,6 +90,8 @@ format:
     number-depth: 5
     smooth-scroll: true
     theme: cosmo
+    code-block-bg: "#F6E9EE"
+    code-block-border-left: "#8B475D"
     other-links:
       - text: GitHub
         icon: github

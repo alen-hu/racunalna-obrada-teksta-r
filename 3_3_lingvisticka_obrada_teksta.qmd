@@ -13,7 +13,7 @@ library(udpipe)
 library(textstem)
 ```
 
-U prethodnom poglavlju tekst smo podijelili na riječi, uklonili zaustavne riječi i riječi sveli na rječnički oblik. Pritom nismo znali ništa o tome kakvu ulogu pojedina riječ ima u rečenici. Lematizacija rječnikom je zato riječ *born* svela na glagol *bear*, a riječ *united* iz naziva *United States* na glagol *unite*. **Lingvistička obrada teksta** tekstu dodaje jezične podatke. Za svaku riječ određuje kojoj vrsti riječi pripada, koji je njezin rječnički oblik u danom kontekstu i koja su njezina morfološka obilježja, poput broja ili vremena. Za svaku rečenicu određuje i kako su riječi u njoj međusobno povezane, primjerice koja je riječ subjekt, a koja predikat.
+U prethodnom poglavlju tekst smo podijelili na riječi, uklonili zaustavne riječi i riječi sveli na rječnički oblik. Pritom nismo znali ništa o tome kakvu ulogu pojedina riječ ima u rečenici. Lematizacija je riječ *born* svela na glagol *bear*, a riječ *united* iz naziva *United States* na glagol *unite*. **Lingvistička obrada teksta** tekstu dodaje jezične podatke. Za svaku riječ određuje kojoj vrsti riječi pripada, koji je njezin rječnički oblik u danom kontekstu i koja su njezina morfološka obilježja, poput broja ili vremena. Za svaku rečenicu određuje i kako su riječi u njoj međusobno povezane, primjerice koja je riječ subjekt, a koja predikat.
 
 Za sociološku analizu teksta lingvistička obrada najčešće je pomoćni korak. Njome se tekst može suziti na imenice i pridjeve koji najviše govore o sadržaju ili se iz njega mogu izdvojiti akteri i radnje koje im se pripisuju. U ovom poglavlju zato obrađujemo samo osnove. Pokazat ćemo kako se tekst označava, kako se razlikuju lematizacija rječnikom i lematizacija u kontekstu te kako se koriste vrste riječi i odnosi među riječima.
 
@@ -57,7 +57,7 @@ Među riječima koje ovise o predikatu sustav UD razlikuje **temeljne argumente*
 
 ## Označavanje teksta
 
-Tekst knjige učitavamo funkcijom `read_lines()`. Poglavlje započinje rečenicom *Between me and the other world…*, a završava riječima *…the striving in the souls of black folk.* Funkcija `str_which()` vraća redni broj elementa vektora u kojem je pronađen uzorak, pa njome pronalazimo prvi i posljednji redak poglavlja. Pjesmu na početku poglavlja i sve ostale dijelove knjige time izostavljamo.
+Tekst knjige učitavamo funkcijom `read_lines()`. Poglavlje započinje rečenicom *Between me and the other world…*, a završava riječima *…the striving in the souls of black folk.* Funkcija `str_which()` vraća redni broj elementa vektora u kojem je pronađen uzorak pa njome pronalazimo prvi i posljednji redak poglavlja. Pjesmu na početku poglavlja i sve ostale dijelove knjige time izostavljamo.
 
 ```{r}
 # Prvi i posljednji redak prvog poglavlja
@@ -89,7 +89,7 @@ dubois_df
 
 Poglavlje ima 17 odlomaka. Dva od njih, sedmi i deveti, kratki su citati koje Du Bois navodi u tekstu.
 
-Model učitavamo funkcijom `udpipe_load_model()`, kojoj kao argument zadajemo putanju do preuzete datoteke. Tekst zatim označavamo funkcijom `udpipe_annotate()`. Argumentom `object` zadajemo model, argumentom `x` znakovni vektor s tekstovima, a argumentom `doc_id` oznake dokumenata, ovdje redne brojeve odlomaka. Funkcija u jednom koraku dijeli tekst na rečenice i riječi, određuje leme, vrste riječi i morfološka obilježja te provodi ovisnosnu analizu. Rezultat je poseban objekt koji funkcijom `as_tibble()` pretvaramo u podatkovni okvir.
+Model učitavamo funkcijom `udpipe_load_model()` kojoj kao argument zadajemo putanju do preuzete datoteke. Tekst zatim označavamo funkcijom `udpipe_annotate()`. Argumentom `object` zadajemo model, argumentom `x` znakovni vektor s tekstovima, a argumentom `doc_id` oznake dokumenata, ovdje redne brojeve odlomaka. Funkcija u jednom koraku dijeli tekst na rečenice i riječi, određuje lematizirane oblike riječi, vrste riječi i morfološka obilježja te provodi ovisnosnu analizu. Rezultat je poseban objekt koji funkcijom `as_tibble()` pretvaramo u podatkovni okvir.
 
 ```{r}
 # Učitavanje jezičnog modela
@@ -111,26 +111,18 @@ dubois_anno |>
 Rezultat je podatkovni okvir s jednim tokenom po retku, odnosno u urednom formatu koji smo upoznali u prethodnom poglavlju. Zato se s njim radi istim funkcijama paketa `dplyr`. Za razliku od funkcije `unnest_tokens()`, interpunkcija ostaje u tekstu kao zaseban token, a velika slova se zadržavaju. Najvažniji su stupci sljedeći:
 
 - `doc_id` - oznaka dokumenta (ovdje redni broj odlomka),
-
 - `sentence_id` - redni broj rečenice u dokumentu,
-
 - `token_id` - redni broj tokena u rečenici,
-
 - `token` - riječ ili interpunkcijski znak onako kako se pojavljuje u tekstu,
-
 - `lemma` - rječnički oblik riječi,
-
 - `upos` - vrsta riječi prema sustavu UD,
-
 - `feats` - morfološka obilježja,
-
 - `head_token_id` - redni broj tokena koji je glava ovog tokena (0 za korijen rečenice) i
-
 - `dep_rel` - vrsta ovisnosnog odnosa prema glavi.
 
-Već prvi retci pokazuju kakve podatke model dodaje. Riječ *is* ima lemu *be*, označena je kao glagol (`VERB`) i ima obilježja trećeg lica jednine sadašnjeg vremena. Budući da je glava rečenice, njezina je vrijednost u stupcu `head_token_id` 0, a u stupcu `dep_rel` `root`.
+Već prvi retci pokazuju kakve podatke model dodaje. Riječ *is* ima lematizirani oblik *be*, označena je kao glagol (`VERB`) i ima obilježja trećeg lica jednine sadašnjeg vremena. Budući da je glava rečenice, njezina je vrijednost u stupcu `head_token_id` 0, a u stupcu `dep_rel` `root`.
 
-Model je tekst podijelio i na rečenice. Funkcijom `distinct()` zadržavamo po jedan redak za svaku kombinaciju dokumenta i rečenice pa dobivamo broj rečenica. Duljinu rečenica dobivamo tako da funkcijom `count()` prebrojimo tokene u svakoj rečenici, bez interpunkcije, a funkcija `summary()` zatim sažima te duljine.
+Model je tekst podijelio i na rečenice. Funkcijom `distinct()` zadržavamo po jedan redak za svaku kombinaciju dokumenta i rečenice pa dobivamo broj rečenica. Duljinu rečenica dobivamo tako da funkcijom `count()` prebrojimo tokene u svakoj rečenici bez interpunkcije, a funkcija `summary()` zatim sažima te duljine.
 
 ```{r}
 # Broj rečenica
@@ -146,11 +138,11 @@ sentence_length <- dubois_anno |>
 summary(sentence_length$n)
 ```
 
-Poglavlje ima 109 rečenica. Polovina rečenica ima 26 riječi ili više, a najdulja ima više od stotinu riječi. Takve duge rečenice, povezane zarezima, točkama sa zarezom i crtama, obilježje su Du Boisova stila. Za model su teže od kratkih rečenica s interneta na kojima je naučen, pa je u njima i više pogrešaka.
+Poglavlje ima 109 rečenica. Polovina rečenica ima 26 riječi ili više, a najdulja ima više od stotinu riječi. Takve duge rečenice, povezane zarezima, točkama sa zarezom i crtama, obilježje su Du Boisova stila. Za model su teže od kratkih rečenica s interneta na kojima je naučen pa je u njima i više pogrešaka.
 
 ## Lematizacija i vrste riječi
 
-Funkcija `lemmatize_words()` iz paketa `textstem`, a koju smo koristili u prethodnom poglavlju, svaku riječ traži u rječniku i uvijek joj pripisuje istu lemu. Jezični model lemu određuje u kontekstu rečenice, zajedno s vrstom riječi. Razliku vidimo kad iste riječi lematiziramo na oba načina. Funkcijom `filter()` najprije uklanjamo interpunkciju, a zatim stvaramo stupac s riječju zapisanom malim slovima, stupac s lemom iz rječnika i stupac s lemom iz modela. Na kraju zadržavamo samo riječi kojima su dva postupka dala različite leme.
+Funkcija `lemmatize_words()` iz paketa `textstem`, a koju smo koristili u prethodnom poglavlju, svaku riječ traži u rječniku i uvijek joj pripisuje isti lematizirani oblik. Jezični model lematiziranu riječ određuje u kontekstu rečenice, zajedno s vrstom riječi. Razliku vidimo kad iste riječi lematiziramo na oba načina. Funkcijom `filter()` najprije uklanjamo interpunkciju, a zatim stvaramo stupac s riječju zapisanom malim slovima, stupac s lematiziranom riječi iz rječnika i stupac s lematiziranom riječi iz modela. Na kraju zadržavamo samo riječi kojima su dva postupka dala različite lematizirane oblike.
 
 ```{r}
 # Usporedba leme iz rječnika i leme iz jezičnog modela
@@ -172,7 +164,7 @@ lemma_comparison |>
   print(n = 40)
 ```
 
-Dva postupka daju različite leme za 229 od nešto više od 3.000 riječi. Najčešća je razlika kod zamjenica. U sustavu UD lema zamjenica *his* i *him* je *he*, a lema zamjenica *their* i *them* je *they*, dok ih rječnik ostavlja nepromijenjenima. Važnija je razlika kod riječi koje mogu biti različite vrste riječi. Riječ *striving*, koja se pojavljuje u naslovu poglavlja, rječnik uvijek svodi na glagol *strive*. Model je u većini slučajeva prepoznaje kao imenicu (`NOUN`) pa joj ostavlja oblik *striving*. Isto vrijedi za riječi *training* i *means*. Kad zadržimo samo retke s nekoliko takvih riječi vidi se da ista riječ u različitim rečenicama dobiva različitu vrstu riječi.
+Dva postupka daju različite lematizirane riječi za 229 od nešto više od 3.000 riječi. Najčešća je razlika kod zamjenica. U sustavu UD lema zamjenica *his* i *him* je *he*, a lema zamjenica *their* i *them* je *they*, dok ih rječnik ostavlja nepromijenjenima. Važnija je razlika kod riječi koje mogu biti različite vrste riječi. Riječ *striving*, koja se pojavljuje u naslovu poglavlja, rječnik uvijek svodi na glagol *strive*. Model je u većini slučajeva prepoznaje kao imenicu (`NOUN`) pa joj ostavlja oblik *striving*. Isto vrijedi za riječi *training* i *means*. Kad zadržimo samo retke s nekoliko takvih riječi vidi se da ista riječ u različitim rečenicama dobiva različitu vrstu riječi.
 
 ```{r}
 # Riječi koje u tekstu pripadaju različitim vrstama riječi
@@ -209,7 +201,7 @@ Popisi dobro sažimaju sadržaj poglavlja. Među imenicama su *world*, *ideal*, 
 
 ## Morfološka obilježja
 
-Morfološka obilježja zapisana su u stupcu `feats` kao jedan znakovni niz u kojem su parovi naziva i vrijednosti odvojeni okomitom crtom (`|`), a naziv i vrijednost znakom jednakosti (`=`). Takav zapis nije pogodan za analizu pa ga pretvaramo u uredni format, u kojem je jedno obilježje jedan redak. Funkcijom `filter()` najprije uklanjamo tokene bez obilježja, a funkcija `separate_longer_delim()` niz zatim dijeli na mjestima na kojima je okomita crta i svaki par stavlja u zaseban redak. Funkcija `separate_wider_delim()` svaki par dijeli na mjestu znaka jednakosti u dva stupca čija imena zadajemo argumentom `names`.
+Morfološka obilježja zapisana su u stupcu `feats` kao jedan znakovni niz u kojem su parovi naziva i vrijednosti odvojeni okomitom crtom (`|`), a naziv i vrijednost znakom jednakosti (`=`). Takav zapis nije pogodan za analizu pa ga pretvaramo u uredni format. Funkcijom `filter()` najprije uklanjamo tokene bez obilježja, a funkcija `separate_longer_delim()` niz zatim dijeli na mjestima na kojima je okomita crta i svaki par stavlja u zaseban redak. Funkcija `separate_wider_delim()` svaki par dijeli na mjestu znaka jednakosti u dva stupca čija imena zadajemo argumentom `names`.
 
 ```{r}
 # Morfološka obilježja u urednom formatu

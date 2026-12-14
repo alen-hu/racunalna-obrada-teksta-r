@@ -6,7 +6,7 @@ title-block-banner: "#8B475D"
 title-block-banner-color: "white"
 ---
 
-U prethodnom smo poglavlju govorili o tome što znači promatrati tekst kao podatak, kako računalo tekst pretvara u brojeve, koje zadatke istraživač pomoću teksta može obaviti i zašto rezultate uvijek treba provjeriti. Ti pojmovi mogu se činiti apstraktnima sve dok ne vidimo kako izgledaju u stvarnom istraživanju. Zato ćemo se u ovom poglavlju detaljnije zadržati na jednoj doktorskoj disertaciji iz sociologije koja na dobar način pokazuje kako se računalna analiza teksta može staviti u službu teorijskog pitanja, a ne obratno.
+U prethodnom smo poglavlju govorili o tome što znači promatrati tekst kao podatak, kako računalo tekst pretvara u brojeve, koje zadatke istraživač pomoću teksta može obaviti i zašto rezultate uvijek treba provjeriti. Ti pojmovi mogu se činiti apstraktnima sve dok ne vidimo kako izgledaju u stvarnom istraživanju. Zato ćemo se u ovom poglavlju detaljnije zadržati na jednoj doktorskoj disertaciji iz sociologije koja pokazuje kako se računalna analiza teksta može staviti u službu teorijskog pitanja, a ne obratno.
 
 Riječ je o disertaciji *Cultural change: Studying social interdependencies in public discourse with computational text analysis* koju je Anastasia Menshikova obranila na Institutu za analitičku sociologiju Sveučilišta u Linköpingu. Disertacija se sastoji od četiri zasebnih eseja. Svaki je esej autorica napisala u suradnji s drugim istraživačima, a uvodni dio povezuje ih u cjelinu tako što objašnjava teorijski okvir, podatke, metode i zajedničke zaključke. Sami eseji nisu dio javno dostupne verzije disertacije pa se u ovom poglavlju oslanjamo na ono što autorica o njima piše u uvodnom dijelu.
 
@@ -16,7 +16,7 @@ Disertaciju ne proučavamo zato što bi bila jedini ili najbolji primjer primjen
 
 Disertacija se bavi **kulturnom promjenom**, odnosno pitanjem kako i zašto se mijenjaju značenja, tumačenja i stavovi koje ljudi dijele. Kulturu je teško izravno promatrati, ali ona se vidi u javnom govoru pa autorica kulturnu promjenu proučava preko **javnog diskursa**. Javni diskurs ovdje je skup priča i tumačenja koji se o nekoj temi pojavljuju u određenom društvu i razdoblju. On nije djelo jednog autora, nego kolektivna pojava koja nastaje kad mnogo ljudi o istoj temi govori, piše i jedni drugima odgovara.
 
-Tema na kojoj autorica to proučava je imigracija u Švedskoj i, šire, u Europi između 2008. i 2020. godine. To je razdoblje u kojem se švedsko društvo u kratkom vremenu snažno promijenilo. Udio stanovnika rođenih izvan Švedske porastao je s otprilike 19 % u 2010. na gotovo 26 % u 2020. godini, a samo je 2015. godine u zemlji zatraženo više od 155000 azila. U isto vrijeme protuimigracijski Švedski demokrati porasli su sa 5,7 % glasova na izborima 2010. na 17,5 % na izborima 2018. godine, a imigracija je postala jedno od najvažnijih političkih pitanja. Prije 2015. godine imigraciju je kao jedno od najvažnijih društvenih pitanja navodilo oko 18 % ispitanika, a između 2015. i 2019. godine njih više od 43 %. Švedska je pritom i dalje među europskim zemljama u kojima su stavovi prema imigrantima najpozitivniji, a njihovo pogoršanje 2016. godine bilo je tek privremeno.
+Tema na kojoj autorica to proučava je imigracija u Švedskoj i, šire, u Europi između 2008. i 2020. godine. To je razdoblje u kojem se švedsko društvo u kratkom vremenu snažno promijenilo. Udio stanovnika rođenih izvan Švedske porastao je s otprilike 19 % u 2010. na gotovo 26 % u 2020. godini, a samo je 2015. godine u zemlji zatraženo više od 155000 azila. U isto vrijeme protuimigracijski Švedski demokrati porasli su s 5,7 % glasova na izborima 2010. na 17,5 % na izborima 2018. godine, a imigracija je postala jedno od najvažnijih političkih pitanja. Prije 2015. godine imigraciju je kao jedno od najvažnijih društvenih pitanja navodilo oko 18 % ispitanika, a između 2015. i 2019. godine njih više od 43 %. Švedska je pritom i dalje među europskim zemljama u kojima su stavovi prema imigrantima najpozitivniji, a njihovo pogoršanje 2016. godine bilo je tek privremeno.
 
 Uz izbjegličku krizu 2015. i 2016. godine, cijelo je desetljeće obilježio i niz džihadističkih terorističkih napada u Europi. Između 2010. i 2020. godine dogodila su se 133 takva napada u kojima je poginulo oko 400 ljudi, a među njima su i napadi u Parizu u studenom 2015., u Bruxellesu i Berlinu 2016. te u Manchesteru 2017. godine. Za istraživača su takvi događaji važni jer se dogode iznenada i izvana pa se mogu promatrati kao **prirodni eksperimenti**. Ako znamo kada se napad dogodio, možemo usporediti kako su ljudi govorili i što su mislili prije i poslije njega.
 
@@ -30,12 +30,81 @@ Disertacija se oslanja na dvije sociološke tradicije. **Analitička sociologija
 
 Odnos tih dviju razina može se prikazati pomoću modela koji se u sociologiji naziva **Colemanov brod**. Prema tom modelu, promjenu na razini društva ne objašnjavamo izravno drugom pojavom na razini društva, nego preko pojedinaca. Kriza ili teroristički napad događaju se na makrorazini, a do pojedinca dolaze kao vijest, rasprava ili osobno iskustvo. Pojedinac na to može odgovoriti tako da promijeni ono što misli ili govori, ali i tako da se uključi u raspravu ili se iz nje povuče. Zbroj takvih pojedinačnih odgovora zatim stvara promjenu u javnom diskursu, koju opažamo kao makroishod.
 
-```{mermaid}
-flowchart LR
-  A["Makrouvjeti<br/>kriza, napad, medijska pozornost"] -.->|"opažena povezanost"| D["Makroishod<br/>promjena javnog diskursa"]
-  A --> B["Pojedinac<br/>izloženost događaju"]
-  B --> C["Odgovor pojedinca<br/>promjena govora ili ulazak<br/>i izlazak iz rasprave"]
-  C --> D
+```{r}
+#| echo: false
+#| fig-width: 9
+#| fig-height: 4
+library(ggplot2)
+
+nodes <- data.frame(
+  x = c(0, 1.5, 4.5, 6),
+  y = c(2, 0, 0, 2),
+  label = c(
+    "Makrouvjeti\nkriza, napad,\nmedijska pozornost",
+    "Pojedinac\nizloženost\ndogađaju",
+    "Odgovor pojedinca\npromjena govora,\nulazak u raspravu\nili izlazak iz nje", 
+    "Makroishod\npromjena\njavnog diskursa"
+  )
+)
+
+edges <- data.frame(
+  x = c(0.35, 2.35, 5.0, 1.2), y = c(1.45, 0, 0.55, 2),
+  xend = c(1.15, 3.55, 5.65, 4.8), yend = c(0.55, 0, 1.45, 2),
+  type = c("uzrok", "uzrok", "uzrok", "opažena")
+)
+
+ggplot() +
+  geom_segment(
+    data = edges, aes(x, y,
+    xend = xend, yend = yend,
+    linetype = type),
+    arrow = arrow(length = unit(3, "mm"),
+    type = "closed"),
+    linewidth = 0.7,
+    colour = "#4A2433",
+    show.legend = FALSE
+  ) +
+  scale_linetype_manual(
+    values = c(uzrok = "solid",
+    opažena = "dashed")
+  ) +
+  annotate(
+    "label",
+    x = 3,
+    y = 2,
+    label = "opažena povezanost",
+    size = 4,
+    fill = "white",
+    label.size = 0,
+    colour = "#4A2433"
+  ) +
+  geom_label(
+    data = nodes,
+    aes(x, y, label = label),
+    size = 4.3,
+    lineheight = 0.95,
+    fill = "#F6E9EE",
+    colour = "#4A2433",
+    label.size = 0.6,
+    label.padding = unit(0.6, "lines")
+  ) +
+  annotate(
+    "text",
+    x = c(-1.05, -1.05),
+    y = c(2, 0),
+    label = c("razina\ndruštva", "razina\npojedinca"),
+    hjust = 1,
+    size = 3.8,
+    colour = "grey40",
+    fontface = "italic",
+    lineheight = 0.9
+  ) +
+  coord_cartesian(
+    xlim = c(-1.9, 6.8),
+    ylim = c(-0.6, 2.6),
+    clip = "off"
+  ) +
+  theme_void()
 ```
 
 Važno je i to da javni diskurs nije jedinstven prostor, nego se sastoji od više sfera koje su međusobno povezane. Autorica proučava četiri takve sfere, a to su veliki nacionalni mediji, korisnici internetskog foruma koji raspravljaju o imigraciji, politički angažirani korisnici Twittera, danas X-a, i ispitanici u reprezentativnim anketama. Postoje i druge sfere, poput političara, stranaka, društvenih pokreta i rubnih medija, ali one nisu predmet disertacije. Jedna sfera pritom može biti makrouvjet za drugu pa količina pozornosti koju mediji posvećuju imigraciji može, primjerice, oblikovati okruženje u kojem građani stvaraju i izražavaju svoje stavove.
@@ -44,7 +113,7 @@ Važno je i to da javni diskurs nije jedinstven prostor, nego se sastoji od viš
 
 Najvažnija teorijska ideja disertacije je da ista promjena na razini društva može nastati na dva različita načina. Zamislimo da nakon terorističkog napada na forumu poraste udio objava u kojima se imigracija povezuje sa sigurnošću. To se može dogoditi zato što su isti korisnici, koji su i prije pisali o imigraciji, počeli o njoj pisati drugačije, a takvu promjenu autorica naziva **promjenom unutar pojedinca**. Isti se rezultat ipak može dobiti i ako se korisnici uopće ne promijene, nego se u raspravu uključe novi korisnici koji su o imigraciji i prije razmišljali kao o pitanju sigurnosti, dok se dio dotadašnjih sudionika povuče. Tada govorimo o **promjeni sastava** sudionika rasprave.
 
-Ta razlika nije samo tehnička, nego ima teorijsku težinu. U sociologiji kulture dugo se raspravlja o tome je li kultura pojedinca fleksibilna ili stabilna. Prema jednom gledištu, ljudi lako mijenjaju svoja tumačenja i biraju ih iz kulturnog repertoara ovisno o situaciji, dok se prema drugom gledištu kultura usvaja rano u životu i kasnije se teško mijenja. Ankete o javnom mnijenju pritom pokazuju da se stavovi u društvu najčešće mijenjaju tako što starije generacije postupno zamjenjuju mlađe, a ne tako što pojedinci mijenjaju mišljenje. Na društvenim mrežama sličnu ulogu ima ulazak novih i odlazak starih korisnika, a disertacija promatra promjene koje se događaju u razdoblju od nekoliko tjedana. Ako želimo znati koje od tih dvaju objašnjenja vrijedi, moramo moći pratiti iste ljude kroz vrijeme, a za to su potrebni tekstovi za koje znamo tko ih je napisao.
+Ta razlika nije samo tehnička, nego ima teorijsku težinu. U sociologiji kulture dugo se raspravlja o tome je li kultura pojedinca fleksibilna ili stabilna. Prema jednom gledištu, ljudi lako mijenjaju svoja tumačenja i biraju ih iz kulturnog repertoara ovisno o situaciji, dok se prema drugom gledištu kultura usvaja rano u životu i kasnije se teško mijenja. Ankete o javnom mnijenju pritom pokazuju da se stavovi u društvu najčešće mijenjaju tako što starije generacije postupno zamjenjuju mlađe, a ne tako što pojedinci mijenjaju mišljenje. Na društvenim mrežama sličnu ulogu ima ulazak novih i odlazak starih korisnika, a disertacija promatra promjene koje se događaju u razdoblju od nekoliko tjedana. Ako želimo znati koje od ta dva objašnjenja vrijedi, moramo moći pratiti iste ljude kroz vrijeme, a za to su potrebni tekstovi za koje znamo tko ih je napisao.
 
 Autorica pritom razlikuje i dvije vrste kulture pojedinca. Deklarativna kultura obuhvaća ono što ljudi svjesno izriču, poput stavova i tumačenja koje navode u anketi ili pišu na forumu, dok nedeklarativna kultura obuhvaća automatske, često nesvjesne asocijacije i navike. Tekst i ankete bilježe samo deklarativnu kulturu pa se disertacija ograničava upravo na nju. Granica pritom nije oštra jer je i pisanje objave na forumu svojevrsno djelovanje, a ne samo izražavanje misli. Ovo je dobar podsjetnik na ono što smo rekli u prethodnom poglavlju, da značenje nije u samom tekstu. Tekst nam otkriva samo ono što su ljudi odlučili reći, i to na mjestu i na način koji su sami odabrali.
 
@@ -63,18 +132,18 @@ Kako bi proučila četiri sfere javnog diskursa, autorica je koristila pet velik
 | Izvor | Što sadrži | Razdoblje | Esej |
 |:------|:-----------|:----------|:-----|
 | Švedske dnevne novine | Naslovnice četiri najvećih dnevnih listova, gotovo 15 milijuna dokumenata | 2008.-2020. | III |
-| Europske novine na Twitteru | Objave službenih profila 41 novine iz 19 zemalja, 6,5 milijuna objava, većinom naslova | 2013.-2019. | II |
+| Europske novine na Twitteru | Objave službenih profila 41 novine iz 19 zemalja, 6.5 milijuna objava, većinom naslova | 2013.-2019. | II |
 | Twitter #svpol | 11292 korisnika koji su sudjelovali u raspravama o švedskoj politici i 32955 profila koje prate | 2010.-2020. | IV |
 | Forum Flashback | Objave o imigraciji, 664000 objava u prvom eseju i 16 milijuna u trećem | 2008.-2020. | I i III |
 | Europsko društveno istraživanje | Tri vala ankete u 19 zemalja, 56144 ispitanika iz većinske populacije | 2013.-2020. | II |
 
-Prvi izvor čine **švedske dnevne novine** i to četiri najveća dnevna lista, *Aftonbladet*, *Dagens Nyheter*, *Expressen* i *Svenska Dagbladet*. Među njima su i ozbiljni dnevnici i tabloidi različitih političkih usmjerenja, a njihovu je građu digitalizirala švedska Nacionalna knjižnica. Autorica je koristila samo tekstove s naslovnica jer se na njima nalazi većina uredničkog sadržaja koji je važan za raspravu o imigraciji, a ta zbirka obuhvaća gotovo 15 milijuna dokumenata iz razdoblja od 2008. do 2020. godine. Novine su zaštićene autorskim pravom pa se cijeli tekstovi mogu analizirati samo u prostorijama knjižnice, dok se izvan nje smiju koristiti samo prethodno obrađeni podaci iz kojih se izvorni tekst ne može ponovno sastaviti. Ovo je dobar primjer zašto je u prethodnom poglavlju bilo važno razumjeti matricu dokumenata i pojmova jer je upravo takav prikaz, u kojem nema redoslijeda riječi, jedan od načina da se s tekstom radi bez otkrivanja izvornika.
+Prvi izvor čine **švedske dnevne novine**, i to četiri najveća dnevna lista, *Aftonbladet*, *Dagens Nyheter*, *Expressen* i *Svenska Dagbladet*. Među njima su i ozbiljni dnevnici i tabloidi različitih političkih usmjerenja, a njihovu je građu digitalizirala švedska Nacionalna knjižnica. Autorica je koristila samo tekstove s naslovnica jer se na njima nalazi većina uredničkog sadržaja koji je važan za raspravu o imigraciji, a ta zbirka obuhvaća gotovo 15 milijuna dokumenata iz razdoblja od 2008. do 2020. godine. Novine su zaštićene autorskim pravom pa se cijeli tekstovi mogu analizirati samo u prostorijama knjižnice, dok se izvan nje smiju koristiti samo prethodno obrađeni podaci iz kojih se izvorni tekst ne može ponovno sastaviti. Ovo je dobar primjer zašto je u prethodnom poglavlju bilo važno razumjeti matricu dokumenata i pojmova jer je upravo takav prikaz, u kojem nema redoslijeda riječi, jedan od načina da se s tekstom radi bez otkrivanja izvornika.
 
 Drugi izvor nastao je zato što za usporedbu više zemalja nije postojala gotova zbirka novinskih tekstova. Kako bi izmjerila koliko su europski mediji pisali o imigraciji, autorica je prikupila objave sa **službenih Twitter profila** jednih do troje najvećih novina u svakoj od 19 europskih zemalja pri čemu je pazila da odabrane novine budu politički uravnotežene. Takve objave najčešće sadrže samo naslov članka pa se iz njih ne mogu izgraditi složene mjere, ali zato pokrivaju mnogo zemalja i dugo razdoblje. Budući da je ta zbirka višejezična, autorica je umjesto tematskog modela koristila rječnik, odnosno niz ključnih riječi za prepoznavanje objava o imigraciji koji je izradila zajedno s društvenim znanstvenicima kojima je jezik pojedine zemlje materinji. Takvo prikupljanje podataka danas se više ne može ponoviti jer je Twitter 2024. godine snažno ograničio pristup podacima za istraživače.
 
 Treći izvor također dolazi s Twittera, ali se ne odnosi na tekstove, nego na **mrežu praćenja**. Autorica je promatrala 11292 korisnika koji su između 2010. i 2020. godine sudjelovali u raspravama označenima oznakom #svpol, koja označava švedsku politiku, te profile koje su ti korisnici pratili. U analizu su ušla samo 32955 profila koje prati barem 50 korisnika iz uzorka. Ovi podaci pokazuju da se metode analize teksta mogu primijeniti i na podatke koji nisu tekst u uobičajenom smislu.
 
-Četvrti izvor je **Flashback**, najveći švedski internetski forum. Na njemu je registrirano oko 1,65 milijuna korisnika što odgovara otprilike šestini švedskog stanovništva, a forum barem jednom godišnje posjeti oko četvrtine švedskih korisnika interneta, što je više nego Reddit ili Twitter. Korisnici foruma moraju biti anonimni pa nije poznato koga točno predstavljaju, ali ankete o korištenju interneta pokazuju da ga češće posjećuju muškarci i stanovnici gradova. Forum ima glas okupljališta desnice, no rasprave u krajnje lijevim podforumima gotovo su jednako brojne kao one u krajnje desnim, a pravila moderiranja su blaga pa se sadržaj rijetko briše. To je za istraživača istodobno nedostatak i prednost jer forum ne predstavlja švedsko stanovništvo, ali omogućuje proučavanje rasprave u njezinu izvornom, neuređenom obliku. Najvažnije je ipak to što Flashback bilježi tko je i kada napisao koju objavu pa se isti korisnici mogu pratiti kroz vrijeme.
+Četvrti izvor je **Flashback**, najveći švedski internetski forum. Na njemu je registrirano oko 1.65 milijuna korisnika što odgovara otprilike šestini švedskog stanovništva, a forum barem jednom godišnje posjeti oko četvrtine švedskih korisnika interneta, što je više nego Reddit ili Twitter. Korisnici foruma moraju biti anonimni pa nije poznato koga točno predstavljaju, ali ankete o korištenju interneta pokazuju da ga češće posjećuju muškarci i stanovnici gradova. Forum ima glas okupljališta desnice, no rasprave u krajnje lijevim podforumima gotovo su jednako brojne kao one u krajnje desnim, a pravila moderiranja su blaga pa se sadržaj rijetko briše. To je za istraživača istodobno nedostatak i prednost jer forum ne predstavlja švedsko stanovništvo, ali omogućuje proučavanje rasprave u njezinu izvornom, neuređenom obliku. Najvažnije je ipak to što Flashback bilježi tko je i kada napisao koju objavu pa se isti korisnici mogu pratiti kroz vrijeme.
 
 Peti izvor nije tekstualan. **Europsko društveno istraživanje** je anketa koja se svake dvije godine provodi licem u lice na reprezentativnim uzorcima stanovnika starijih od 15 godina u mnogim europskim zemljama, a pitanja o imigraciji u njoj su od samog početka. Autorica je koristila tri vala ankete prikupljena između kolovoza 2013. i siječnja 2020. godine u 19 zemalja i to samo odgovore pripadnika većinske etničke skupine pa je uzorak obuhvatio 56144 ispitanika.
 
@@ -82,11 +151,11 @@ Ovakav izbor podataka dobro pokazuje ono što smo u prethodnom poglavlju rekli o
 
 ## Tematski modeli s početnim riječima
 
-Tri od četiriju eseja koriste istu metodu, **tematski model s početnim riječima** (eng. *seeded topic model*) pa je autorica naziva okosnicom svoje disertacije. Da bismo razumjeli zašto je odabrala baš tu metodu, vratimo se na kartu metoda iz prethodnog poglavlja.
+Tri od četiri eseja koriste istu metodu, **tematski model s početnim riječima** (engl. *seeded topic model*) pa je autorica naziva okosnicom svoje disertacije. Da bismo razumjeli zašto je odabrala baš tu metodu, vratimo se na kartu metoda iz prethodnog poglavlja.
 
 Na jednom kraju te karte nalaze se **metode temeljene na rječnicima** u kojima istraživač unaprijed sastavi popis riječi za svaku kategoriju i zatim broji koliko se tih riječi pojavljuje u tekstu. Takve su metode jednostavne i lako ih je objasniti, ali traže da popis riječi bude potpun, a istraživač rijetko može unaprijed predvidjeti sve riječi kojima ljudi govore o nekoj temi, osobito na forumu na kojem se piše kolokvijalno, sa žargonom i pogreškama. Na drugom kraju nalaze se **nenadzirani tematski modeli** od kojih je najpoznatiji LDA. Takav model ne zahtijeva unaprijed zadane kategorije, nego svaki dokument promatra kao vreću riječi u kojoj se miješa nekoliko tema, a svaku temu kao skup riječi koje se često pojavljuju zajedno. Istraživač mu zadaje samo broj tema, a model na temelju toga koje se riječi pojavljuju u istim dokumentima sam pronalazi teme i za svaki dokument procjenjuje koliko je u njemu prisutna koja tema. Problem je u tome što nitko ne jamči da će teme koje model pronađe odgovarati pojmovima koji zanimaju istraživača. Ako nas zanima povezuje li se imigracija s kulturom, sigurnošću ili gospodarstvom, model nam može ponuditi sasvim drugačiju podjelu koja je statistički opravdana, ali ne odgovara na naše pitanje.
 
-Tematski model s početnim riječima nalazi se između te dvije krajnosti. Istraživač za svaku temu koja ga zanima zada nekoliko **početnih riječi** (eng. *seed words*) koje modelu služe kao sidro oko kojeg će se tema oblikovati, a model zatim sam pronalazi ostale riječi koje se pojavljuju u istom kontekstu. Tako se teorijsko znanje unosi u model, ali se istraživač ne mora osloniti na krut i nepotpun popis riječi. Početne riječi mogu se zatim postupno dorađivati pa konačne teme ovise i o odlukama istraživača i o obrascima koje je model pronašao u tekstu. Autorica naglašava da takav pristup povećava i razumljivost i ponovljivost tema jer su teme djelomično određene unaprijed, a ipak proizlaze iz podataka.
+Tematski model s početnim riječima nalazi se između te dvije krajnosti. Istraživač za svaku temu koja ga zanima zada nekoliko **početnih riječi** (engl. *seed words*) koje modelu služe kao sidro oko kojeg će se tema oblikovati, a model zatim sam pronalazi ostale riječi koje se pojavljuju u istom kontekstu. Tako se teorijsko znanje unosi u model, ali se istraživač ne mora osloniti na krut i nepotpun popis riječi. Početne riječi mogu se zatim postupno dorađivati pa konačne teme ovise i o odlukama istraživača i o obrascima koje je model pronašao u tekstu. Autorica naglašava da takav pristup povećava i razumljivost i ponovljivost tema jer su teme djelomično određene unaprijed, a ipak proizlaze iz podataka.
 
 Generalno, nenadzirane metode odgovaraju induktivnom, a nadzirane deduktivnom istraživanju, ali i da se ta granica u praksi često briše. Tematski model s početnim riječima dobar je primjer upravo takvog brisanja granica jer u jednoj metodi spaja induktivnu i deduktivnu logiku. Istraživač unosi ono što zna iz teorije, a model mu pokazuje što u tekstu postoji osim toga. Kad istraživač zatim pogleda rezultate, doradi početne riječi i ponovno procijeni model, on se kreće naprijed i natrag između podataka i teorije što je bliže abduktivnoj logici.
 
@@ -98,7 +167,7 @@ Svaki se esej bavi drugim dijelom istog pitanja. Prva dva eseja bave se kratkoro
 
 ### Prvi esej i rasprava na forumu nakon terorističkih napada
 
-Prvi esej koji je autorica napisala zajedno s Miriam Hurtado Bodell, polazi od jednog nedostatka dosadašnjih istraživanja. Podaci s društvenih mreža često se koriste kao svojevrsni senzor koji pokazuje kako se javna rasprava mijenja nakon velikih događaja, ali rijetko tko pita *zašto* do te promjene dolazi. Esej zato provjerava koliko promjeni u raspravi doprinosi promjena unutar pojedinaca, a koliko promjena sastava sudionika.
+Prvi esej, koji je autorica napisala zajedno s Miriam Hurtado Bodell, polazi od jednog nedostatka dosadašnjih istraživanja. Podaci s društvenih mreža često se koriste kao svojevrsni senzor koji pokazuje kako se javna rasprava mijenja nakon velikih događaja, ali rijetko tko pita *zašto* do te promjene dolazi. Esej zato provjerava koliko promjeni u raspravi doprinosi promjena unutar pojedinaca, a koliko promjena sastava sudionika.
 
 Autorice su analizirale 664000 objava o imigraciji na forumu Flashback iz razdoblja od 2010. do 2020. godine i promatrale 37 džihadističkih terorističkih napada u Švedskoj i Europi. Pomoću tematskog modela s početnim riječima izmjerile su koliko su u objavama prisutna tri tumačenja imigracije, i to imigracija kao pitanje kulture, kao pitanje sigurnosti i kao pitanje gospodarstva, a zatim su usporedile kako su ta tumačenja bila zastupljena prije i poslije napada. Budući da Flashback bilježi koji je korisnik napisao koju objavu, mogle su pratiti iste korisnike prije i poslije napada, ali i vidjeti tko se u raspravu uključio, a tko se iz nje povukao.
 
@@ -110,7 +179,7 @@ Ovaj esej dobro pokazuje zašto je za neka pitanja nužno imati tekstove na razi
 
 Drugi esej koji je autorica napisala s Christianom Czymarom i Frankom van Tubergenom, prelazi s foruma na opću populaciju i sa Švedske na Europu. Dosadašnja istraživanja o tome kako terorizam utječe na stavove prema imigraciji dala su proturječne rezultate pa autori pretpostavljaju da te razlike može objasniti medijska pozornost. Ako su mediji prije napada mnogo pisali o imigraciji, napad bi mogao snažnije utjecati na stavove jer su ljudi već pripremljeni da ga povežu s imigracijom.
 
-Kako bi to provjerili, autori su istražili učinak 38 džihadističkih napada u 19 europskih zemalja između 2013. i 2019. godine. Koristili su pristup prirodnog eksperimenta na više mjesta što znači da su za svaki napad usporedili odgovore ispitanika Europskog društvenog istraživanja koji su anketirani neposredno prije napada s odgovorima onih koji su anketirani neposredno poslije njega. Budući da trenutak anketiranja ne ovisi o napadu, te se dvije skupine ispitanika ne bi trebale sustavno razlikovati ni po čemu osim po tome jesu li napad već doživjele. Medijsku pozornost izmjerili su pomoću 6,5 milijuna objava s Twitter profila najvećih novina u tim zemljama, a pri čemu su rječnikom prepoznali objave o imigraciji i tako procijenili koliko se o imigraciji pisalo prije svakog napada.
+Kako bi to provjerili, autori su istražili učinak 38 džihadističkih napada u 19 europskih zemalja između 2013. i 2019. godine. Koristili su pristup prirodnog eksperimenta na više mjesta što znači da su za svaki napad usporedili odgovore ispitanika Europskog društvenog istraživanja koji su anketirani neposredno prije napada s odgovorima onih koji su anketirani neposredno poslije njega. Budući da trenutak anketiranja ne ovisi o napadu, te se dvije skupine ispitanika ne bi trebale sustavno razlikovati ni po čemu osim po tome jesu li napad već doživjele. Medijsku pozornost izmjerili su pomoću 6.5 milijuna objava s Twitter profila najvećih novina u tim zemljama, a pri čemu su rječnikom prepoznali objave o imigraciji i tako procijenili koliko se o imigraciji pisalo prije svakog napada.
 
 Rezultati su iznenadili i same autore. Teroristički napadi imali su vrlo malen prosječni učinak na stavove prema imigraciji, a za gotovo sve zemlje i gotovo sve napade učinak nije ni postojao. Suprotno očekivanjima, napadi nisu utjecali na stavove ni onda kad su mediji prije napada pojačano pisali o imigraciji, a iznimku je činio tek manji broj napada s malo žrtava.
 
@@ -130,7 +199,7 @@ Ovaj esej najbolje pokazuje metodološki doprinos disertacije. Relacijski pristu
 
 Četvrti esej koji je autorica napisala s Felixom Lennertom, Elidom Izani Ibrahim i Miriam Hurtado Bodell, nosi šaljiv naslov *Do Liberals Drive Volvos Everywhere?*, odnosno voze li ljevičari svugdje volvo. Pitanje koje stoji iza naslova ozbiljno je i tiče se toga kako se svakodnevni interesi, poput hrane, sporta ili načina provođenja slobodnog vremena, povezuju s političkim identitetom. Ranija istraživanja pokazala su da su takvi interesi u Sjedinjenim Američkim Državama snažno povezani s političkim opredjeljenjem, ali tamo postoje samo dvije velike stranke. Esej zato pita vrijedi li to i u zemlji s mnogo stranaka, kao što je Švedska.
 
-Autori su koristili podatke o 11292 politički angažirana korisnika Twittera i profilima koje oni prate. Političke sklonosti korisnika procijenili su prema tome koje političare prate, a svakodnevne interese prema tome koje nepolitičke profile prate, poput sportskih klubova, muzeja ili medija. Za otkrivanje skupina interesa koristili su **grupiranje s mješovitim članstvom** (eng. *mixed-membership clustering*) što je ista vrsta modela kojoj pripadaju i tematski modeli, kao što se vidi i na karti metoda iz prethodnog poglavlja. Takav model možemo zamisliti tako da je svaki korisnik jedan dokument, a svaki profil koji prati jedna riječ u tom dokumentu. Kao što se dokument može sastojati od više tema, tako i korisnik može u različitoj mjeri pripadati različitim skupinama interesa.
+Autori su koristili podatke o 11292 politički angažirana korisnika Twittera i profilima koje oni prate. Političke sklonosti korisnika procijenili su prema tome koje političare prate, a svakodnevne interese prema tome koje nepolitičke profile prate, poput sportskih klubova, muzeja ili medija. Za otkrivanje skupina interesa koristili su **grupiranje s mješovitim članstvom** (engl. *mixed-membership clustering*) što je ista vrsta modela kojoj pripadaju i tematski modeli, kao što se vidi i na karti metoda iz prethodnog poglavlja. Takav model možemo zamisliti tako da je svaki korisnik jedan dokument, a svaki profil koji prati jedna riječ u tom dokumentu. Kao što se dokument može sastojati od više tema, tako i korisnik može u različitoj mjeri pripadati različitim skupinama interesa.
 
 Rezultati pokazuju da se politički angažirani korisnici Twittera u Švedskoj prema svojim svakodnevnim interesima dijele u dva široka tabora i da se ta podjela dobro poklapa s njihovim političkim sklonostima. Ljevičari češće prate profile povezane s ljudskim pravima, zaštitom okoliša i kulturom, dok desničari češće prate profile povezane s financijama, sportom i sigurnošću. Podjela pritom više odgovara ideološkoj osi lijevo i desno nego pojedinim strankama pa se simpatizeri različitih stranaka istog bloka po interesima ne razlikuju mnogo. Neki interesi ipak nadilaze političke podjele, a upravo oni mogu biti prostor u kojem se ljudi različitih uvjerenja susreću.
 
@@ -153,20 +222,14 @@ Peti je nalaz da veliki mediji imaju manju ulogu nego što se često misli. Ni m
 Ova disertacija nije važna samo zbog onoga što govori o imigraciji i kulturnoj promjeni, nego i zbog onoga što nas uči o tome kako se radi dobro istraživanje pomoću teksta. Mnoge od tih pouka nadovezuju se na načela o kojima smo govorili u prethodnom poglavlju.
 
 - Istraživanje kreće od **teorijskog pitanja**, a ne od podataka ili metode. Autorica nije počela tako da je preuzela milijune objava i potražila u njima zanimljive obrasce, nego je pošla od teorijske rasprave o fleksibilnosti i stabilnosti kulture i zatim tražila podatke i metode koji o njoj mogu nešto reći. To je u skladu s načelom da su teorija i poznavanje područja nužni za nacrt istraživanja, a autorica i sama upozorava da metode analize teksta nisu nastale za potrebe sociologije pa istraživač mora paziti da metoda ne određuje pitanja koja si postavlja.
-
-- Na neka se pitanja može odgovoriti samo s **podacima na razini pojedinca**. Prvi esej pokazuje da ukupni brojevi mogu sakriti mehanizam koji ih je proizveo, pa kad nas zanima zašto se nešto promijenilo, a ne samo da se promijenilo, moramo znati tko je napisao koji tekst.
-
+- Na neka se pitanja može odgovoriti samo s **podacima na razini pojedinca**. Prvi esej pokazuje da ukupni brojevi mogu sakriti mehanizam koji ih je proizveo pa kad nas zanima zašto se nešto promijenilo, a ne samo da se promijenilo, moramo znati tko je napisao koji tekst.
 - **Jedan izvor rijetko je dovoljan**. Forum pokazuje kako ljudi stvarno govore, ali ne predstavlja društvo, dok anketa predstavlja društvo, ali ne bilježi govor. Tek povezivanjem tih izvora autorica je mogla pokazati da se forum mijenja, a opća populacija ne. To je primjer metodološkog krpanja o kojem smo govorili u prethodnom poglavlju u kojem svaka metoda i svaki izvor obavljaju svoj dio posla.
-
 - Metodu treba **prilagoditi podacima i pitanju**. Za višejezične naslove na Twitteru autorica je koristila jednostavan rječnik, za objave na forumu tematski model s početnim riječima, a za usporedbu dvije vrlo različite zbirke isti je model procijenila na objedinjenom korpusu. Nijedna od tih metoda nije najbolja općenito, ali je svaka bila najbolja za svoj zadatak.
-
 - Tematski model s početnim riječima pokazuje da **indukcija i dedukcija nisu suprotnosti**. Istraživač može u model unijeti ono što zna iz teorije, a da mu model i dalje pokaže ono što nije predvidio.
-
 - **Pristup podacima nije zajamčen**. Novinski tekstovi zaštićeni su autorskim pravom, a podaci s Twittera danas se više ne mogu prikupiti na isti način pa dio istraživanja nije moguće ponoviti. Autorica upozorava da je ograničavanje pristupa podacima s velikih platformi sve češće i da će sociolozi morati pronalaziti nove načine prikupljanja digitalnih tragova, primjerice na manjim, lokalnim platformama poput Flashbacka.
-
 - **Etika je dio nacrta istraživanja**, a ne naknadni dodatak.
 
-Jednu stvar valja posebno istaknuti. Uvodni dio disertacije ne opisuje detaljno kako su provjereni rezultati tematskih modela jer se to nalazi u samim esejima. U prethodnom smo poglavlju ipak vidjeli da svaku mjeru dobivenu iz teksta treba provjeriti, pa je korisno zapitati se kako bismo to učinili u ovom istraživanju. Bismo li pročitali uzorak objava za koje je model procijenio da ih prevladava sigurnosno tumačenje i provjerili govore li one doista o sigurnosti? Bi li stručnjak za švedsku politiku početne riječi i teme smatrao smislenima? Ponašaju li se mjere onako kako bismo očekivali, primjerice raste li sigurnosno tumačenje nakon napada? Takva pitanja pripadaju valjanosti na prvi pogled i hipoteznoj valjanosti, a čitatelj svakog istraživanja koje koristi analizu teksta trebao bi ih postaviti.
+Jednu stvar valja posebno istaknuti. Uvodni dio disertacije ne opisuje detaljno kako su provjereni rezultati tematskih modela jer se to nalazi u samim esejima. U prethodnom smo poglavlju ipak vidjeli da svaku mjeru dobivenu iz teksta treba provjeriti pa je korisno zapitati se kako bismo to učinili u ovom istraživanju. Bismo li pročitali uzorak objava za koje je model procijenio da ih prevladava sigurnosno tumačenje i provjerili govore li one doista o sigurnosti? Bi li stručnjak za švedsku politiku početne riječi i teme smatrao smislenima? Ponašaju li se mjere onako kako bismo očekivali, primjerice raste li sigurnosno tumačenje nakon napada? Takva pitanja pripadaju valjanosti na prvi pogled i hipoteznoj valjanosti, a čitatelj svakog istraživanja koje koristi analizu teksta trebao bi ih postaviti.
 
 ## Etička pitanja
 

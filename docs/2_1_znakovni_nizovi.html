@@ -8,7 +8,7 @@
 
 <meta name="description" content="Znakovni nizovi osnovna su jedinica svake tekstualne analize u R-u i temelj na kojem počiva sav daljnji rad s tekstom. Riječ je o slijedu znakova, poput slova, brojki, razmaka i interpunkcije, kojim se u R-u pohranjuje tekst. Bilo da je riječ o romanima, novinskim člancima ili objavama na društvenim mrežama, tekst je prije analize gotovo uvijek potrebno očistiti, prilagoditi i preoblikovati, a sve se te operacije izvode upravo na nizovima. Stoga je za rad s tekstom ključno poznavati načine stvaranja i oblikovanja nizova, pretraživanja, dijeljenja, zamjene i spajanja njihovih dijelova te mjerenja udaljenosti među njima.">
 
-<title>4&nbsp; Znakovni nizovi – Računalna obrada teksta u R-u za društvene znanosti</title>
+<title>3&nbsp; Znakovni nizovi – Računalna obrada teksta u R-u za društvene znanosti</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-ed937027807105842f1b8e9a1d8c8bec.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-ec5226ac805ca9a903fdc2477b5a93f9.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -141,7 +141,7 @@ background: #8B475D;
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html">RAD S TEKSTOM U R-U</a></li><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html">RAD S TEKSTOM U R-U</a></li><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -153,8 +153,8 @@ background: #8B475D;
 <!-- content -->
 <header id="title-block-header" class="quarto-title-block default page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
-    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html">RAD S TEKSTOM U R-U</a></li><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></a></li></ol></nav>
-      <h1 class="title"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></h1>
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html">RAD S TEKSTOM U R-U</a></li><li class="breadcrumb-item"><a href="./2_1_znakovni_nizovi.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></a></li></ol></nav>
+      <h1 class="title"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></h1>
                   <div>
         <div class="description">
           Znakovni nizovi osnovna su jedinica svake tekstualne analize u R-u i temelj na kojem počiva sav daljnji rad s tekstom. Riječ je o slijedu znakova, poput slova, brojki, razmaka i interpunkcije, kojim se u R-u pohranjuje tekst. Bilo da je riječ o romanima, novinskim člancima ili objavama na društvenim mrežama, tekst je prije analize gotovo uvijek potrebno očistiti, prilagoditi i preoblikovati, a sve se te operacije izvode upravo na nizovima. Stoga je za rad s tekstom ključno poznavati načine stvaranja i oblikovanja nizova, pretraživanja, dijeljenja, zamjene i spajanja njihovih dijelova te mjerenja udaljenosti među njima.
@@ -193,7 +193,7 @@ background: #8B475D;
         <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Predgovor</span></span></a>
+ <span class="menu-text">Predgovor</span></a>
   </div>
 </li>
         <li class="sidebar-item sidebar-item-section">
@@ -208,13 +208,13 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./1_1_tekst_kao_podatak.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Tekst kao podatak: temelji analize teksta i obrade prirodnoga jezika</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span></a>
   </div>
 </li>
       </ul>
@@ -231,13 +231,13 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./2_1_znakovni_nizovi.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Znakovni nizovi</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./2_2_regularni_izrazi.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span></a>
   </div>
 </li>
       </ul>
@@ -254,25 +254,25 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./3_1_ucitavanje_teksta.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Učitavanje teksta</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./3_2_pretpostavke_za_analizu_tekstualnih_podataka.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Pretpostavke za analizu tekstualnih podataka</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./3_3_lingvisticka_obrada_teksta.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Lingvistička obrada teksta</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./3_4_rad_s_neurednim_podacima.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Rad s neurednim podacima</span></span></a>
   </div>
 </li>
       </ul>
@@ -289,25 +289,25 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./4_1_deskriptivna_analiza_teksta.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Deskriptivna analiza teksta</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./4_2_odnosi_medu_rijecima.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Odnosi među riječima</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./4_3_stil_i_slozenost_teksta.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Stil i složenost teksta</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./4_4_vizualizacije_teksta.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Vizualizacija teksta</span></span></a>
   </div>
 </li>
       </ul>
@@ -324,19 +324,19 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./5_1_slicnosti_tekstova_i_grupiranje.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Sličnost tekstova i grupiranje</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./5_2_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Tematsko modeliranje</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./5_3_strukturno_tematsko_modeliranje.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Strukturno tematsko modeliranje</span></span></a>
   </div>
 </li>
       </ul>
@@ -353,25 +353,25 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./6_1_analiza_pomocu_rjecnika.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Analiza pomoću rječnika</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./6_2_rucno_kodiranje_i_pouzdanost.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Ručno kodiranje i pouzdanost</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./6_3_nadzirano_strojno_ucenje.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Nadzirano strojno učenje</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./6_4_skaliranje_tekstova.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Skaliranje tekstova</span></span></a>
   </div>
 </li>
       </ul>
@@ -388,25 +388,25 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./7_1_vektorske_reprezentacije_rijeci_i_dokumenata.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Vektorske reprezentacije riječi i dokumenata</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./7_2_transformeri_i_veliki_jezicni_modeli.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Transformeri i veliki jezični modeli</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./7_3_tematsko_modeliranje_pomocu_vektorskih_reprezentacija.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Tematsko modeliranje pomoću vektorskih reprezentacija</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./7_4_semanticko_pretrazivanje_i_generiranje_potpomognuto_pretrazivanjem.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Semantičko pretraživanje i generiranje potpomognuto pretraživanjem (RAG)</span></span></a>
   </div>
 </li>
       </ul>
@@ -423,19 +423,19 @@ background: #8B475D;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./8_1_analiza_teksta_na_hrvatskom_jeziku.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Analiza teksta na hrvatskom jeziku</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./8_2_etika_pravni_okvir_i_istrazivacka_praksa.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">Etika, pravni okvir i istraživačka praksa</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./8_3_obrada_prirodnoga_jezika_i_umjetna_inteligencija.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">Obrada prirodnog jezika i umjetna inteligencija</span></span></a>
   </div>
 </li>
       </ul>
@@ -456,24 +456,24 @@ background: #8B475D;
     <h2 id="toc-title">Sadržaj poglavlja</h2>
    
   <ul>
-  <li><a href="#izlazni-znakovi" id="toc-izlazni-znakovi" class="nav-link active" data-scroll-target="#izlazni-znakovi"><span class="header-section-number">4.1</span> Izlazni znakovi</a></li>
-  <li><a href="#numeričke-vrijednosti-kao-znakovni-niz" id="toc-numeričke-vrijednosti-kao-znakovni-niz" class="nav-link" data-scroll-target="#numeričke-vrijednosti-kao-znakovni-niz"><span class="header-section-number">4.2</span> Numeričke vrijednosti kao znakovni niz</a></li>
-  <li><a href="#operacije-na-nizovima" id="toc-operacije-na-nizovima" class="nav-link" data-scroll-target="#operacije-na-nizovima"><span class="header-section-number">4.3</span> Operacije na nizovima</a>
+  <li><a href="#izlazni-znakovi" id="toc-izlazni-znakovi" class="nav-link active" data-scroll-target="#izlazni-znakovi"><span class="header-section-number">3.1</span> Izlazni znakovi</a></li>
+  <li><a href="#numeričke-vrijednosti-kao-znakovni-niz" id="toc-numeričke-vrijednosti-kao-znakovni-niz" class="nav-link" data-scroll-target="#numeričke-vrijednosti-kao-znakovni-niz"><span class="header-section-number">3.2</span> Numeričke vrijednosti kao znakovni niz</a></li>
+  <li><a href="#operacije-na-nizovima" id="toc-operacije-na-nizovima" class="nav-link" data-scroll-target="#operacije-na-nizovima"><span class="header-section-number">3.3</span> Operacije na nizovima</a>
   <ul class="collapse">
-  <li><a href="#velika-i-mala-slova-te-razmaci" id="toc-velika-i-mala-slova-te-razmaci" class="nav-link" data-scroll-target="#velika-i-mala-slova-te-razmaci"><span class="header-section-number">4.3.1</span> Velika i mala slova te razmaci</a></li>
-  <li><a href="#uklanjanje-razmaka" id="toc-uklanjanje-razmaka" class="nav-link" data-scroll-target="#uklanjanje-razmaka"><span class="header-section-number">4.3.2</span> Uklanjanje razmaka</a></li>
-  <li><a href="#traženje-podudaranja-u-nizovima" id="toc-traženje-podudaranja-u-nizovima" class="nav-link" data-scroll-target="#traženje-podudaranja-u-nizovima"><span class="header-section-number">4.3.3</span> Traženje podudaranja u nizovima</a></li>
-  <li><a href="#odvajanje-nizova" id="toc-odvajanje-nizova" class="nav-link" data-scroll-target="#odvajanje-nizova"><span class="header-section-number">4.3.4</span> Odvajanje nizova</a></li>
-  <li><a href="#zamjena-dijelova-niza" id="toc-zamjena-dijelova-niza" class="nav-link" data-scroll-target="#zamjena-dijelova-niza"><span class="header-section-number">4.3.5</span> Zamjena dijelova niza</a></li>
-  <li><a href="#stvaranje-nizova-s-podacima" id="toc-stvaranje-nizova-s-podacima" class="nav-link" data-scroll-target="#stvaranje-nizova-s-podacima"><span class="header-section-number">4.3.6</span> Stvaranje nizova s podacima</a></li>
-  <li><a href="#abecedno-slaganje-nizova" id="toc-abecedno-slaganje-nizova" class="nav-link" data-scroll-target="#abecedno-slaganje-nizova"><span class="header-section-number">4.3.7</span> Abecedno slaganje nizova</a></li>
-  <li><a href="#nedostajuće-vrijednosti" id="toc-nedostajuće-vrijednosti" class="nav-link" data-scroll-target="#nedostajuće-vrijednosti"><span class="header-section-number">4.3.8</span> Nedostajuće vrijednosti</a></li>
+  <li><a href="#velika-i-mala-slova-te-razmaci" id="toc-velika-i-mala-slova-te-razmaci" class="nav-link" data-scroll-target="#velika-i-mala-slova-te-razmaci"><span class="header-section-number">3.3.1</span> Velika i mala slova te razmaci</a></li>
+  <li><a href="#uklanjanje-razmaka" id="toc-uklanjanje-razmaka" class="nav-link" data-scroll-target="#uklanjanje-razmaka"><span class="header-section-number">3.3.2</span> Uklanjanje razmaka</a></li>
+  <li><a href="#traženje-podudaranja-u-nizovima" id="toc-traženje-podudaranja-u-nizovima" class="nav-link" data-scroll-target="#traženje-podudaranja-u-nizovima"><span class="header-section-number">3.3.3</span> Traženje podudaranja u nizovima</a></li>
+  <li><a href="#odvajanje-nizova" id="toc-odvajanje-nizova" class="nav-link" data-scroll-target="#odvajanje-nizova"><span class="header-section-number">3.3.4</span> Odvajanje nizova</a></li>
+  <li><a href="#zamjena-dijelova-niza" id="toc-zamjena-dijelova-niza" class="nav-link" data-scroll-target="#zamjena-dijelova-niza"><span class="header-section-number">3.3.5</span> Zamjena dijelova niza</a></li>
+  <li><a href="#stvaranje-nizova-s-podacima" id="toc-stvaranje-nizova-s-podacima" class="nav-link" data-scroll-target="#stvaranje-nizova-s-podacima"><span class="header-section-number">3.3.6</span> Stvaranje nizova s podacima</a></li>
+  <li><a href="#abecedno-slaganje-nizova" id="toc-abecedno-slaganje-nizova" class="nav-link" data-scroll-target="#abecedno-slaganje-nizova"><span class="header-section-number">3.3.7</span> Abecedno slaganje nizova</a></li>
+  <li><a href="#nedostajuće-vrijednosti" id="toc-nedostajuće-vrijednosti" class="nav-link" data-scroll-target="#nedostajuće-vrijednosti"><span class="header-section-number">3.3.8</span> Nedostajuće vrijednosti</a></li>
   </ul></li>
-  <li><a href="#nizovi-u-tablici" id="toc-nizovi-u-tablici" class="nav-link" data-scroll-target="#nizovi-u-tablici"><span class="header-section-number">4.4</span> Nizovi u tablici</a></li>
-  <li><a href="#specifičnosti-hrvatskih-znakovnih-nizova" id="toc-specifičnosti-hrvatskih-znakovnih-nizova" class="nav-link" data-scroll-target="#specifičnosti-hrvatskih-znakovnih-nizova"><span class="header-section-number">4.5</span> Specifičnosti hrvatskih znakovnih nizova</a></li>
-  <li><a href="#udaljenost-među-nizovima" id="toc-udaljenost-među-nizovima" class="nav-link" data-scroll-target="#udaljenost-među-nizovima"><span class="header-section-number">4.6</span> Udaljenost među nizovima</a></li>
+  <li><a href="#nizovi-u-tablici" id="toc-nizovi-u-tablici" class="nav-link" data-scroll-target="#nizovi-u-tablici"><span class="header-section-number">3.4</span> Nizovi u tablici</a></li>
+  <li><a href="#specifičnosti-hrvatskih-znakovnih-nizova" id="toc-specifičnosti-hrvatskih-znakovnih-nizova" class="nav-link" data-scroll-target="#specifičnosti-hrvatskih-znakovnih-nizova"><span class="header-section-number">3.5</span> Specifičnosti hrvatskih znakovnih nizova</a></li>
+  <li><a href="#udaljenost-među-nizovima" id="toc-udaljenost-među-nizovima" class="nav-link" data-scroll-target="#udaljenost-među-nizovima"><span class="header-section-number">3.6</span> Udaljenost među nizovima</a></li>
   </ul>
-<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div><div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Prijavi problem</a></li></ul></div><div class="quarto-other-links"><h2>Poveznice</h2><ul><li><a href="https://github.com/alen-hu"><i class="bi bi-github"></i>GitHub</a></li><li><a href="mailto:ahusnjak0810@gmail.com"><i class="bi bi-envelope"></i>Gmail</a></li><li><a href="https://www.researchgate.net/profile/Alen-Husnjak"><i class="bi bi-mortarboard"></i>ResearchGate</a></li><li><a href="https://www.linkedin.com/in/alen-husnjak-5a0bb9206"><i class="bi bi-linkedin"></i>LinkedIn</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content quarto-banner-title-block" id="quarto-document-content">
@@ -482,10 +482,10 @@ background: #8B475D;
 
 
 
-<div class="callout callout-style-default callout-note callout-titled" title="Primjer: Harry Potter and the Deathly Hallows">
+<div class="callout callout-style-default callout-note no-icon callout-titled" title="Primjer: Harry Potter and the Deathly Hallows">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
-<i class="callout-icon"></i>
+<i class="callout-icon no-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
 <span class="screen-reader-only">Note</span>Primjer: Harry Potter and the Deathly Hallows
@@ -498,8 +498,8 @@ background: #8B475D;
 </div>
 </div>
 </div>
-<p><strong>Znakovni niz</strong> (eng. <em>string</em>) je slijed znakova koji služi za pohranu tekstualnih podataka i rad s njima. Takav niz može sadržavati slova, brojeve, razmake, interpunkciju i druge znakove. U R-u se znakovni nizovi pohranjuju kao podaci tipa <code>character</code>, a zapisuju se unutar dvostrukih ili jednostrukih navodnika.</p>
-<p>Iako osnovni R sadrži vlastite funkcije za rad s tekstom, u praksi se najčešće koristi paket <code>stringr</code> koji je dio <code>tidyverse</code> skupa paketa. <code>stringr</code> je izgrađen na temelju paketa <code>stringi</code> koji nudi opsežan skup alata za gotovo sve što bismo ikada mogli raditi s nizovima. Za razliku od njega, <code>stringr</code> obuhvaća samo najbitnije i najčešće operacije potrebne u radu s tekstom, a zbog čega je jednostavniji i intuitivniji za korištenje. Prednost <code>stringr</code>-a je dosljedna sintaksa, odnosno to da sve njegove funkcije počinju prefiksom <code>str_</code> (npr. <code>str_detect()</code>, <code>str_replace()</code>, <code>str_length()</code>), a znakovni niz uvijek je prvi argument što olakšava njihovo povezivanje operatorom <code>|&gt;</code>.</p>
+<p><strong>Znakovni niz</strong> (engl. <em>string</em>) je slijed znakova koji služi za pohranu tekstualnih podataka i rad s njima. Takav niz može sadržavati slova, brojeve, razmake, interpunkciju i druge znakove. U R-u se znakovni nizovi pohranjuju kao podaci tipa <code>character</code>, a zapisuju se unutar dvostrukih ili jednostrukih navodnika.</p>
+<p>Iako osnovni R sadrži vlastite funkcije za rad s tekstom, najčešće se koristi paket <code>stringr</code> koji je dio <code>tidyverse</code> skupa paketa. <code>stringr</code> je izgrađen na temelju paketa <code>stringi</code> koji nudi opsežan skup alata za gotovo sve što bismo ikada mogli raditi s nizovima. Za razliku od njega, <code>stringr</code> obuhvaća samo najbitnije i najčešće operacije potrebne u radu s tekstom, a zbog čega je jednostavniji i intuitivniji za korištenje. Prednost <code>stringr</code>-a je dosljedna sintaksa, odnosno to da sve njegove funkcije počinju prefiksom <code>str_</code> (npr. <code>str_detect()</code>, <code>str_replace()</code>, <code>str_length()</code>), a znakovni niz uvijek je prvi argument, a što olakšava njihovo povezivanje operatorom <code>|&gt;</code>.</p>
 <p>U R-u se znakovni nizovi stvaraju tako da se tekst stavi unutar dvostrukih (<code>"..."</code>) ili jednostrukih (<code>'...'</code>) navodnika. Dobiveni niz najčešće se pridružuje nekoj varijabli kako bismo ga poslije mogli koristiti. Obje vrste navodnika funkcioniraju jednako, no preporučuje se korištenje dvostrukih navodnika, dok su jednostruki navodnici korisni kada sam tekst sadrži dvostruke navodnike.</p>
 <p>Definirajmo za početak jednu rečenicu kao znakovni niz:</p>
 <div class="cell">
@@ -523,7 +523,7 @@ background: #8B475D;
 <pre><code>[1] "\"And as for this book\" said Hermione, \"The Tales of Beedle the Bard... I have never even heard of them.\""</code></pre>
 </div>
 </div>
-<p>Vidljivo je pritom da R nizove ispisuje na različite načine. U slučaju niza <code>sentence_one</code> R ispisuje niz samo s dvostrukim navodnicima koji simboliziraju početak i kraj niza. U slučaju korištenja jednostrukih navodnika R i dalje ispisuje niz s dvostrukim navodnicima koji označavaju početak i kraj niza, a tekst koji je originalno označen navodnicima ispisan je znakom <code>\</code> ispred navodnika koji je dio teksta.</p>
+<p>Vidljivo je pritom da R nizove ispisuje na različite načine. U slučaju niza <code>sentence_one</code> R ispisuje niz samo s dvostrukim navodnicima koji simboliziraju početak i kraj niza. U slučaju korištenja jednostrukih navodnika, R i dalje ispisuje niz s dvostrukim navodnicima koji označavaju početak i kraj niza, a tekst koji je originalno označen navodnicima ispisan je znakom <code>\</code> ispred navodnika koji je dio teksta.</p>
 <p>Isto tako, ako želimo tekst koji sadrži oba oblika navodnika pretvoriti u niz, koristimo dvostruke navodnike, no dvostruke navodnike koji su sastavni dio teksta moramo pretvoriti u <code>\"</code> kako oni ne bi bili prepoznati kao početak i kraj niza.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Definiranje treće rečenice kao znakovnog niza</span></span>
@@ -591,9 +591,9 @@ Was it likely that Voldemort knew about them?</code></pre>
 </div>
 </div>
 <p>Prednost funkcije <code>writeLines()</code> je u tome da ispisuje tekst u originalnom obliku bez navodnika koji su dodani u prvotnom načinu formiranja znakovnih nizova.</p>
-<section id="izlazni-znakovi" class="level2" data-number="4.1">
-<h2 data-number="4.1" class="anchored" data-anchor-id="izlazni-znakovi"><span class="header-section-number">4.1</span> Izlazni znakovi</h2>
-<p>Slijed u nizu koji počinje obrnutom kosom crtom (<code>\</code>) naziva se <strong>izlazni znak</strong> (engl. <em>escape sequence</em>) i omogućuje uključivanje posebnih znakova u nizove. To su znakovi koje je teško ili nemoguće izravno upisati tipkovnicom ili koji bi inače imali drugačije značenje. Već smo spomenuli jedan takav primjer, <code>\"</code>, kojim označavamo navodnik unutar teksta. Izlazni znakovi omogućuju umetanje kontrolnih znakova (npr. novog retka ili tabulatora), posebnih znakova (npr. navodnika ili same obrnute kose crte) i Unicode znakova (npr. simbola, slova iz različitih pisama, matematičkih oznaka i emojija).</p>
+<section id="izlazni-znakovi" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="izlazni-znakovi"><span class="header-section-number">3.1</span> Izlazni znakovi</h2>
+<p>Slijed u nizu koji počinje obrnutom kosom crtom (<code>\</code>) naziva se <strong>izlazni znak</strong> (engl. <em>escape sequence</em>) i omogućuje uključivanje posebnih znakova u nizove. To su znakovi koje je teško ili nemoguće izravno upisati tipkovnicom ili koji bi inače imali drugačije značenje. Već smo spomenuli jedan takav primjer, <code>\"</code>, kojim označavamo navodnik unutar teksta. Izlazni znakovi omogućuju umetanje kontrolnih znakova (npr. novog retka ili tabulatora), posebnih znakova (npr. navodnika ili same obrnute kose crte) i unicode znakova (npr. simbola, slova iz različitih pisama, matematičkih oznaka i emojija).</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 15%">
@@ -642,7 +642,7 @@ Was it likely that Voldemort knew about them?</code></pre>
 </table>
 <p>Budući da obrnuta kosa crta u nizu ima posebno značenje, i nju samu treba zapisati izlaznim znakom pa jednu obrnutu kosu crtu u tekstu zapisujemo kao dvije (<code>\\</code>).</p>
 <p>R escape sekvence pretvara u odgovarajuće znakove već pri stvaranju niza, no pri običnom ispisu niza prikazuje ih u izvornom obliku (npr. <code>\n</code>). Da bismo vidjeli kako tekst zaista izgleda, koristimo funkciju <code>writeLines()</code> ili <code>cat()</code>.</p>
-<p>Unicode je standard koji svakom znaku i brojnim simbolima i emojijima dodjeljuje jedinstveni kod. U R-u se Unicode znak zapisuje s <code>\u</code> iza kojeg slijede do 4 heksadecimalne znamenke ili s <code>\U</code> iza kojeg slijedi do 8 heksadecimalnih znamenki. Ako iza koda u nizu slijedi slovo ili broj koji bi se mogao pročitati kao dio koda, onda kod treba staviti u vitičaste zagrade (npr. <code>\U{1F30D}</code>). U popisima Unicode znakova kodovi se često navode u obliku <code>U+1F30D</code> koji R ne prepoznaje pa oznaku <code>U+</code> treba zamijeniti s <code>\u</code> ili <code>\U</code>. Popisi Unicode znakova mogu se pronaći na stranicama <a href="https://unicode.org/emoji/charts/full-emoji-list.html">Unicode Emoji List</a> i <a href="https://unicode-table.com/">Unicode Table</a>.</p>
+<p>Unicode je standard koji svakom znaku te brojnim simbolima i emojijima dodjeljuje jedinstveni kod. U R-u se Unicode znak zapisuje s <code>\u</code> iza kojeg slijede do 4 heksadecimalne znamenke ili s <code>\U</code> iza kojeg slijedi do 8 heksadecimalnih znamenki. Ako iza koda u nizu slijedi slovo ili broj koji bi se mogao pročitati kao dio koda, onda kod treba staviti u vitičaste zagrade (npr. <code>\U{1F30D}</code>). U popisima Unicode znakova kodovi se često navode u obliku <code>U+1F30D</code> koji R ne prepoznaje pa oznaku <code>U+</code> treba zamijeniti s <code>\u</code> ili <code>\U</code>. Popisi Unicode znakova mogu se pronaći na stranicama <a href="https://unicode.org/emoji/charts/full-emoji-list.html">Unicode Emoji List</a> i <a href="https://unicode-table.com/">Unicode Table</a>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ispis niza s Unicode znakom</span></span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="st">"Hello!</span><span class="sc">\n</span><span class="st">\U1F44B"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -652,8 +652,8 @@ Was it likely that Voldemort knew about them?</code></pre>
 </div>
 </div>
 </section>
-<section id="numeričke-vrijednosti-kao-znakovni-niz" class="level2" data-number="4.2">
-<h2 data-number="4.2" class="anchored" data-anchor-id="numeričke-vrijednosti-kao-znakovni-niz"><span class="header-section-number">4.2</span> Numeričke vrijednosti kao znakovni niz</h2>
+<section id="numeričke-vrijednosti-kao-znakovni-niz" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="numeričke-vrijednosti-kao-znakovni-niz"><span class="header-section-number">3.2</span> Numeričke vrijednosti kao znakovni niz</h2>
 <p>Nizovi se često koriste i za izvještavanje o numeričkim rezultatima. Primjerice, neku vrijednost možemo htjeti prikazati kao znakovni niz s određenim brojem znamenki.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pridruživanje vrijednosti varijabli</span></span>
@@ -673,12 +673,12 @@ Was it likely that Voldemort knew about them?</code></pre>
 <pre><code>[1] "13.6523785400376"</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Formatiranje s određenim brojem značajnih znamenki</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(number, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="at">x =</span> number, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "13.7"</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Formatiranje s fiksnim brojem decimalnih mjesta</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(number, <span class="at">digits =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(<span class="at">x =</span> number, <span class="at">digits =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "13.652"</code></pre>
 </div>
@@ -686,36 +686,36 @@ Was it likely that Voldemort knew about them?</code></pre>
 <p>Funkcije <code>format()</code> i <code>formatC()</code> mogu broj zapisati u fiksnom ili znanstvenom formatu. U fiksnom formatu broj se zapisuje uobičajeno, s određenim brojem znamenki iza decimalne točke (npr. <code>13.65238</code>). U znanstvenom formatu broj se zapisuje kao umnožak broja s jednom znamenkom ispred decimalne točke i potencije broja 10. Pritom se znak množenja izostavlja, a slovo <em>e</em> znači „puta deset na potenciju” (npr. <code>1.365238e+01</code> znači 1,365238 × 10¹). U funkciji <code>format()</code> format se određuje argumentom <code>scientific</code> kojemu se zadaje vrijednost <code>TRUE</code> ili <code>FALSE</code>. U funkciji <code>formatC()</code> koristi se argument <code>format</code> kojemu se zadaje <code>"f"</code> za fiksni format, <code>"e"</code> za znanstveni format ili <code>"g"</code> za kraći. Kod <code>"f"</code> i <code>"e"</code> argument <code>digits</code> označava broj decimalnih mjesta, a kod <code>"g"</code> broj značajnih znamenki.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Znanstveni i fiksni format funkcijom format()</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(number, <span class="at">scientific =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="at">x =</span> number, <span class="at">scientific =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "1.365238e+01"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(number, <span class="at">scientific =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="at">x =</span> number, <span class="at">scientific =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "13.65238"</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fiksni, znanstveni i automatski odabrani format funkcijom formatC()</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(number, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(<span class="at">x =</span> number, <span class="at">format =</span> <span class="st">"f"</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "13.652"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(number, <span class="at">format =</span> <span class="st">"e"</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(<span class="at">x =</span> number, <span class="at">format =</span> <span class="st">"e"</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "1.365e+01"</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(number, <span class="at">format =</span> <span class="st">"g"</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">formatC</span>(<span class="at">x =</span> number, <span class="at">format =</span> <span class="st">"g"</span>, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "13.7"</code></pre>
 </div>
 </div>
 </section>
-<section id="operacije-na-nizovima" class="level2" data-number="4.3">
-<h2 data-number="4.3" class="anchored" data-anchor-id="operacije-na-nizovima"><span class="header-section-number">4.3</span> Operacije na nizovima</h2>
+<section id="operacije-na-nizovima" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="operacije-na-nizovima"><span class="header-section-number">3.3</span> Operacije na nizovima</h2>
 <p>Paket <code>stringr</code> sadrži skup funkcija za najčešće operacije s tekstom. Sve njegove funkcije počinju prefiksom <code>str_</code> i kao prvi argument uzimaju niz ili vektor nizova.</p>
-<p>Jedna od osnovnih funkcija paketa je <code>str_c()</code> koja spaja više nizova u jedan niz. Prema zadanim postavkama kao separator koristi prazan niz (<code>sep = ""</code>) što znači da se nizovi spajaju bez ikakvog znaka između njih.</p>
+<p>Jedna od osnovnih funkcija je <code>str_c()</code> koja spaja više nizova u jedan niz. Prema zadanim postavkama kao separator koristi prazan niz (<code>sep = ""</code>) što znači da se nizovi spajaju bez ikakvog znaka između njih.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spajanje nizova u jedan niz</span></span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_c</span>(first_part, second_part, third_part, fourth_part)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_c</span>(<span class="at">string =</span> first_part, second_part, third_part, fourth_part)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "Voldemort had been raised in a Muggle orphanage.Nobody could have told him The Tales of Beedle the Bard when he was a child, any more than Harry had heard them.Hardly any wizards believed in the Deathly Hallows.Was it likely that Voldemort knew about them?"</code></pre>
 </div>
@@ -723,7 +723,7 @@ Was it likely that Voldemort knew about them?</code></pre>
 <p>Ovdje je dobro istaknuti da je razmak u R-u znak kao i svaki drugi i da se ne dodaje automatski. Spajanjem varijabli dobili smo jedan niz koji sadrži sve četiri rečenice, ali budući da je separator prazan niz, između njih nema razmaka. Tako svaka rečenica počinje odmah iza točke prethodne iako bi pravopisno ondje trebao biti razmak. Zato je u argumentu <code>sep</code> poželjno kao separator zadati razmak.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spajanje nizova u jedan niz s razmakom kao separatorom</span></span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_c</span>(first_part, second_part, third_part, fourth_part, <span class="at">sep =</span> <span class="st">" "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_c</span>(<span class="at">string =</span> first_part, second_part, third_part, fourth_part, <span class="at">sep =</span> <span class="st">" "</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "Voldemort had been raised in a Muggle orphanage. Nobody could have told him The Tales of Beedle the Bard when he was a child, any more than Harry had heard them. Hardly any wizards believed in the Deathly Hallows. Was it likely that Voldemort knew about them?"</code></pre>
 </div>
@@ -739,14 +739,14 @@ Was it likely that Voldemort knew about them?</code></pre>
 <p>Funkcija <code>str_sub()</code> izdvaja dio niza na temelju položaja znakova. Argumenti <code>start</code> i <code>end</code> određuju položaj prvog i posljednjeg znaka koji želimo izdvojiti, a oba se znaka uključuju u rezultat.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Izdvajanje znakova od petog do šesnaestog</span></span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_sub</span>(hp_sentences, <span class="at">start =</span> <span class="dv">5</span>, <span class="at">end =</span> <span class="dv">16</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_sub</span>(<span class="at">string =</span> hp_sentences, <span class="at">start =</span> <span class="dv">5</span>, <span class="at">end =</span> <span class="dv">16</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "emort had be" "dy could hav" "ly any wizar" "it likely th"</code></pre>
 </div>
 </div>
-<section id="velika-i-mala-slova-te-razmaci" class="level3" data-number="4.3.1">
-<h3 data-number="4.3.1" class="anchored" data-anchor-id="velika-i-mala-slova-te-razmaci"><span class="header-section-number">4.3.1</span> Velika i mala slova te razmaci</h3>
-<p>Računalo velika i mala slova smatra različitim znakovima, pa su za njega <em>Voldemort</em> i <em>voldemort</em> dvije različite riječi. Zato se tekst prije analize često pretvara u mala slova. Funkcija <code>str_to_lower()</code> sva slova pretvara u mala, <code>str_to_upper()</code> u velika, <code>str_to_title()</code> svaku riječ započinje velikim slovom, a <code>str_to_sentence()</code> velikim slovom započinje samo prvu riječ.</p>
+<section id="velika-i-mala-slova-te-razmaci" class="level3" data-number="3.3.1">
+<h3 data-number="3.3.1" class="anchored" data-anchor-id="velika-i-mala-slova-te-razmaci"><span class="header-section-number">3.3.1</span> Velika i mala slova te razmaci</h3>
+<p>Računalo velika i mala slova smatra različitim znakovima pa su za njega <em>Voldemort</em> i <em>voldemort</em> dvije različite riječi. Zato se tekst prije analize često pretvara u mala slova. Funkcija <code>str_to_lower()</code> sva slova pretvara u mala, <code>str_to_upper()</code> u velika, <code>str_to_title()</code> svaku riječ započinje velikim slovom, a <code>str_to_sentence()</code> velikim slovom započinje samo prvu riječ.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pretvaranje u mala, velika i velika početna slova</span></span>
 <span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_to_lower</span>(hp_sentences)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -772,12 +772,12 @@ Was it likely that Voldemort knew about them?</code></pre>
 </div>
 </div>
 </section>
-<section id="uklanjanje-razmaka" class="level3" data-number="4.3.2">
-<h3 data-number="4.3.2" class="anchored" data-anchor-id="uklanjanje-razmaka"><span class="header-section-number">4.3.2</span> Uklanjanje razmaka</h3>
+<section id="uklanjanje-razmaka" class="level3" data-number="3.3.2">
+<h3 data-number="3.3.2" class="anchored" data-anchor-id="uklanjanje-razmaka"><span class="header-section-number">3.3.2</span> Uklanjanje razmaka</h3>
 <p>Tekst preuzet s interneta ili iz dokumenata u formatu PDF često sadrži suvišne razmake. Funkcija <code>str_trim()</code> uklanja razmake s početka i kraja niza, a <code>str_squish()</code> uz to i višestruke razmake unutar niza zamjenjuje jednim razmakom. Spojimo li, primjerice, rečenice s tri razmaka kao separatorom, funkcijom <code>str_squish()</code> možemo ih svesti na jedan.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spajanje rečenica s tri razmaka</span></span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>hp_spaces <span class="ot">&lt;-</span> <span class="fu">str_c</span>(first_part, second_part, <span class="at">sep =</span> <span class="st">"   "</span>)</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>hp_spaces <span class="ot">&lt;-</span> <span class="fu">str_c</span>(<span class="at">string =</span> first_part, second_part, <span class="at">sep =</span> <span class="st">"   "</span>)</span>
 <span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>hp_spaces</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "Voldemort had been raised in a Muggle orphanage.   Nobody could have told him The Tales of Beedle the Bard when he was a child, any more than Harry had heard them."</code></pre>
@@ -789,31 +789,31 @@ Was it likely that Voldemort knew about them?</code></pre>
 </div>
 </div>
 </section>
-<section id="traženje-podudaranja-u-nizovima" class="level3" data-number="4.3.3">
-<h3 data-number="4.3.3" class="anchored" data-anchor-id="traženje-podudaranja-u-nizovima"><span class="header-section-number">4.3.3</span> Traženje podudaranja u nizovima</h3>
+<section id="traženje-podudaranja-u-nizovima" class="level3" data-number="3.3.3">
+<h3 data-number="3.3.3" class="anchored" data-anchor-id="traženje-podudaranja-u-nizovima"><span class="header-section-number">3.3.3</span> Traženje podudaranja u nizovima</h3>
 <p>Jedna od najkorisnijih mogućnosti paketa <code>stringr</code> je rad s uzorcima. To može biti, primjerice, pronalaženje nizova koji sadrže određeni uzorak, dijeljenje nizova na temelju uzorka ili zamjena dijelova niza koji odgovaraju uzorku. Za pronalaženje podudaranja najčešće se koriste tri funkcije: <code>str_detect()</code>, <code>str_subset()</code> i <code>str_count()</code>. Sve tri traže zadani uzorak, a razlikuju se po rezultatu koji vraćaju.</p>
 <p>Funkcija <code>str_detect()</code> vraća logički vektor s vrijednošću <code>TRUE</code> za svaki niz koji sadrži zadani uzorak i <code>FALSE</code> za svaki niz koji ga ne sadrži. Funkcija <code>str_subset()</code> vraća samo nizove koji sadrže uzorak, a <code>str_count()</code> broj pojavljivanja uzorka u svakom nizu. Dakle, sve se tri funkcije koriste na isti način, a razlikuju se samo po rezultatu. Uzorak se zadaje argumentom <code>pattern</code>. Prema zadanim postavkama <code>stringr</code> uzorak tumači kao regularni izraz u kojem neki znakovi (npr. <code>.</code> ili <code>?</code>) imaju posebno značenje. Ako želimo da se uzorak tumači doslovno, zadajemo ga unutar funkcije <code>fixed()</code>. Pritom valja imati na umu da se razlikuju velika i mala slova. Primjerice, može nas zanimati sadrži li neki niz riječ <em>Voldemort</em>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Sadrži li niz uzorak</span></span>
-<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(hp_sentences, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_detect</span>(<span class="at">string =</span> hp_sentences, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1]  TRUE FALSE FALSE  TRUE</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Nizovi koji sadrže uzorak</span></span>
-<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_subset</span>(hp_sentences, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_subset</span>(<span class="at">string =</span> hp_sentences, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "Voldemort had been raised in a Muggle orphanage."
 [2] "Was it likely that Voldemort knew about them?"   </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Broj pojavljivanja uzorka u svakom nizu</span></span>
-<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_count</span>(hp_sentences, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_count</span>(<span class="at">string =</span> hp_sentences, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 1 0 0 1</code></pre>
 </div>
 </div>
 </section>
-<section id="odvajanje-nizova" class="level3" data-number="4.3.4">
-<h3 data-number="4.3.4" class="anchored" data-anchor-id="odvajanje-nizova"><span class="header-section-number">4.3.4</span> Odvajanje nizova</h3>
+<section id="odvajanje-nizova" class="level3" data-number="3.3.4">
+<h3 data-number="3.3.4" class="anchored" data-anchor-id="odvajanje-nizova"><span class="header-section-number">3.3.4</span> Odvajanje nizova</h3>
 <p>Sljedeća funkcija, <code>str_split()</code>, dijeli niz prema zadanom uzorku. Uzorak se zadaje argumentom <code>pattern</code> i može biti znak, riječ ili bilo koji drugi niz znakova na mjestu kojeg funkcija dijeli niz.</p>
 <p>Recimo da imamo sljedeći niz:</p>
 <div class="cell">
@@ -962,8 +962,8 @@ Was it likely that Voldemort knew about them?</code></pre>
 </div>
 </div>
 </section>
-<section id="zamjena-dijelova-niza" class="level3" data-number="4.3.5">
-<h3 data-number="4.3.5" class="anchored" data-anchor-id="zamjena-dijelova-niza"><span class="header-section-number">4.3.5</span> Zamjena dijelova niza</h3>
+<section id="zamjena-dijelova-niza" class="level3" data-number="3.3.5">
+<h3 data-number="3.3.5" class="anchored" data-anchor-id="zamjena-dijelova-niza"><span class="header-section-number">3.3.5</span> Zamjena dijelova niza</h3>
 <p>Sljedeće su važne funkcije <code>str_replace()</code> i <code>str_replace_all()</code> koje dijelove niza koji odgovaraju zadanom uzorku zamjenjuju drugim nizom. Razlika je u tome što <code>str_replace()</code> zamjenjuje samo prvo pojavljivanje uzorka, a <code>str_replace_all()</code> svako pojavljivanje. Dva su najvažnija argumenta tih funkcija, <code>pattern</code>, koji određuje uzorak koji želimo zamijeniti, i <code>replacement</code>, koji određuje niz kojim ga zamjenjujemo.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Zamjena prvog pojavljivanja uzorka</span></span>
@@ -986,8 +986,8 @@ Was it likely that Voldemort knew about them?</code></pre>
 </div>
 </div>
 </section>
-<section id="stvaranje-nizova-s-podacima" class="level3" data-number="4.3.6">
-<h3 data-number="4.3.6" class="anchored" data-anchor-id="stvaranje-nizova-s-podacima"><span class="header-section-number">4.3.6</span> Stvaranje nizova s podacima</h3>
+<section id="stvaranje-nizova-s-podacima" class="level3" data-number="3.3.6">
+<h3 data-number="3.3.6" class="anchored" data-anchor-id="stvaranje-nizova-s-podacima"><span class="header-section-number">3.3.6</span> Stvaranje nizova s podacima</h3>
 <p>Još je jedna važna operacija u radu sa znakovnim nizovima stvaranje novih nizova od podataka u R-u. Jedna od funkcija za to je <code>paste()</code> iz osnovnog R-a koja spaja dva ili više niza. Ipak, za složenija spajanja praktičnije je koristiti funkciju <code>glue()</code> iz paketa <code>glue</code>. Taj se paket instalira zajedno s <code>tidyverse</code>-om, ali se ne učitava automatski naredbom <code>library(tidyverse)</code> pa ga treba zasebno učitati.</p>
 <p>Funkcija <code>glue()</code> je praktičnija jer se njome lakše stvaraju nizovi kada treba spojiti mnogo varijabli i teksta. Niz se zapisuje unutar navodnika, a sve što stavimo unutar vitičastih zagrada (<code>{}</code>) funkcija tumači kao R kod, izvršava ga i rezultat umeće u niz. Unutar vitičastih zagrada možemo, dakle, navesti gotovo sve što se može pretvoriti u niz, varijablu, niz ili izraz, primjerice računsku operaciju čiji će se rezultat izračunati i pretvoriti u niz.</p>
 <div class="cell">
@@ -1067,9 +1067,9 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 </div>
 <p>Ponekad želimo spojiti sve elemente vektora u jedan niz. To je moguće funkcijom <code>glue_collapse()</code>, koja se može koristiti sa sljedećim argumentima:</p>
 <ul>
-<li><p><code>sep</code> - niz koji se umeće između elemenata vektora,</p></li>
-<li><p><code>last</code> - poseban separator između posljednja dva elementa vektora i</p></li>
-<li><p><code>width</code> - najveća duljina rezultata (dulji rezultat skraćuje se i završava s <code>...</code>).</p></li>
+<li><code>sep</code> - niz koji se umeće između elemenata vektora,</li>
+<li><code>last</code> - poseban separator između posljednja dva elementa vektora i</li>
+<li><code>width</code> - najveća duljina rezultata (dulji rezultat skraćuje se i završava s <code>...</code>).</li>
 </ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Spajanje elemenata vektora u jedan niz</span></span>
@@ -1098,8 +1098,8 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 </div>
 </div>
 </section>
-<section id="abecedno-slaganje-nizova" class="level3" data-number="4.3.7">
-<h3 data-number="4.3.7" class="anchored" data-anchor-id="abecedno-slaganje-nizova"><span class="header-section-number">4.3.7</span> Abecedno slaganje nizova</h3>
+<section id="abecedno-slaganje-nizova" class="level3" data-number="3.3.7">
+<h3 data-number="3.3.7" class="anchored" data-anchor-id="abecedno-slaganje-nizova"><span class="header-section-number">3.3.7</span> Abecedno slaganje nizova</h3>
 <p>Funkcija <code>str_sort()</code> slaže elemente vektora abecednim redom, a argumentom <code>decreasing = TRUE</code> možemo ih složiti obrnutim redom. Složimo tako imena likova iz vektora <code>characters_names</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Abecedni redoslijed</span></span>
@@ -1123,7 +1123,7 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <pre><code>[1] 4 1 2 3 5</code></pre>
 </div>
 </div>
-<p>Rezultat pokazuje da je na prvom mjestu četvrti element vektora, <em>Albus Dumbledore</em>, a na drugom prvi element, <em>Harry Potter</em>. Funkcija <code>str_sort()</code> pritom pri slaganju ne razlikuje velika i mala slova, pa će <em>harry</em> biti ispred <em>Hermione</em>. Brojeve unutar nizova prema zadanim postavkama slaže kao znakove, pa će <em>Book 10</em> biti ispred <em>Book 2</em> jer je znak <em>1</em> ispred znaka <em>2</em>. Ako želimo da se brojevi slažu prema svojoj vrijednosti, onda zadajemo argument <code>numeric = TRUE</code>.</p>
+<p>Rezultat pokazuje da je na prvom mjestu četvrti element vektora, <em>Albus Dumbledore</em>, a na drugom prvi element, <em>Harry Potter</em>. Funkcija <code>str_sort()</code> pritom pri slaganju ne razlikuje velika i mala slova pa će <em>harry</em> biti ispred <em>Hermione</em>. Brojeve unutar nizova prema zadanim postavkama slaže kao znakove pa će <em>Book 10</em> biti ispred <em>Book 2</em> jer je znak <em>1</em> ispred znaka <em>2</em>. Ako želimo da se brojevi slažu prema svojoj vrijednosti, onda zadajemo argument <code>numeric = TRUE</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb103"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Slaganje brojeva kao znakova i prema vrijednosti</span></span>
 <span id="cb103-2"><a href="#cb103-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_sort</span>(<span class="fu">c</span>(<span class="st">"Book 10"</span>, <span class="st">"Book 2"</span>, <span class="st">"Book 1"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1135,10 +1135,10 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <pre><code>[1] "Book 1"  "Book 2"  "Book 10"</code></pre>
 </div>
 </div>
-<p>Abecedni redoslijed ovisi i o jeziku, a <code>str_sort()</code> prema zadanim postavkama koristi pravila engleskog jezika. Kako se slažu riječi s hrvatskim slovima, pokazat ćemo u odjeljku o hrvatskim slovima.</p>
+<p>Abecedni redoslijed ovisi i o jeziku jer <code>str_sort()</code> prema zadanim postavkama koristi pravila engleskog jezika.</p>
 </section>
-<section id="nedostajuće-vrijednosti" class="level3" data-number="4.3.8">
-<h3 data-number="4.3.8" class="anchored" data-anchor-id="nedostajuće-vrijednosti"><span class="header-section-number">4.3.8</span> Nedostajuće vrijednosti</h3>
+<section id="nedostajuće-vrijednosti" class="level3" data-number="3.3.8">
+<h3 data-number="3.3.8" class="anchored" data-anchor-id="nedostajuće-vrijednosti"><span class="header-section-number">3.3.8</span> Nedostajuće vrijednosti</h3>
 <p>U stvarnim podacima neki nizovi često nedostaju, a R ih označava vrijednošću <code>NA</code>. Funkcije paketa <code>stringr</code> s takvim vrijednostima postupaju dosljedno pa je rezultat svake operacije s nedostajućom vrijednošću također nedostajuća vrijednost. Funkcija <code>paste()</code> iz osnovnog R-a, naprotiv, vrijednost <code>NA</code> pretvara u niz <code>"NA"</code> i spaja ga s ostalim nizovima kao da je riječ o običnom tekstu.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb107"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Vektor s nedostajućom vrijednošću</span></span>
@@ -1150,7 +1150,7 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <pre><code>[1] "Hermione Weasley" NA                 "Ron Weasley"     </code></pre>
 </div>
 </div>
-<p>Funkcija <code>str_c()</code> za nedostajuće ime vratila je <code>NA</code>, dok je funkcija <code>paste()</code> stvorila niz <em>NA Weasley</em> koji izgleda kao pravo ime. Takve se pogreške lako previde pa je ponašanje funkcije <code>str_c()</code> obično sigurnije. Isto vrijedi i za druge funkcije pa <code>str_length()</code> za nedostajuću vrijednost vraća <code>NA</code>, a ne 0, dok prazan niz (<code>""</code>) ima duljinu 0. Nedostajuća vrijednost i prazan niz nisu, dakle, isto jer prazan niz znači da tekst postoji, ali nema nijedan znak, a nedostajuća vrijednost znači da tekst uopće ne znamo.</p>
+<p>Takve se pogreške lako previde pa je ponašanje funkcije <code>str_c()</code> obično sigurnije. Isto vrijedi i za druge funkcije pa <code>str_length()</code> za nedostajuću vrijednost vraća <code>NA</code>, a ne 0, dok prazan niz (<code>""</code>) ima duljinu 0. Nedostajuća vrijednost i prazan niz nisu, dakle, isto jer prazan niz znači da tekst postoji, ali nema nijedan znak, a nedostajuća vrijednost znači da tekst uopće ne znamo.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb109"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb109-1"><a href="#cb109-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Duljina niza, nedostajuće vrijednosti i praznog niza</span></span>
 <span id="cb109-2"><a href="#cb109-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_length</span>(<span class="fu">c</span>(<span class="st">"Harry"</span>, <span class="cn">NA</span>, <span class="st">""</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1179,9 +1179,9 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <p>Treba znati i da funkcija <code>glue()</code> nedostajuću vrijednost ispisuje kao <em>NA</em>, isto kao <code>paste()</code> pa i pri stvaranju nizova tom funkcijom valja provjeriti nedostaju li neke vrijednosti.</p>
 </section>
 </section>
-<section id="nizovi-u-tablici" class="level2" data-number="4.4">
-<h2 data-number="4.4" class="anchored" data-anchor-id="nizovi-u-tablici"><span class="header-section-number">4.4</span> Nizovi u tablici</h2>
-<p>Dosad smo radili s pojedinačnim nizovima i kratkim vektorima, ali u stvarnom radu tekstovi se najčešće nalaze u stupcu tablice, u kojem je svaki redak jedan dokument. Funkcije paketa <code>stringr</code> tada koristimo unutar funkcija <code>mutate()</code> i <code>filter()</code> iz paketa <code>dplyr</code> pa svaku operaciju istodobno primjenjujemo na sve dokumente. Spojimo zato sve rečenice koje smo dosad definirali u jednu tablicu u kojoj stupac <code>id</code> označava redni broj rečenice, a stupac <code>text</code> njezin tekst.</p>
+<section id="nizovi-u-tablici" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="nizovi-u-tablici"><span class="header-section-number">3.4</span> Nizovi u tablici</h2>
+<p>Dosad smo radili s pojedinačnim nizovima i kratkim vektorima, ali u stvarnom radu tekstovi se najčešće nalaze u stupcu tablice u kojem je svaki redak jedan dokument. Funkcije paketa <code>stringr</code> tada koristimo unutar funkcija <code>mutate()</code> i <code>filter()</code> iz paketa <code>dplyr</code> pa svaku operaciju istodobno primjenjujemo na sve dokumente. Spojimo zato sve rečenice koje smo dosad definirali u jednu tablicu u kojoj stupac <code>id</code> označava redni broj rečenice, a stupac <code>text</code> njezin tekst.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb117"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb117-1"><a href="#cb117-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Tablica s rečenicama</span></span>
 <span id="cb117-2"><a href="#cb117-2" aria-hidden="true" tabindex="-1"></a>hp_text_df <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
@@ -1210,7 +1210,7 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <span id="cb119-2"><a href="#cb119-2" aria-hidden="true" tabindex="-1"></a>hp_text_df <span class="sc">|&gt;</span></span>
 <span id="cb119-3"><a href="#cb119-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
 <span id="cb119-4"><a href="#cb119-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_chars =</span> <span class="fu">str_length</span>(text),</span>
-<span id="cb119-5"><a href="#cb119-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_words =</span> <span class="fu">str_count</span>(text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">" "</span>)) <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb119-5"><a href="#cb119-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_words =</span> <span class="fu">str_count</span>(<span class="at">string =</span> text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">" "</span>)) <span class="sc">+</span> <span class="dv">1</span></span>
 <span id="cb119-6"><a href="#cb119-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 7 × 4
@@ -1229,7 +1229,7 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb121"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb121-1"><a href="#cb121-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rečenice koje spominju Voldemorta</span></span>
 <span id="cb121-2"><a href="#cb121-2" aria-hidden="true" tabindex="-1"></a>hp_text_df <span class="sc">|&gt;</span></span>
-<span id="cb121-3"><a href="#cb121-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">str_detect</span>(text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb121-3"><a href="#cb121-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">str_detect</span>(<span class="at">string =</span> text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Voldemort"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 2 × 2
      id text                                            
@@ -1264,8 +1264,8 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb125"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a><span class="co"># U koliko se rečenica spominje Hermiona i koliko se puta pojavljuje riječ Beedle</span></span>
 <span id="cb125-2"><a href="#cb125-2" aria-hidden="true" tabindex="-1"></a>hp_text_df <span class="sc">|&gt;</span></span>
 <span id="cb125-3"><a href="#cb125-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
-<span id="cb125-4"><a href="#cb125-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">hermione_sentences =</span> <span class="fu">sum</span>(<span class="fu">str_detect</span>(text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Hermione"</span>))),</span>
-<span id="cb125-5"><a href="#cb125-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">beedle_count =</span> <span class="fu">sum</span>(<span class="fu">str_count</span>(text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Beedle"</span>)))</span>
+<span id="cb125-4"><a href="#cb125-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">hermione_sentences =</span> <span class="fu">sum</span>(<span class="fu">str_detect</span>(<span class="at">string =</span> text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Hermione"</span>))),</span>
+<span id="cb125-5"><a href="#cb125-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">beedle_count =</span> <span class="fu">sum</span>(<span class="fu">str_count</span>(<span class="at">string =</span> text, <span class="at">pattern =</span> <span class="fu">fixed</span>(<span class="st">"Beedle"</span>)))</span>
 <span id="cb125-6"><a href="#cb125-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 2
@@ -1276,8 +1276,8 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 </div>
 <p>Hermiona se spominje u tri rečenice, a riječ <em>Beedle</em> pojavljuje se četiri puta. Ovakav način rada, u kojem je tekst stupac tablice, a operacije se izvode funkcijama <code>mutate()</code>, <code>filter()</code> i <code>summarise()</code>, temelj je pristupa koji ćemo koristiti u ostatku knjige.</p>
 </section>
-<section id="specifičnosti-hrvatskih-znakovnih-nizova" class="level2" data-number="4.5">
-<h2 data-number="4.5" class="anchored" data-anchor-id="specifičnosti-hrvatskih-znakovnih-nizova"><span class="header-section-number">4.5</span> Specifičnosti hrvatskih znakovnih nizova</h2>
+<section id="specifičnosti-hrvatskih-znakovnih-nizova" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="specifičnosti-hrvatskih-znakovnih-nizova"><span class="header-section-number">3.5</span> Specifičnosti hrvatskih znakovnih nizova</h2>
 <p>Rad s tekstom na hrvatskom jeziku donosi nekoliko posebnosti, a prva se odnosi na abecedni redoslijed. U hrvatskoj abecedi slovo <em>č</em> dolazi iza slova <em>c</em>, slovo <em>ć</em> iza slova <em>č</em>, a <em>dž</em>, <em>lj</em> i <em>nj</em> smatraju se zasebnim slovima pa <em>dž</em> dolazi iza <em>d</em>, <em>lj</em> iza <em>l</em>, a <em>nj</em> iza <em>n</em>. Prema engleskim pravilima koje funkcija <code>str_sort()</code> koristi prema zadanim postavkama, <em>č</em> i <em>ć</em> tretiraju se gotovo kao <em>c</em>, a <em>dž</em>, <em>lj</em> i <em>nj</em> kao dva odvojena slova. Argumentom <code>locale</code> možemo zato zadati jezik čija pravila želimo koristiti, a za hrvatski zadajemo <code>locale = "hr"</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb127"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb127-1"><a href="#cb127-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Hrvatske riječi</span></span>
@@ -1291,14 +1291,14 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 [13] "žaba"      "zmija"    </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb129"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb129-1"><a href="#cb129-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Abecedni redoslijed prema hrvatskim pravilima</span></span>
-<span id="cb129-2"><a href="#cb129-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_sort</span>(words_hr, <span class="at">locale =</span> <span class="st">"hr"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb129-2"><a href="#cb129-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str_sort</span>(<span class="at">x =</span> words_hr, <span class="at">locale =</span> <span class="st">"hr"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> [1] "cijena"    "čarobnjak" "ćup"       "dvorac"    "džep"      "đak"      
  [7] "lopta"     "ljiljan"   "noć"       "njuška"    "sova"      "šešir"    
 [13] "zmija"     "žaba"     </code></pre>
 </div>
 </div>
-<p>Prema engleskim pravilima riječ <em>čarobnjak</em> našla se ispred riječi <em>cijena</em>, a <em>ljiljan</em> ispred <em>lopta</em>, dok su prema hrvatskim pravilima sve riječi složene onako kako bismo ih našli u rječniku. Argument <code>locale</code> imaju i funkcije <code>str_order()</code>, <code>str_to_upper()</code>, <code>str_to_lower()</code> i <code>str_to_title()</code>. Osnovna funkcija <code>sort()</code> slaže nizove prema postavkama operacijskog sustava pa isti kod na različitim računalima može dati različit redoslijed, zbog čega je sigurnije koristiti <code>str_sort()</code> i jezik zadati izričito.</p>
+<p>Prema engleskim pravilima riječ <em>čarobnjak</em> našla se ispred riječi <em>cijena</em>, a <em>ljiljan</em> ispred <em>lopta</em>, dok su prema hrvatskim pravilima sve riječi složene onako kako bismo ih našli u rječniku. Argument <code>locale</code> imaju i funkcije <code>str_order()</code>, <code>str_to_upper()</code>, <code>str_to_lower()</code> i <code>str_to_title()</code>. Osnovna funkcija <code>sort()</code> slaže nizove prema postavkama operacijskog sustava pa isti kod na različitim računalima može dati različit redoslijed, a zbog čega je sigurnije koristiti <code>str_sort()</code> i jezik zadati izričito.</p>
 <p>Druga posebnost tiče se dijakritičkih znakova. Isti se podatak u različitim izvorima često zapiše jednom s dijakriticima, a jednom bez njih, primjerice zato što ga je netko upisao na tipkovnici bez hrvatskih slova. Za računalo su <em>žaba</em> i <em>zaba</em> dvije različite riječi pa se takvi zapisi neće podudarati. Jedno je rješenje ukloniti dijakritike iz svih nizova prije usporedbe, a za to se koristi funkcija <code>stri_trans_general()</code> iz paketa <code>stringi</code> kojoj zadajemo pretvorbu <code>"Latin-ASCII"</code>. Paket <code>stringi</code> instalira se zajedno sa <code>stringr</code>-om pa njegovu funkciju možemo pozvati i bez učitavanja paketa tako da ispred nje napišemo ime paketa i dvije dvotočke.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb131"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb131-1"><a href="#cb131-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uklanjanje dijakritika</span></span>
@@ -1344,29 +1344,29 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 </div>
 <p>Kako se hrvatska slova ponašaju pri učitavanju datoteka zapisanih u različitim kodnim zapisima, pokazat ćemo u poglavlju o učitavanju i oblikovanju podataka.</p>
 </section>
-<section id="udaljenost-među-nizovima" class="level2" data-number="4.6">
-<h2 data-number="4.6" class="anchored" data-anchor-id="udaljenost-među-nizovima"><span class="header-section-number">4.6</span> Udaljenost među nizovima</h2>
+<section id="udaljenost-među-nizovima" class="level2" data-number="3.6">
+<h2 data-number="3.6" class="anchored" data-anchor-id="udaljenost-među-nizovima"><span class="header-section-number">3.6</span> Udaljenost među nizovima</h2>
 <p>Posljednji važan dio rada s nizovima je udaljenost među nizovima, odnosno broj koji pokazuje koliko se dva niza međusobno razlikuju. Primjerice, može nas zanimati kolika je udaljenost između riječi <em>Snape</em> i <em>Snake</em>. Te se riječi razlikuju u samo jednom znaku, a to je slovo <em>p</em> u prezimenu <em>Snape</em> koje je zamijenjeno slovom <em>k</em> u riječi <em>Snake</em>. Budući da se razlikuju u jednom znaku, njihova je udaljenost 1. U drugom primjeru udaljenost između imena <em>Sirius</em> i riječi <em>Serious</em> iznosi 2. Obje riječi počinju slovom <em>S</em>, sadrže <em>ri</em> i završavaju s <em>us</em>, a razlikuju se u tome što riječ <em>Serious</em> umjesto prvog <em>i</em> ima <em>e</em> te između <em>i</em> i <em>u</em> ima dodatno slovo <em>o</em>. Pritom je važno da obje riječi pišemo velikim početnim slovom jer mjere udaljenosti razlikuju velika i mala slova pa bi udaljenost između <em>Snape</em> i <em>snake</em> iznosila 2, a ne 1.</p>
-<p>Takva mjera može biti korisna u mnogim situacijama. Vjerojatno je najpoznatija primjena automatsko ispravljanje pojmova upisanih u tražilicu. Kada pogrešno upišemo pojam, tražilica nas pita jesmo li mislili na neki drugi, ispravljeni pojam. Jedan od načina da se to postigne je izračunati udaljenost između upisanog niza i poznatih pojmova te ponuditi onaj koji je najbliži. Druga je česta primjena rad s korisničkim unosom, primjerice podacima koje različite osobe upisuju u obrasce, pri čemu se isti podatak često upiše na više načina ili s pogreškama.</p>
+<p>Takva mjera može biti korisna u mnogim situacijama. Vjerojatno je najpoznatija primjena automatsko ispravljanje pojmova upisanih u tražilicu. Kada pogrešno upišemo pojam, tražilica nas pita jesmo li mislili na neki drugi, ispravljeni pojam. Jedan od načina da se to postigne je izračunati udaljenost između upisanog niza i poznatih pojmova te ponuditi onaj koji je najbliži. Druga je česta primjena rad s korisničkim unosom, primjerice podacima koje različite osobe upisuju u obrasce, a pri čemu se isti podatak često upiše na više načina ili s pogreškama.</p>
 <p>Najčešće korišten paket za izračun udaljenosti među nizovima u R-u je <code>stringdist</code> koji sadrži istoimenu funkciju. Funkcija kao prva dva argumenta uzima nizove koje uspoređujemo, a argumentom <code>method</code> zadajemo vrstu udaljenosti koju želimo izračunati.</p>
 <p>Jedna od najčešće korištenih mjera je <strong>Levenshteinova udaljenost</strong> koja broji najmanji broj izmjena potrebnih da se jedan niz pretvori u drugi. Izmjena može biti umetanje, brisanje ili zamjena jednog znaka, a svaka izmjena povećava udaljenost za jedan. Upravo je tu mjeru ilustrirao uvodni primjer. Da bi se ime <em>Sirius</em> pretvorilo u riječ <em>Serious</em>, potrebne su dvije izmjene, zamjena prvog slova <em>i</em> slovom <em>e</em> i umetanje slova <em>o</em> između <em>i</em> i <em>u</em>. Za izračun Levenshteinove udaljenosti kao metodu zadajemo <code>lv</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb143"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Levenshteinova udaljenost</span></span>
 <span id="cb143-2"><a href="#cb143-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stringdist</span>(</span>
-<span id="cb143-3"><a href="#cb143-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Sirius"</span>,</span>
-<span id="cb143-4"><a href="#cb143-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Serious"</span>,</span>
+<span id="cb143-3"><a href="#cb143-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">a =</span> <span class="st">"Sirius"</span>,</span>
+<span id="cb143-4"><a href="#cb143-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">b =</span> <span class="st">"Serious"</span>,</span>
 <span id="cb143-5"><a href="#cb143-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"lv"</span></span>
 <span id="cb143-6"><a href="#cb143-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 2</code></pre>
 </div>
 </div>
-<p>Jedna od alternativa Levenshteinovoj udaljenosti je <strong>Damerau-Levenshteinova udaljenost</strong>. Od nje se razlikuje po tome što kao jednu izmjenu broji i zamjenu mjesta dvaju susjednih znakova (transpoziciju). Primjerice, u unosu <em>Hermoine Granger</em> zamijenjena su mjesta slovima <em>i</em> i <em>o</em>, a što je vrlo česta pogreška u pisanju tog imena. Prema Levenshteinovoj udaljenosti za ispravak su potrebne dvije izmjene, zamjena slova <em>o</em> slovom <em>i</em> i zamjena slova <em>i</em> slovom <em>o</em>, a prema Damerau-Levenshteinovoj samo jedna, zamjena mjesta ta dva slova. Za izračun Damerau-Levenshteinove udaljenosti kao metodu zadajemo <code>dl</code>.</p>
+<p>Jedna od alternativa Levenshteinovoj udaljenosti je <strong>Damerau-Levenshteinova udaljenost</strong>. Od nje se razlikuje po tome što kao jednu izmjenu broji i zamjenu mjesta dvaju susjednih znakova. Primjerice, u unosu <em>Hermoine Granger</em> zamijenjena su mjesta slovima <em>i</em> i <em>o</em>, a što je vrlo česta pogreška u pisanju tog imena. Prema Levenshteinovoj udaljenosti za ispravak su potrebne dvije izmjene, zamjena slova <em>o</em> slovom <em>i</em> i zamjena slova <em>i</em> slovom <em>o</em>, a prema Damerau-Levenshteinovoj samo jedna, zamjena mjesta ta dva slova. Za izračun Damerau-Levenshteinove udaljenosti kao metodu zadajemo <code>dl</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb145"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb145-1"><a href="#cb145-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Levenshteinova udaljenost</span></span>
 <span id="cb145-2"><a href="#cb145-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stringdist</span>(</span>
-<span id="cb145-3"><a href="#cb145-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hermione Granger"</span>,</span>
-<span id="cb145-4"><a href="#cb145-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hermoine Granger"</span>,</span>
+<span id="cb145-3"><a href="#cb145-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">a =</span> <span class="st">"Hermione Granger"</span>,</span>
+<span id="cb145-4"><a href="#cb145-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">b =</span> <span class="st">"Hermoine Granger"</span>,</span>
 <span id="cb145-5"><a href="#cb145-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"lv"</span></span>
 <span id="cb145-6"><a href="#cb145-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -1374,21 +1374,21 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb147"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb147-1"><a href="#cb147-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Damerau-Levenshteinova udaljenost</span></span>
 <span id="cb147-2"><a href="#cb147-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stringdist</span>(</span>
-<span id="cb147-3"><a href="#cb147-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hermione Granger"</span>,</span>
-<span id="cb147-4"><a href="#cb147-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hermoine Granger"</span>,</span>
+<span id="cb147-3"><a href="#cb147-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">a =</span> <span class="st">"Hermione Granger"</span>,</span>
+<span id="cb147-4"><a href="#cb147-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">b =</span> <span class="st">"Hermoine Granger"</span>,</span>
 <span id="cb147-5"><a href="#cb147-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"dl"</span></span>
 <span id="cb147-6"><a href="#cb147-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 1</code></pre>
 </div>
 </div>
-<p>Još jedna mjera je <strong>optimalno poravnanje nizova</strong> (eng. <em>optimal string alignment</em>) koja se zadaje metodom <code>osa</code>. Ona je slična Damerau-Levenshteinovoj udaljenosti, ali s ograničenjem da se svaki dio niza smije izmijeniti najviše jednom. Primjerice, dva znaka kojima smo zamijenili mjesta ne smiju se nakon toga dodatno mijenjati. Ovo je ujedno zadana metoda funkcije <code>stringdist()</code>.</p>
+<p>Još jedna mjera je <strong>optimalno poravnanje nizova</strong> (engl. <em>optimal string alignment</em>) koja se zadaje metodom <code>osa</code>. Ona je slična Damerau-Levenshteinovoj udaljenosti, ali s ograničenjem da se svaki dio niza smije izmijeniti najviše jednom. Primjerice, dva znaka kojima smo zamijenili mjesta ne smiju se nakon toga dodatno mijenjati. Ovo je ujedno zadana metoda funkcije <code>stringdist()</code>.</p>
 <p>Drugačiji pristup od Levenshteinove udaljenosti imaju metode temeljene na <strong>q-gramima</strong>. One nizove ne uspoređuju znak po znak, nego ih dijele na podnizove fiksne duljine (q-grame) čija se duljina u funkciji <code>stringdist()</code> zadaje argumentom <code>q</code>. Postupak uključuje podjelu oba niza na q-grame, brojanje pojavljivanja svakog q-grama u svakom nizu te izračun udaljenosti kao zbroja razlika u tim brojevima. Za izračun kao metodu zadajemo <code>qgram</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb149"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb149-1"><a href="#cb149-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Udaljenost temeljena na q-gramima</span></span>
 <span id="cb149-2"><a href="#cb149-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stringdist</span>(</span>
-<span id="cb149-3"><a href="#cb149-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hogwarts"</span>,</span>
-<span id="cb149-4"><a href="#cb149-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hogwards"</span>,</span>
+<span id="cb149-3"><a href="#cb149-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">a =</span> <span class="st">"Hogwarts"</span>,</span>
+<span id="cb149-4"><a href="#cb149-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">b =</span> <span class="st">"Hogwards"</span>,</span>
 <span id="cb149-5"><a href="#cb149-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"qgram"</span>,</span>
 <span id="cb149-6"><a href="#cb149-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">q =</span> <span class="dv">2</span></span>
 <span id="cb149-7"><a href="#cb149-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1820,12 +1820,12 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
       <a href="./1_2_primjena_analize_teksta_u_znanstvenim_istrazivanjima.html" class="pagination-link" aria-label="Primjena analize teksta u znanstvenim istraživanjima">
-        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span>
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Primjena analize teksta u znanstvenim istraživanjima</span></span>
       </a>          
   </div>
   <div class="nav-page nav-page-next">
       <a href="./2_2_regularni_izrazi.html" class="pagination-link" aria-label="Regularni izrazi">
-        <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span> <i class="bi bi-arrow-right-short"></i>
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Regularni izrazi</span></span> <i class="bi bi-arrow-right-short"></i>
       </a>
   </div>
 </nav>
@@ -1837,9 +1837,9 @@ first_appearance = Harry Potter and the Philosopher's Stone</code></pre>
 </div>   
     <div class="nav-footer-center">
       &nbsp;
-    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/alen-hu/racunalna-obrada-teksta-r/issues/new" class="toc-action"><i class="bi bi-github"></i>Prijavi problem</a></li></ul></div></div>
     <div class="nav-footer-right">
-<p>Izrađeno u <a href="https://www.r-project.org/">R-u</a> i <a href="https://quarto.org/">Quartu</a></p>
+<p>Izrađeno u <a href="https://www.r-project.org/">R</a>-u i <a href="https://quarto.org/">Quartu</a></p>
 </div>
   </div>
 </footer>

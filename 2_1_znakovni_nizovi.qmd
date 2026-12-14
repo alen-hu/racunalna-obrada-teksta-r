@@ -13,13 +13,13 @@ library(glue)
 library(stringdist)
 ```
 
-::: {.callout-note collapse="true" title="Primjer: Harry Potter and the Deathly Hallows"}
+::: {.callout-note icon="false" collapse="true" title="Primjer: Harry Potter and the Deathly Hallows"}
 U ovom poglavlju funkcije za rad sa znakovnim nizovima prikazujemo na pojedinim rečenicama iz romana *Harry Potter and the Deathly Hallows*, sedmog i posljednjeg dijela serijala o Harryju Potteru. Roman je na hrvatskom objavljen pod naslovom *Harry Potter i Darovi smrti*. Rečenice su kratke i poznate mnogim čitateljima pa je na njima lako pratiti što koja funkcija radi s tekstom. Roman je zaštićen autorskim pravom pa koristimo samo nekoliko kratkih rečenica kao primjere, a ne cijeli tekst.
 :::
 
-**Znakovni niz** (eng. *string*) je slijed znakova koji služi za pohranu tekstualnih podataka i rad s njima. Takav niz može sadržavati slova, brojeve, razmake, interpunkciju i druge znakove. U R-u se znakovni nizovi pohranjuju kao podaci tipa `character`, a zapisuju se unutar dvostrukih ili jednostrukih navodnika.
+**Znakovni niz** (engl. *string*) je slijed znakova koji služi za pohranu tekstualnih podataka i rad s njima. Takav niz može sadržavati slova, brojeve, razmake, interpunkciju i druge znakove. U R-u se znakovni nizovi pohranjuju kao podaci tipa `character`, a zapisuju se unutar dvostrukih ili jednostrukih navodnika.
 
-Iako osnovni R sadrži vlastite funkcije za rad s tekstom, u praksi se najčešće koristi paket `stringr` koji je dio `tidyverse` skupa paketa. `stringr` je izgrađen na temelju paketa `stringi` koji nudi opsežan skup alata za gotovo sve što bismo ikada mogli raditi s nizovima. Za razliku od njega, `stringr` obuhvaća samo najbitnije i najčešće operacije potrebne u radu s tekstom, a zbog čega je jednostavniji i intuitivniji za korištenje. Prednost `stringr`-a je dosljedna sintaksa, odnosno to da sve njegove funkcije počinju prefiksom `str_` (npr. `str_detect()`, `str_replace()`, `str_length()`), a znakovni niz uvijek je prvi argument što olakšava njihovo povezivanje operatorom `|>`.
+Iako osnovni R sadrži vlastite funkcije za rad s tekstom, najčešće se koristi paket `stringr` koji je dio `tidyverse` skupa paketa. `stringr` je izgrađen na temelju paketa `stringi` koji nudi opsežan skup alata za gotovo sve što bismo ikada mogli raditi s nizovima. Za razliku od njega, `stringr` obuhvaća samo najbitnije i najčešće operacije potrebne u radu s tekstom, a zbog čega je jednostavniji i intuitivniji za korištenje. Prednost `stringr`-a je dosljedna sintaksa, odnosno to da sve njegove funkcije počinju prefiksom `str_` (npr. `str_detect()`, `str_replace()`, `str_length()`), a znakovni niz uvijek je prvi argument, a što olakšava njihovo povezivanje operatorom `|>`.
 
 U R-u se znakovni nizovi stvaraju tako da se tekst stavi unutar dvostrukih (`"..."`) ili jednostrukih (`'...'`) navodnika. Dobiveni niz najčešće se pridružuje nekoj varijabli kako bismo ga poslije mogli koristiti. Obje vrste navodnika funkcioniraju jednako, no preporučuje se korištenje dvostrukih navodnika, dok su jednostruki navodnici korisni kada sam tekst sadrži dvostruke navodnike.
 
@@ -43,7 +43,7 @@ sentence_two <- '"And as for this book" said Hermione, "The Tales of Beedle the 
 sentence_two
 ```
 
-Vidljivo je pritom da R nizove ispisuje na različite načine. U slučaju niza `sentence_one` R ispisuje niz samo s dvostrukim navodnicima koji simboliziraju početak i kraj niza. U slučaju korištenja jednostrukih navodnika R i dalje ispisuje niz s dvostrukim navodnicima koji označavaju početak i kraj niza, a tekst koji je originalno označen navodnicima ispisan je znakom `\` ispred navodnika koji je dio teksta.
+Vidljivo je pritom da R nizove ispisuje na različite načine. U slučaju niza `sentence_one` R ispisuje niz samo s dvostrukim navodnicima koji simboliziraju početak i kraj niza. U slučaju korištenja jednostrukih navodnika, R i dalje ispisuje niz s dvostrukim navodnicima koji označavaju početak i kraj niza, a tekst koji je originalno označen navodnicima ispisan je znakom `\` ispred navodnika koji je dio teksta.
 
 Isto tako, ako želimo tekst koji sadrži oba oblika navodnika pretvoriti u niz, koristimo dvostruke navodnike, no dvostruke navodnike koji su sastavni dio teksta moramo pretvoriti u `\"` kako oni ne bi bili prepoznati kao početak i kraj niza.
 
@@ -100,7 +100,7 @@ Prednost funkcije `writeLines()` je u tome da ispisuje tekst u originalnom oblik
 
 ## Izlazni znakovi
 
-Slijed u nizu koji počinje obrnutom kosom crtom (`\`) naziva se **izlazni znak** (engl. *escape sequence*) i omogućuje uključivanje posebnih znakova u nizove. To su znakovi koje je teško ili nemoguće izravno upisati tipkovnicom ili koji bi inače imali drugačije značenje. Već smo spomenuli jedan takav primjer, `\"`, kojim označavamo navodnik unutar teksta. Izlazni znakovi omogućuju umetanje kontrolnih znakova (npr. novog retka ili tabulatora), posebnih znakova (npr. navodnika ili same obrnute kose crte) i Unicode znakova (npr. simbola, slova iz različitih pisama, matematičkih oznaka i emojija).
+Slijed u nizu koji počinje obrnutom kosom crtom (`\`) naziva se **izlazni znak** (engl. *escape sequence*) i omogućuje uključivanje posebnih znakova u nizove. To su znakovi koje je teško ili nemoguće izravno upisati tipkovnicom ili koji bi inače imali drugačije značenje. Već smo spomenuli jedan takav primjer, `\"`, kojim označavamo navodnik unutar teksta. Izlazni znakovi omogućuju umetanje kontrolnih znakova (npr. novog retka ili tabulatora), posebnih znakova (npr. navodnika ili same obrnute kose crte) i unicode znakova (npr. simbola, slova iz različitih pisama, matematičkih oznaka i emojija).
 
 | Izlazni znak | Značenje                     | Primjer                                       |
 |--------------|------------------------------|-----------------------------------------------|
@@ -115,7 +115,7 @@ Budući da obrnuta kosa crta u nizu ima posebno značenje, i nju samu treba zapi
 
 R escape sekvence pretvara u odgovarajuće znakove već pri stvaranju niza, no pri običnom ispisu niza prikazuje ih u izvornom obliku (npr. `\n`). Da bismo vidjeli kako tekst zaista izgleda, koristimo funkciju `writeLines()` ili `cat()`.
 
-Unicode je standard koji svakom znaku i brojnim simbolima i emojijima dodjeljuje jedinstveni kod. U R-u se Unicode znak zapisuje s `\u` iza kojeg slijede do 4 heksadecimalne znamenke ili s `\U` iza kojeg slijedi do 8 heksadecimalnih znamenki. Ako iza koda u nizu slijedi slovo ili broj koji bi se mogao pročitati kao dio koda, onda kod treba staviti u vitičaste zagrade (npr. `\U{1F30D}`). U popisima Unicode znakova kodovi se često navode u obliku `U+1F30D` koji R ne prepoznaje pa oznaku `U+` treba zamijeniti s `\u` ili `\U`. Popisi Unicode znakova mogu se pronaći na stranicama [Unicode Emoji List](https://unicode.org/emoji/charts/full-emoji-list.html) i [Unicode Table](https://unicode-table.com/).
+Unicode je standard koji svakom znaku te brojnim simbolima i emojijima dodjeljuje jedinstveni kod. U R-u se Unicode znak zapisuje s `\u` iza kojeg slijede do 4 heksadecimalne znamenke ili s `\U` iza kojeg slijedi do 8 heksadecimalnih znamenki. Ako iza koda u nizu slijedi slovo ili broj koji bi se mogao pročitati kao dio koda, onda kod treba staviti u vitičaste zagrade (npr. `\U{1F30D}`). U popisima Unicode znakova kodovi se često navode u obliku `U+1F30D` koji R ne prepoznaje pa oznaku `U+` treba zamijeniti s `\u` ili `\U`. Popisi Unicode znakova mogu se pronaći na stranicama [Unicode Emoji List](https://unicode.org/emoji/charts/full-emoji-list.html) i [Unicode Table](https://unicode-table.com/).
 
 ```{r}
 # Ispis niza s Unicode znakom
@@ -141,41 +141,41 @@ U R-u postoji nekoliko funkcija za pretvaranje i formatiranje numeričkih vrijed
 as.character(number)
 
 # Formatiranje s određenim brojem značajnih znamenki
-format(number, digits = 3)
+format(x = number, digits = 3)
 
 # Formatiranje s fiksnim brojem decimalnih mjesta
-formatC(number, digits = 5)
+formatC(x = number, digits = 5)
 ```
 
 Funkcije `format()` i `formatC()` mogu broj zapisati u fiksnom ili znanstvenom formatu. U fiksnom formatu broj se zapisuje uobičajeno, s određenim brojem znamenki iza decimalne točke (npr. `13.65238`). U znanstvenom formatu broj se zapisuje kao umnožak broja s jednom znamenkom ispred decimalne točke i potencije broja 10. Pritom se znak množenja izostavlja, a slovo *e* znači „puta deset na potenciju” (npr. `1.365238e+01` znači 1,365238 × 10¹). U funkciji `format()` format se određuje argumentom `scientific` kojemu se zadaje vrijednost `TRUE` ili `FALSE`. U funkciji `formatC()` koristi se argument `format` kojemu se zadaje `"f"` za fiksni format, `"e"` za znanstveni format ili `"g"` za kraći. Kod `"f"` i `"e"` argument `digits` označava broj decimalnih mjesta, a kod `"g"` broj značajnih znamenki.
 
 ```{r}
 # Znanstveni i fiksni format funkcijom format()
-format(number, scientific = TRUE)
-format(number, scientific = FALSE)
+format(x = number, scientific = TRUE)
+format(x = number, scientific = FALSE)
 
 # Fiksni, znanstveni i automatski odabrani format funkcijom formatC()
-formatC(number, format = "f", digits = 3)
-formatC(number, format = "e", digits = 3)
-formatC(number, format = "g", digits = 3)
+formatC(x = number, format = "f", digits = 3)
+formatC(x = number, format = "e", digits = 3)
+formatC(x = number, format = "g", digits = 3)
 ```
 
 ## Operacije na nizovima
 
 Paket `stringr` sadrži skup funkcija za najčešće operacije s tekstom. Sve njegove funkcije počinju prefiksom `str_` i kao prvi argument uzimaju niz ili vektor nizova.
 
-Jedna od osnovnih funkcija paketa je `str_c()` koja spaja više nizova u jedan niz. Prema zadanim postavkama kao separator koristi prazan niz (`sep = ""`) što znači da se nizovi spajaju bez ikakvog znaka između njih.
+Jedna od osnovnih funkcija je `str_c()` koja spaja više nizova u jedan niz. Prema zadanim postavkama kao separator koristi prazan niz (`sep = ""`) što znači da se nizovi spajaju bez ikakvog znaka između njih.
 
 ```{r}
 # Spajanje nizova u jedan niz
-str_c(first_part, second_part, third_part, fourth_part)
+str_c(string = first_part, second_part, third_part, fourth_part)
 ```
 
 Ovdje je dobro istaknuti da je razmak u R-u znak kao i svaki drugi i da se ne dodaje automatski. Spajanjem varijabli dobili smo jedan niz koji sadrži sve četiri rečenice, ali budući da je separator prazan niz, između njih nema razmaka. Tako svaka rečenica počinje odmah iza točke prethodne iako bi pravopisno ondje trebao biti razmak. Zato je u argumentu `sep` poželjno kao separator zadati razmak.
 
 ```{r}
 # Spajanje nizova u jedan niz s razmakom kao separatorom
-str_c(first_part, second_part, third_part, fourth_part, sep = " ")
+str_c(string = first_part, second_part, third_part, fourth_part, sep = " ")
 ```
 
 Sljedeća je funkcija `str_length()` koja vraća broj znakova u svakom nizu vektora, uključujući razmake i interpunkciju. Vrlo je slična osnovnoj funkciji `nchar()`, ali za razliku od nje radi i s faktorima.
@@ -189,12 +189,12 @@ Funkcija `str_sub()` izdvaja dio niza na temelju položaja znakova. Argumenti `s
 
 ```{r}
 # Izdvajanje znakova od petog do šesnaestog
-str_sub(hp_sentences, start = 5, end = 16)
+str_sub(string = hp_sentences, start = 5, end = 16)
 ```
 
 ### Velika i mala slova te razmaci
 
-Računalo velika i mala slova smatra različitim znakovima, pa su za njega *Voldemort* i *voldemort* dvije različite riječi. Zato se tekst prije analize često pretvara u mala slova. Funkcija `str_to_lower()` sva slova pretvara u mala, `str_to_upper()` u velika, `str_to_title()` svaku riječ započinje velikim slovom, a `str_to_sentence()` velikim slovom započinje samo prvu riječ.
+Računalo velika i mala slova smatra različitim znakovima pa su za njega *Voldemort* i *voldemort* dvije različite riječi. Zato se tekst prije analize često pretvara u mala slova. Funkcija `str_to_lower()` sva slova pretvara u mala, `str_to_upper()` u velika, `str_to_title()` svaku riječ započinje velikim slovom, a `str_to_sentence()` velikim slovom započinje samo prvu riječ.
 
 ````{r}
 # Pretvaranje u mala, velika i velika početna slova
@@ -209,7 +209,7 @@ Tekst preuzet s interneta ili iz dokumenata u formatu PDF često sadrži suvišn
 
 ````{r}
 # Spajanje rečenica s tri razmaka
-hp_spaces <- str_c(first_part, second_part, sep = "   ")
+hp_spaces <- str_c(string = first_part, second_part, sep = "   ")
 hp_spaces
 
 # Svođenje višestrukih razmaka na jedan
@@ -224,13 +224,13 @@ Funkcija `str_detect()` vraća logički vektor s vrijednošću `TRUE` za svaki n
 
 ```{r}
 # Sadrži li niz uzorak
-str_detect(hp_sentences, pattern = fixed("Voldemort"))
+str_detect(string = hp_sentences, pattern = fixed("Voldemort"))
 
 # Nizovi koji sadrže uzorak
-str_subset(hp_sentences, pattern = fixed("Voldemort"))
+str_subset(string = hp_sentences, pattern = fixed("Voldemort"))
 
 # Broj pojavljivanja uzorka u svakom nizu
-str_count(hp_sentences, pattern = fixed("Voldemort"))
+str_count(string = hp_sentences, pattern = fixed("Voldemort"))
 ```
 
 ### Odvajanje nizova
@@ -391,9 +391,7 @@ hp_df |> mutate(sentence = glue("Harry's {segment} is {information}."))
 Ponekad želimo spojiti sve elemente vektora u jedan niz. To je moguće funkcijom `glue_collapse()`, koja se može koristiti sa sljedećim argumentima:
 
 - `sep` - niz koji se umeće između elemenata vektora,
-
 - `last` - poseban separator između posljednja dva elementa vektora i
-
 - `width` - najveća duljina rezultata (dulji rezultat skraćuje se i završava s `...`).
 
 ```{r}
@@ -437,7 +435,7 @@ Srodna funkcija `str_order()` ne vraća same nizove, nego njihove položaje u ab
 str_order(characters_names)
 ```
 
-Rezultat pokazuje da je na prvom mjestu četvrti element vektora, *Albus Dumbledore*, a na drugom prvi element, *Harry Potter*. Funkcija `str_sort()` pritom pri slaganju ne razlikuje velika i mala slova, pa će *harry* biti ispred *Hermione*. Brojeve unutar nizova prema zadanim postavkama slaže kao znakove, pa će *Book 10* biti ispred *Book 2* jer je znak *1* ispred znaka *2*. Ako želimo da se brojevi slažu prema svojoj vrijednosti, onda zadajemo argument `numeric = TRUE`.
+Rezultat pokazuje da je na prvom mjestu četvrti element vektora, *Albus Dumbledore*, a na drugom prvi element, *Harry Potter*. Funkcija `str_sort()` pritom pri slaganju ne razlikuje velika i mala slova pa će *harry* biti ispred *Hermione*. Brojeve unutar nizova prema zadanim postavkama slaže kao znakove pa će *Book 10* biti ispred *Book 2* jer je znak *1* ispred znaka *2*. Ako želimo da se brojevi slažu prema svojoj vrijednosti, onda zadajemo argument `numeric = TRUE`.
 
 ```{r}
 # Slaganje brojeva kao znakova i prema vrijednosti
@@ -445,7 +443,7 @@ str_sort(c("Book 10", "Book 2", "Book 1"))
 str_sort(c("Book 10", "Book 2", "Book 1"), numeric = TRUE)
 ```
 
-Abecedni redoslijed ovisi i o jeziku, a `str_sort()` prema zadanim postavkama koristi pravila engleskog jezika. Kako se slažu riječi s hrvatskim slovima, pokazat ćemo u odjeljku o hrvatskim slovima.
+Abecedni redoslijed ovisi i o jeziku jer `str_sort()` prema zadanim postavkama koristi pravila engleskog jezika.
 
 ### Nedostajuće vrijednosti
 
@@ -460,7 +458,7 @@ str_c(first_names, " Weasley")
 
 ```
 
-Funkcija `str_c()` za nedostajuće ime vratila je `NA`, dok je funkcija `paste()` stvorila niz *NA Weasley* koji izgleda kao pravo ime. Takve se pogreške lako previde pa je ponašanje funkcije `str_c()` obično sigurnije. Isto vrijedi i za druge funkcije pa `str_length()` za nedostajuću vrijednost vraća `NA`, a ne 0, dok prazan niz (`""`) ima duljinu 0. Nedostajuća vrijednost i prazan niz nisu, dakle, isto jer prazan niz znači da tekst postoji, ali nema nijedan znak, a nedostajuća vrijednost znači da tekst uopće ne znamo.
+Takve se pogreške lako previde pa je ponašanje funkcije `str_c()` obično sigurnije. Isto vrijedi i za druge funkcije pa `str_length()` za nedostajuću vrijednost vraća `NA`, a ne 0, dok prazan niz (`""`) ima duljinu 0. Nedostajuća vrijednost i prazan niz nisu, dakle, isto jer prazan niz znači da tekst postoji, ali nema nijedan znak, a nedostajuća vrijednost znači da tekst uopće ne znamo.
 
 ```{r}
 # Duljina niza, nedostajuće vrijednosti i praznog niza
@@ -484,7 +482,7 @@ Treba znati i da funkcija `glue()` nedostajuću vrijednost ispisuje kao *NA*, is
 
 ## Nizovi u tablici
 
-Dosad smo radili s pojedinačnim nizovima i kratkim vektorima, ali u stvarnom radu tekstovi se najčešće nalaze u stupcu tablice, u kojem je svaki redak jedan dokument. Funkcije paketa `stringr` tada koristimo unutar funkcija `mutate()` i `filter()` iz paketa `dplyr` pa svaku operaciju istodobno primjenjujemo na sve dokumente. Spojimo zato sve rečenice koje smo dosad definirali u jednu tablicu u kojoj stupac `id` označava redni broj rečenice, a stupac `text` njezin tekst.
+Dosad smo radili s pojedinačnim nizovima i kratkim vektorima, ali u stvarnom radu tekstovi se najčešće nalaze u stupcu tablice u kojem je svaki redak jedan dokument. Funkcije paketa `stringr` tada koristimo unutar funkcija `mutate()` i `filter()` iz paketa `dplyr` pa svaku operaciju istodobno primjenjujemo na sve dokumente. Spojimo zato sve rečenice koje smo dosad definirali u jednu tablicu u kojoj stupac `id` označava redni broj rečenice, a stupac `text` njezin tekst.
 
 ```{r}
 # Tablica s rečenicama
@@ -504,7 +502,7 @@ Funkcijom `mutate()` možemo dodati nove stupce izračunate iz teksta, primjeric
 hp_text_df |>
   mutate(
     n_chars = str_length(text),
-    n_words = str_count(text, pattern = fixed(" ")) + 1
+    n_words = str_count(string = text, pattern = fixed(" ")) + 1
   )
 ```
 
@@ -513,7 +511,7 @@ Funkcijom `filter()` možemo, s druge strane, zadržati samo one retke čiji tek
 ```{r}
 # Rečenice koje spominju Voldemorta
 hp_text_df |>
-  filter(str_detect(text, pattern = fixed("Voldemort")))
+  filter(str_detect(string = text, pattern = fixed("Voldemort")))
 ```
 
 Funkcije se mogu i povezivati pa unutar jednog poziva funkcije `mutate()` možemo tekst najprije očistiti, a zatim ga pretvoriti u mala slova. Takav očišćeni tekst obično spremamo u novi stupac kako bismo zadržali i izvorni tekst.
@@ -533,8 +531,8 @@ Na isti se način mogu postavljati i jednostavna pitanja o tekstu. Funkcijom `su
 # U koliko se rečenica spominje Hermiona i koliko se puta pojavljuje riječ Beedle
 hp_text_df |>
   summarise(
-    hermione_sentences = sum(str_detect(text, pattern = fixed("Hermione"))),
-    beedle_count = sum(str_count(text, pattern = fixed("Beedle")))
+    hermione_sentences = sum(str_detect(string = text, pattern = fixed("Hermione"))),
+    beedle_count = sum(str_count(string = text, pattern = fixed("Beedle")))
   )
 ```
 
@@ -552,10 +550,10 @@ words_hr <- c("čarobnjak", "cijena", "ćup", "dvorac", "džep", "đak", "zmija"
 str_sort(words_hr)
 
 # Abecedni redoslijed prema hrvatskim pravilima
-str_sort(words_hr, locale = "hr")
+str_sort(x = words_hr, locale = "hr")
 ```
 
-Prema engleskim pravilima riječ *čarobnjak* našla se ispred riječi *cijena*, a *ljiljan* ispred *lopta*, dok su prema hrvatskim pravilima sve riječi složene onako kako bismo ih našli u rječniku. Argument `locale` imaju i funkcije `str_order()`, `str_to_upper()`, `str_to_lower()` i `str_to_title()`. Osnovna funkcija `sort()` slaže nizove prema postavkama operacijskog sustava pa isti kod na različitim računalima može dati različit redoslijed, zbog čega je sigurnije koristiti `str_sort()` i jezik zadati izričito.
+Prema engleskim pravilima riječ *čarobnjak* našla se ispred riječi *cijena*, a *ljiljan* ispred *lopta*, dok su prema hrvatskim pravilima sve riječi složene onako kako bismo ih našli u rječniku. Argument `locale` imaju i funkcije `str_order()`, `str_to_upper()`, `str_to_lower()` i `str_to_title()`. Osnovna funkcija `sort()` slaže nizove prema postavkama operacijskog sustava pa isti kod na različitim računalima može dati različit redoslijed, a zbog čega je sigurnije koristiti `str_sort()` i jezik zadati izričito.
 
 Druga posebnost tiče se dijakritičkih znakova. Isti se podatak u različitim izvorima često zapiše jednom s dijakriticima, a jednom bez njih, primjerice zato što ga je netko upisao na tipkovnici bez hrvatskih slova. Za računalo su *žaba* i *zaba* dvije različite riječi pa se takvi zapisi neće podudarati. Jedno je rješenje ukloniti dijakritike iz svih nizova prije usporedbe, a za to se koristi funkcija `stri_trans_general()` iz paketa `stringi` kojoj zadajemo pretvorbu `"Latin-ASCII"`. Paket `stringi` instalira se zajedno sa `stringr`-om pa njegovu funkciju možemo pozvati i bez učitavanja paketa tako da ispred nje napišemo ime paketa i dvije dvotočke.
 
@@ -597,7 +595,7 @@ Kako se hrvatska slova ponašaju pri učitavanju datoteka zapisanih u različiti
 
 Posljednji važan dio rada s nizovima je udaljenost među nizovima, odnosno broj koji pokazuje koliko se dva niza međusobno razlikuju. Primjerice, može nas zanimati kolika je udaljenost između riječi *Snape* i *Snake*. Te se riječi razlikuju u samo jednom znaku, a to je slovo *p* u prezimenu *Snape* koje je zamijenjeno slovom *k* u riječi *Snake*. Budući da se razlikuju u jednom znaku, njihova je udaljenost 1. U drugom primjeru udaljenost između imena *Sirius* i riječi *Serious* iznosi 2. Obje riječi počinju slovom *S*, sadrže *ri* i završavaju s *us*, a razlikuju se u tome što riječ *Serious* umjesto prvog *i* ima *e* te između *i* i *u* ima dodatno slovo *o*. Pritom je važno da obje riječi pišemo velikim početnim slovom jer mjere udaljenosti razlikuju velika i mala slova pa bi udaljenost između *Snape* i *snake* iznosila 2, a ne 1.
 
-Takva mjera može biti korisna u mnogim situacijama. Vjerojatno je najpoznatija primjena automatsko ispravljanje pojmova upisanih u tražilicu. Kada pogrešno upišemo pojam, tražilica nas pita jesmo li mislili na neki drugi, ispravljeni pojam. Jedan od načina da se to postigne je izračunati udaljenost između upisanog niza i poznatih pojmova te ponuditi onaj koji je najbliži. Druga je česta primjena rad s korisničkim unosom, primjerice podacima koje različite osobe upisuju u obrasce, pri čemu se isti podatak često upiše na više načina ili s pogreškama.
+Takva mjera može biti korisna u mnogim situacijama. Vjerojatno je najpoznatija primjena automatsko ispravljanje pojmova upisanih u tražilicu. Kada pogrešno upišemo pojam, tražilica nas pita jesmo li mislili na neki drugi, ispravljeni pojam. Jedan od načina da se to postigne je izračunati udaljenost između upisanog niza i poznatih pojmova te ponuditi onaj koji je najbliži. Druga je česta primjena rad s korisničkim unosom, primjerice podacima koje različite osobe upisuju u obrasce, a pri čemu se isti podatak često upiše na više načina ili s pogreškama.
 
 Najčešće korišten paket za izračun udaljenosti među nizovima u R-u je `stringdist` koji sadrži istoimenu funkciju. Funkcija kao prva dva argumenta uzima nizove koje uspoređujemo, a argumentom `method` zadajemo vrstu udaljenosti koju želimo izračunati.
 
@@ -606,39 +604,39 @@ Jedna od najčešće korištenih mjera je **Levenshteinova udaljenost** koja bro
 ```{r}
 # Levenshteinova udaljenost
 stringdist(
-  "Sirius",
-  "Serious",
+  a = "Sirius",
+  b = "Serious",
   method = "lv"
 )
 ```
 
-Jedna od alternativa Levenshteinovoj udaljenosti je **Damerau-Levenshteinova udaljenost**. Od nje se razlikuje po tome što kao jednu izmjenu broji i zamjenu mjesta dvaju susjednih znakova (transpoziciju). Primjerice, u unosu *Hermoine Granger* zamijenjena su mjesta slovima *i* i *o*, a što je vrlo česta pogreška u pisanju tog imena. Prema Levenshteinovoj udaljenosti za ispravak su potrebne dvije izmjene, zamjena slova *o* slovom *i* i zamjena slova *i* slovom *o*, a prema Damerau-Levenshteinovoj samo jedna, zamjena mjesta ta dva slova. Za izračun Damerau-Levenshteinove udaljenosti kao metodu zadajemo `dl`.
+Jedna od alternativa Levenshteinovoj udaljenosti je **Damerau-Levenshteinova udaljenost**. Od nje se razlikuje po tome što kao jednu izmjenu broji i zamjenu mjesta dvaju susjednih znakova. Primjerice, u unosu *Hermoine Granger* zamijenjena su mjesta slovima *i* i *o*, a što je vrlo česta pogreška u pisanju tog imena. Prema Levenshteinovoj udaljenosti za ispravak su potrebne dvije izmjene, zamjena slova *o* slovom *i* i zamjena slova *i* slovom *o*, a prema Damerau-Levenshteinovoj samo jedna, zamjena mjesta ta dva slova. Za izračun Damerau-Levenshteinove udaljenosti kao metodu zadajemo `dl`.
 
 ```{r}
 # Levenshteinova udaljenost
 stringdist(
-  "Hermione Granger",
-  "Hermoine Granger",
+  a = "Hermione Granger",
+  b = "Hermoine Granger",
   method = "lv"
 )
 
 # Damerau-Levenshteinova udaljenost
 stringdist(
-  "Hermione Granger",
-  "Hermoine Granger",
+  a = "Hermione Granger",
+  b = "Hermoine Granger",
   method = "dl"
 )
 ```
 
-Još jedna mjera je **optimalno poravnanje nizova** (eng. *optimal string alignment*) koja se zadaje metodom `osa`. Ona je slična Damerau-Levenshteinovoj udaljenosti, ali s ograničenjem da se svaki dio niza smije izmijeniti najviše jednom. Primjerice, dva znaka kojima smo zamijenili mjesta ne smiju se nakon toga dodatno mijenjati. Ovo je ujedno zadana metoda funkcije `stringdist()`.
+Još jedna mjera je **optimalno poravnanje nizova** (engl. *optimal string alignment*) koja se zadaje metodom `osa`. Ona je slična Damerau-Levenshteinovoj udaljenosti, ali s ograničenjem da se svaki dio niza smije izmijeniti najviše jednom. Primjerice, dva znaka kojima smo zamijenili mjesta ne smiju se nakon toga dodatno mijenjati. Ovo je ujedno zadana metoda funkcije `stringdist()`.
 
 Drugačiji pristup od Levenshteinove udaljenosti imaju metode temeljene na **q-gramima**. One nizove ne uspoređuju znak po znak, nego ih dijele na podnizove fiksne duljine (q-grame) čija se duljina u funkciji `stringdist()` zadaje argumentom `q`. Postupak uključuje podjelu oba niza na q-grame, brojanje pojavljivanja svakog q-grama u svakom nizu te izračun udaljenosti kao zbroja razlika u tim brojevima. Za izračun kao metodu zadajemo `qgram`.
 
 ```{r}
 # Udaljenost temeljena na q-gramima
 stringdist(
-  "Hogwarts",
-  "Hogwards",
+  a = "Hogwarts",
+  b = "Hogwards",
   method = "qgram",
   q = 2
 )
