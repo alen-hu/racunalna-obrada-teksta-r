@@ -20,9 +20,9 @@ library(cluster)
 library(httr2)
 ```
 
-Dosad smo tekstove analizirali tako da smo brojali riječi i uspoređivali njihovu učestalost. U ovom poglavlju postavljamo drugačije pitanje. Ne zanima nas koje su riječi česte u nekom tekstu, nego koliko su tekstovi međusobno slični. Odgovor na to pitanje ima mnogo primjena. Možemo pronaći tekstove najsličnije zadanom tekstu, kao što to rade tražilice i sustavi za preporuke. Možemo otkriti tekstove koji su gotovo jednaki, primjerice priopćenja koja su novine prenijele bez izmjena ili prijave napisane po istom predlošku. Možemo i podijeliti tekstove u skupine međusobno sličnih tekstova, a da unaprijed ne znamo koje su to skupine. Takav se postupak naziva **grupiranje** ili **klasterska analiza** (engl. *clustering*), a pripada **nenadziranom učenju**. Algoritam pritom ne dobiva nikakve upute o tome koje bi skupine trebale nastati, nego ih pronalazi sam, a mi ih zatim tumačimo.
+Dosad smo tekstove analizirali tako da smo brojali riječi i uspoređivali njihovu učestalost. U ovom poglavlju postavljamo drugačije pitanje. Ne zanima nas koje su riječi česte u nekom tekstu, nego koliko su tekstovi međusobno slični. Odgovor na to pitanje ima mnogo primjena. Možemo pronaći tekstove najsličnije zadanom tekstu, kao što to rade tražilice i sustavi za preporuke. Možemo otkriti tekstove koji su gotovo jednaki, primjerice priopćenja koja su novine prenijele bez izmjena ili prijave napisane po istom predlošku. Možemo i podijeliti tekstove u skupine međusobno sličnih tekstova, a da unaprijed ne znamo koje su to skupine. Takav se postupak naziva **grupiranje** ili **klasterska analiza** (engl. *clustering*), a pripada nenadziranom učenju. Algoritam pritom ne dobiva nikakve upute o tome koje bi skupine trebale nastati, nego ih pronalazi sam, a mi ih zatim tumačimo.
 
-U poglavlju o stilu i složenosti teksta udaljenost među tekstovima već smo računali i prikazali dendrogramom. Ondje smo, međutim, promatrali funkcijske riječi, kako bismo utvrdili tko je napisao tekst. U ovom nas poglavlju zanima sadržaj teksta, pa ćemo promatrati riječi koje nose sadržaj.
+U poglavlju o stilu i složenosti teksta udaljenost među tekstovima već smo računali i prikazali dendrogramom. Ondje smo, međutim, promatrali funkcijske riječi kako bismo utvrdili tko je napisao tekst. U ovom nas poglavlju zanima sadržaj teksta pa ćemo promatrati riječi koje nose sadržaj.
 
 ::: {.callout-tip icon="false" collapse="true" title="Primjer: sažetci socioloških časopisa"}
 Kao primjer koristimo sažetke članaka iz šest vodećih socioloških časopisa, od kojih je svaki posvećen jednom području sociologije:
@@ -136,9 +136,6 @@ abstracts |>
 ```
 
 Svaki časopis zastupljen je s 200 sažetaka. Časopisi ne objavljuju jednako mnogo članaka pa sažeci pokrivaju različita razdoblja. Članci iz časopisa *Journal of Marriage and Family* i *International Migration Review* objavljeni su u posljednje dvije godine, a članci iz časopisa *Sociology of Education* i *Work and Occupations* od 2015. godine. Sažeci u prosjeku imaju 150 do 230 riječi.
-:::
-
-## Matrica dokumenata i pojmova
 
 Da bismo mogli izračunati koliko su dva teksta slična, moramo ih najprije pretvoriti u brojeve. Najjednostavniji je način **matrica dokumenata i pojmova** koju smo upoznali u poglavlju o urednim i drugim formatima podataka. U njoj je svaki dokument jedan redak, a svaki pojam jedan stupac pa je svaki dokument opisan nizom brojeva, odnosno **vektorom** s po jednom vrijednošću za svaki pojam.
 
@@ -211,6 +208,7 @@ dim(abstract_dtm)
 ```
 
 Matrica ima 1200 redaka, po jedan za svaki sažetak, i 2440 stupaca, po jedan za svaku lemu. Čak 97,8 % vrijednosti u njoj jednako je nuli jer svaki sažetak sadrži tek mali dio svih lema. Svaki je sažetak, dakle, opisan vektorom od 2440 brojeva od kojih je većina nula.
+:::
 
 ## Mjere sličnosti i udaljenosti
 
@@ -231,30 +229,31 @@ Najjednostavnija mjera sličnosti ne uzima u obzir koliko se puta riječ pojavlj
 
 $J(A, B) = \frac{|A \cap B|}{|A \cup B|}$
 
-U formuli su *A* i *B* skupovi riječi dvaju tekstova, $|A \cap B|$ broj riječi u njihovu presjeku, a $|A \cup B|$ broj riječi u njihovoj uniji. Jaccardov koeficijent kreće se od 0, kad tekstovi nemaju nijednu zajedničku riječ, do 1, kad sadrže iste riječi. Skupove riječi dobivamo iz podatkovnog okvira `abstract_words`, a presjek i uniju računamo funkcijama `intersect()` i `union()`.
+$|A \cup B| = |A| + |B| - |A \cap B|$
+
+U formuli su *A* i *B* skupovi riječi dvaju tekstova, $|A \cap B|$ broj riječi u njihovu presjeku, a $|A \cup B|$ broj riječi u njihovoj uniji. Jaccardov koeficijent kreće se od 0, kad tekstovi nemaju nijednu zajedničku riječ, do 1, kad sadrže iste riječi. Presjek računamo tako da podatkovni okvir s lematiziranim riječima svakog sažetka spojimo sa samim sobom preko riječi pa svaka zajednička riječ daje po jedan redak za par sažetaka. Broj tih redaka je veličina presjeka. Uniju ne moramo posebno tražiti jer je jednaka zbroju broja različitih riječi obaju tekstova umanjenom za broj zajedničkih riječi koje bi se inače brojale dvaput.
 
 ```{r}
-# Skup lema u svakom sažetku
-lemma_sets <- abstract_words |>
+# Leme svakog sažetka
+doc_lemmas <- abstract_words |>
   filter(doc %in% example_docs) |>
-  distinct(doc, lemma) |>
-  split(~doc) |>
-  map(\(x) x$lemma)
+  distinct(doc, lemma)
 
-# Funkcija za Jaccardov koeficijent
-jaccard <- function(a, b) {
-  length(intersect(a, b)) / length(union(a, b))
-}
+# Broj različitih lema u svakom sažetku
+doc_sizes <- doc_lemmas |>
+  count(doc, name = "lemmas")
 
 # Jaccardov koeficijent za sva tri para
-c(
-  sleep_sleep = jaccard(lemma_sets$health_021, lemma_sets$health_150),
-  sleep_religion = jaccard(lemma_sets$health_021, lemma_sets$religion_130),
-  sleep2_religion = jaccard(lemma_sets$health_150, lemma_sets$religion_130)
-)
+doc_lemmas |>
+  inner_join(doc_lemmas, by = "lemma", suffix = c("_1", "_2"), relationship = "many-to-many") |>
+  filter(doc_1 < doc_2) |>
+  count(doc_1, doc_2, name = "shared") |>
+  left_join(doc_sizes, by = c("doc_1" = "doc")) |>
+  left_join(doc_sizes, by = c("doc_2" = "doc"), suffix = c("_1", "_2")) |>
+  mutate(jaccard = shared / (lemmas_1 + lemmas_2 - shared))
 ```
 
-Svaki od tri sažetaka ima četrdesetak različitih riječi. Dva sažetka o snu imaju 12 zajedničkih riječi, a među kojima su *sleep*, *health*, *marital*, *relationship* i *quality*, pa njihov Jaccardov koeficijent iznosi 0,16. Sažetak o snu i bračnim sukobima i sažetak o religioznosti zajedničke imaju samo dvije riječi, *life* i *low*, pa im je Jaccardov koeficijent 0,02, a drugi sažetak o snu i sažetak o religioznosti imaju tri zajedničke riječi i koeficijent 0,04. Jaccardov koeficijent, dakle, ispravno pokazuje da su dva sažetka o snu sličnija jedan drugome nego sažetku o religioznosti, iako ni oni nemaju mnogo zajedničkih riječi.
+Ispis za svaki par sažetaka pokazuje broj zajedničkih riječi, broj različitih riječi u svakom sažetku i Jaccardov koeficijent. Svaki od tri sažetaka ima četrdesetak različitih riječi. Dva sažetka o snu imaju 12 zajedničkih riječi, a među kojima su *sleep*, *health*, *marital*, *relationship* i *quality*, pa njihov Jaccardov koeficijent iznosi 0,16. Sažetak o snu i bračnim sukobima i sažetak o religioznosti zajedničke imaju samo dvije riječi, *life* i *low*, pa im je Jaccardov koeficijent 0.02, a drugi sažetak o snu i sažetak o religioznosti imaju četiri zajedničke riječi i koeficijent 0.05. Jaccardov koeficijent, dakle, ispravno pokazuje da su dva sažetka o snu sličnija jedan drugome nego sažetku o religioznosti, iako ni oni nemaju mnogo zajedničkih riječi.
 
 ### Kosinusna sličnost
 
@@ -277,7 +276,7 @@ cosine_sim <- as.matrix(tcrossprod(abstract_dtm_norm))
 round(cosine_sim[example_docs, example_docs], 3)
 ```
 
-Kosinusna sličnost dva sažetaka o snu iznosi 0,687, a sličnost svakog od njih sa sažetkom o religioznosti manje od 0,01. Razlika je mnogo veća nego kod Jaccardova koeficijenta. Zajedničke riječi dva sažetaka o snu, poput *sleep* i *marital*, rijetke su u ostalim sažecima i u oba se sažetka ponavljaju pa imaju velik tf-idf. Zajedničke riječi sažetka o snu i sažetka o religioznosti, *life* i *low*, česte su i u drugim sažecima pa imaju malen tf-idf i gotovo ne pridonose sličnosti. Dijagonala matrice uvijek je 1 jer je svaki sažetak potpuno sličan samome sebi.
+Kosinusna sličnost dva sažetaka o snu iznosi 0.687, a sličnost svakog od njih sa sažetkom o religioznosti manje od 0.01. Razlika je mnogo veća nego kod Jaccardova koeficijenta. Zajedničke riječi dva sažetaka o snu, poput *sleep* i *marital*, rijetke su u ostalim sažecima i u oba se sažetka ponavljaju pa imaju velik tf-idf. Zajedničke riječi sažetka o snu i sažetka o religioznosti, *life* i *low*, česte su i u drugim sažecima pa imaju malen tf-idf i gotovo ne pridonose sličnosti. Dijagonala matrice uvijek je 1 jer je svaki sažetak potpuno sličan samome sebi.
 
 Isti se rezultat može dobiti funkcijom `textstat_simil()` iz paketa `quanteda.textstats`. Ona kao ulaz traži matricu dokumenata i pojmova iz paketa `quanteda` koju iz urednih podataka stvaramo funkcijom `cast_dfm()`.
 
@@ -292,7 +291,7 @@ textstat_simil(abstract_dfm[example_docs, ], method = "cosine")
 
 ### Euklidska udaljenost
 
-**Euklidska udaljenost** (engl. *Euclidean distance*) je obična udaljenost između vrhova dviju strelica, odnosno između dviju točaka u prostoru. Za razliku od mjera sličnosti, što je udaljenost veća, tekstovi su različitiji. Za tekst euklidska udaljenost obično nije dobra mjera jer ovisi o duljini teksta. To možemo pokazati na jednostavnom primjeru. Zamislimo da prvi sažetak napišemo dvaput, jedan za drugim. Takav tekst ima potpuno isti sadržaj kao izvorni, ali su sve vrijednosti broja pojavljivanja dvostruko veće.
+**Euklidska udaljenost** (engl. *Euclidean distance*) je obična udaljenost između vrhova dviju strelica, odnosno između dvije točke u prostoru. Za razliku od mjera sličnosti, što je udaljenost veća, tekstovi su različitiji. Za tekst euklidska udaljenost obično nije dobra mjera jer ovisi o duljini teksta. To možemo pokazati na jednostavnom primjeru. Zamislimo da prvi sažetak napišemo dvaput, jedan za drugim. Takav tekst ima potpuno isti sadržaj kao izvorni, ali su sve vrijednosti broja pojavljivanja dvostruko veće.
 
 ```{r}
 # Broj pojavljivanja lema u prvom sažetku i u istom sažetku napisanom dvaput
@@ -310,7 +309,7 @@ sqrt(sum((original - doubled)^2))
 sum(original * doubled) / (sqrt(sum(original^2)) * sqrt(sum(doubled^2)))
 ```
 
-Euklidska udaljenost između izvornog sažetka i istog sažetka napisanog dvaput iznosi 14,6, iako je sadržaj potpuno isti, a kosinusna sličnost iznosi točno 1. Kad bismo tekstove uspoređivali euklidskom udaljenošću, dugi bi se tekstovi činili udaljenima od kratkih samo zato što su dulji. Zato se za usporedbu tekstova najčešće koristi kosinusna sličnost, a euklidska udaljenost samo na normaliziranim vektorima kao što ćemo vidjeti kod metode k-sredina.
+Euklidska udaljenost između izvornog sažetka i istog sažetka napisanog dvaput iznosi 14.6, iako je sadržaj potpuno isti, a kosinusna sličnost iznosi točno 1. Kad bismo tekstove uspoređivali euklidskom udaljenošću, dugi bi se tekstovi činili udaljenima od kratkih samo zato što su dulji. Zato se za usporedbu tekstova najčešće koristi kosinusna sličnost, a euklidska udaljenost samo na normaliziranim vektorima kao što ćemo vidjeti kod metode k-sredina.
 
 ### Najsličniji sažeci
 
@@ -324,11 +323,11 @@ tibble(doc = colnames(cosine_sim), similarity = cosine_sim["education_140", ]) |
   left_join(abstracts |> select(doc, title), by = "doc")
 ```
 
-Četiri od pet najsličnijih sažetaka također su iz časopisa *Sociology of Education*, a govore o obrazovnim težnjama, društvenom kapitalu i obrazovnoj pokretljivosti između generacija. Najsličniji je sažetak o tome kako se obrazovne težnje mladih pretvaraju u djelovanje (sličnost 0,28). Na drugom je mjestu sažetak iz časopisa *International Migration Review* o Norveškoj koji, kao i zadani sažetak, govori o djeci imigranata i njihovu položaju u društvu. Sličnosti su, međutim, niske, ni jedna nije veća od 0,3 jer kratki tekstovi rijetko imaju mnogo zajedničkih riječi.
+Četiri od pet najsličnijih sažetaka također su iz časopisa *Sociology of Education*, a govore o obrazovnim težnjama, društvenom kapitalu i obrazovnoj pokretljivosti između generacija. Najsličniji je sažetak o tome kako se obrazovne težnje mladih pretvaraju u djelovanje (sličnost 0.28). Na drugom je mjestu sažetak iz časopisa *International Migration Review* o Norveškoj koji, kao i zadani sažetak, govori o djeci imigranata i njihovu položaju u društvu. Sličnosti su, međutim, niske, ni jedna nije veća od 0.3 jer kratki tekstovi rijetko imaju mnogo zajedničkih riječi.
 
 ### Sličnost među područjima
 
-Kosinusna sličnost među sažecima općenito je niska. Prosječna sličnost dva sažetaka iznosi tek 0,028, a 5,8 % parova sažetaka nema nijednu zajedničku riječ. To je uobičajeno za kratke tekstove jer dva sažetka od dvjestotinjak riječi rijetko imaju mnogo zajedničkih riječi. Važnije je jesu li sažeci iz istog časopisa sličniji jedni drugima nego sažecima iz drugih časopisa. Zato računamo prosječnu sličnost svih parova sažetaka za svaki par časopisa. Matricu sličnosti najprije pretvaramo u uredan oblik s jednim parom sažetaka po retku, a zatim uklanjamo sličnost sažetka sa samim sobom.
+Kosinusna sličnost među sažecima općenito je niska. Prosječna sličnost dva sažetaka iznosi tek 0.028, a 5.8 % parova sažetaka nema nijednu zajedničku riječ. To je uobičajeno za kratke tekstove jer dva sažetka od dvjestotinjak riječi rijetko imaju mnogo zajedničkih riječi. Važnije je jesu li sažeci iz istog časopisa sličniji jedni drugima nego sažecima iz drugih časopisa. Zato računamo prosječnu sličnost svih parova sažetaka za svaki par časopisa. Matricu sličnosti najprije pretvaramo u uredan oblik s jednim parom sažetaka po retku, a zatim uklanjamo sličnost sažetka sa samim sobom.
 
 ```{r}
 # Matrica sličnosti u urednom obliku
@@ -346,12 +345,13 @@ field_similarity <- cosine_pairs |>
 # Toplinska karta
 ggplot(field_similarity, aes(x = field1, y = field2, fill = similarity)) +
   geom_tile() +
-  geom_text(aes(label = round(similarity, 3)), colour = "white") +
-  scale_fill_viridis_c() +
+  geom_text(aes(label = round(similarity, 3), colour = similarity > mean(range(similarity))), show.legend = FALSE) +
+  scale_fill_gradientn(colours = c("#F6E9EE", "#E8B4C4", "#8B475D", "#4A2433")) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "#4A2433")) +
   labs(x = NULL, y = NULL, fill = "Prosječna\nsličnost")
 ```
 
-Na dijagonali toplinske karte nalazi se prosječna sličnost sažetaka iz istog časopisa, a izvan nje prosječna sličnost sažetaka iz dva različita časopisa. Sažeci iz istog časopisa u prosjeku su dva do tri puta sličniji nego sažeci iz različitih časopisa. Najsličniji su međusobno sažeci iz časopisa *Sociology of Education* (0,066) i *Journal for the Scientific Study of Religion* (0,061), a najmanje sažeci iz časopisa *Work and Occupations* (0,047). Izvan dijagonale ističe se par obitelji i zdravlja (0,032) jer mnogi članci iz sociologije zdravlja govore o obitelji, primjerice o roditeljskom stresu ili brizi za bolesnog supružnika i obrnuto. Najmanje su slični sažeci o religiji i o radu (0,016). To je dobar znak za grupiranje jer znači da sažeci iz istog područja doista imaju nešto zajedničko.
+Na dijagonali toplinske karte nalazi se prosječna sličnost sažetaka iz istog časopisa, a izvan nje prosječna sličnost sažetaka iz dva različita časopisa. Sažeci iz istog časopisa u prosjeku su dva do tri puta sličniji nego sažeci iz različitih časopisa. Najsličniji su međusobno sažeci iz časopisa *Sociology of Education* (0.066) i *Journal for the Scientific Study of Religion* (0.061), a najmanje sažeci iz časopisa *Work and Occupations* (0.047). Izvan dijagonale ističe se par obitelji i zdravlja (0.032) jer mnogi članci iz sociologije zdravlja govore o obitelji, primjerice o roditeljskom stresu ili brizi za bolesnog supružnika i obrnuto. Najmanje su slični sažeci o religiji i o radu (0.016). To je dobar znak za grupiranje jer znači da sažeci iz istog područja doista imaju nešto zajedničko.
 
 ## Hijerarhijsko grupiranje
 
@@ -366,20 +366,16 @@ cosine_dist <- as.dist(1 - cosine_sim)
 
 U stilometriji smo koristili samo jednu metodu spajanja skupina, Wardovu. Postoji, međutim, više metoda koje se razlikuju po tome kako računaju udaljenost između dviju skupina tekstova.
 
-- **Jednostruko povezivanje** (engl. *single linkage*) - udaljenost između skupina jednaka je udaljenosti dvaju najbližih tekstova iz tih skupina,
-
-- **Potpuno povezivanje** (engl. *complete linkage*) - udaljenost između skupina jednaka je udaljenosti dvaju najudaljenijih tekstova iz tih skupina,
-
+- **Jednostruko povezivanje** (engl. *single linkage*) - udaljenost između skupina jednaka je udaljenosti dva najbliža teksta iz tih skupina,
+- **Potpuno povezivanje** (engl. *complete linkage*) - udaljenost između skupina jednaka je udaljenosti dva najudaljenija teksta iz tih skupina,
 - **Prosječno povezivanje** (engl. *average linkage*) - udaljenost između skupina jednaka je prosječnoj udaljenosti svih parova tekstova iz tih skupina,
-
 - **Wardova metoda** - spaja one dvije skupine čijim se spajanjem najmanje povećava raspršenost unutar skupina.
 
 Ista matrica udaljenosti može, ovisno o metodi, dati vrlo različite skupine. Provodimo grupiranje svih četiri metoda, svako stablo funkcijom `cutree()` režemo na šest skupina, koliko ima časopisa, i brojimo koliko je sažetaka u svakoj skupini.
 
 ```{r}
-# Hijerarhijsko grupiranje četirima metodama
+# Hijerarhijsko grupiranje a četiri metode
 linkage_methods <- c("single", "complete", "average", "ward.D2")
-
 linkage_methods |>
   set_names() |>
   map(\(method) {
@@ -418,11 +414,8 @@ Skupine se samo djelomično poklapaju s časopisima. Skupina 4 sadrži uglavnom 
 Druga najčešća metoda grupiranja je **metoda k-sredina** (engl. *k-means*). Za razliku od hijerarhijskog grupiranja, broj skupina *k* zadajemo unaprijed. Algoritam ima četiri koraka:
 
 1. Nasumično odabire *k* tekstova kao početna središta skupina.
-
 2. Svaki tekst dodjeljuje skupini čije mu je središte najbliže.
-
-3. Za svaku skupinu računa novo središte (engl. *centroid*), koje je prosjek vektora svih tekstova u skupini.
-
+3. Za svaku skupinu računa novo središte (engl. *centroid*) koje je prosjek vektora svih tekstova u skupini.
 4. Ponavlja drugi i treći korak dok se dodjela tekstova skupinama više ne mijenja.
 
 Metoda k-sredina udaljenost mjeri euklidski. Zato je kao ulaz koristimo normaliziranu matricu `abstract_dtm_norm` čiji svi redci imaju duljinu 1. Za takve vektore euklidska udaljenost izravno ovisi o kosinusnoj sličnosti pa grupiranje ovisi samo o omjerima pojmova, a ne o duljini sažetka. Funkcija `kmeans()` traži običnu, a ne rijetku matricu pa je pretvaramo funkcijom `as.matrix()`.
@@ -451,13 +444,14 @@ k_values <- tibble(k = 2:12) |>
   )
 
 # Grafički prikaz raspršenosti i siluete
+# Grafički prikaz raspršenosti i siluete
 k_values |>
   select(k, withinss, silhouette) |>
   pivot_longer(-k, names_to = "measure", values_to = "value") |>
   mutate(measure = if_else(measure == "withinss", "Raspršenost unutar skupina", "Prosječna silueta")) |>
   ggplot(aes(x = k, y = value)) +
-  geom_line() +
-  geom_point() +
+  geom_line(colour = "#E8B4C4", linewidth = 0.9) +
+  geom_point(colour = "#8B475D", size = 2.5) +
   facet_wrap(~measure, scales = "free_y") +
   scale_x_continuous(breaks = 2:12) +
   labs(x = "Broj skupina", y = NULL)
@@ -497,7 +491,16 @@ ggplot(cluster_terms, aes(x = weight, y = reorder_within(lemma, weight, cluster)
   labs(x = "Prosječna normalizirana tf-idf vrijednost", y = NULL)
 ```
 
-Najkarakterističnije riječi svake skupine jasno upućuju na sociološko područje. Skupina 1 okuplja sažetke o obitelji (*parent*, *child*, *family*, *mother*, *couple*), skupina 2 o migracijama (*migration*, *migrant*, *refugee*, *country*, *policy*), skupina 3 o radu (*worker*, *job*, *labor*, *wage*, *occupational*), skupina 4 o zdravlju (*health*, *mental*, *care*, *discrimination*), skupina 5 o religiji (*religious*, *religion*, *christian*, *religiosity*, *church*), a skupina 6 o obrazovanju (*school*, *student*, *college*, *educational*, *teacher*). Zanimljiva je riječ *author* u skupini o radu. Ona ne govori o temi, nego o stilu časopisa *Work and Occupations* u čijim sažecima autori često pišu o sebi u trećem licu (*the authors examine*). Grupiranje, dakle, ne hvata samo sadržaj, nego i navike pisanja pojedinih časopisa.
+Najkarakterističnije riječi svake skupine jasno upućuju na sociološko područje:
+
+- skupina 1 okuplja sažetke o obitelji (*parent*, *child*, *family*, *mother*, *couple*),
+- skupina 2 o migracijama (*migration*, *migrant*, *refugee*, *country*, *policy*),
+- skupina 3 o radu (*worker*, *job*, *labor*, *wage*, *occupational*),
+- skupina 4 o zdravlju (*health*, *mental*, *care*, *discrimination*),
+- skupina 5 o religiji (*religious*, *religion*, *christian*, *religiosity*, *church*), a
+- skupina 6 o obrazovanju (*school*, *student*, *college*, *educational*, *teacher*).
+
+Zanimljiva je riječ *author* u skupini o radu. Ona ne govori o temi, nego o stilu časopisa *Work and Occupations* u čijim sažecima autori često pišu o sebi u trećem licu (*the authors examine*). Grupiranje, dakle, ne hvata samo sadržaj, nego i navike pisanja pojedinih časopisa.
 
 Kao i kod hijerarhijskog grupiranja, skupine uspoređujemo s časopisima kontingencijskom tablicom.
 
@@ -520,7 +523,7 @@ Jednostavna mjera slaganja skupina s poznatim kategorijama je **čistoća** (eng
 sum(apply(kmeans_table, 2, max)) / sum(kmeans_table)
 ```
 
-Čistoća iznosi 0,80. Bez ikakve informacije o časopisu, metoda k-sredina ispravno je smjestila četiri od pet sažetaka u skupinu u kojoj prevladavaju sažeci iz njihova časopisa. Za usporedbu, čistoća skupina dobivenih Wardovom metodom iznosi samo 0,58. Pritom treba imati na umu da časopis nije savršen „točan odgovor”. Članak o snu i bračnim sukobima objavljen je u časopisu o zdravlju, ali ga je metoda k-sredina smjestila u skupinu o obitelji, i teško je reći da je to pogrešno.
+Čistoća iznosi 0.80. Bez ikakve informacije o časopisu, metoda k-sredina ispravno je smjestila četiri od pet sažetaka u skupinu u kojoj prevladavaju sažeci iz njihova časopisa. Za usporedbu, čistoća skupina dobivenih Wardovom metodom iznosi samo 0.58. Pritom treba imati na umu da časopis nije savršen „točan odgovor”. Članak o snu i bračnim sukobima objavljen je u časopisu o zdravlju, ali ga je metoda k-sredina smjestila u skupinu o obitelji, i teško je reći da je to pogrešno.
 
 ## Prikaz u dvije dimenzije
 
