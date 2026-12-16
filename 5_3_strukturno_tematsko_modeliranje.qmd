@@ -21,12 +21,11 @@ U prethodnom smo poglavlju vidjeli da tematski model iz samih riječi može otkr
 **Strukturni tematski model** (engl. *structural topic model*, **STM**) proširuje latentnu Dirichletovu alokaciju tako da podatke o dokumentima koje nazivamo **kovarijatama** (engl. *covariates*) uključuje u samu procjenu tema. Kovarijate mogu u modelu imati dvije uloge:
 
 1. **Kovarijate prevalencije** (engl. *prevalence covariates*) utječu na to koliko se o kojoj temi govori. Primjerice, model može procijeniti da laburisti više od konzervativaca govore o socijalnoj pomoći, a žene više od muškaraca o obitelji.
-
 2. **Kovarijate sadržaja** (engl. *content covariates*) utječu na to kojim se riječima o temi govori. Ista tema tada u različitim skupinama ima različite riječi. Primjerice, jedna stranka o javnoj potrošnji može govoriti riječima *investment* i *taxpayer*, a druga riječima *cuts* i *austerity*.
 
 STM se od LDA razlikuje i po tome što dopušta da teme budu međusobno povezane. LDA pretpostavlja da je zastupljenost jedne teme u dokumentu neovisna o zastupljenosti drugih, a STM procjenjuje koje se teme češće pojavljuju zajedno. Za procjenu modela i njegovu analizu koristimo paket `stm`.
 
-::: {.callout-tip icon="false" collapse="true" title="Primjer: govore zastupnika u britanskom parlamentu"}
+::: {.callout-tip icon="false" collapse="true" title="Primjer: govori zastupnika u britanskom parlamentu"}
 Kao primjer koristimo govore zastupnika u britanskom Donjem domu od 2015. do sredine 2022. godine. To je razdoblje u kojem su se u Ujedinjenom Kraljevstvu održala tri izbora, referendum o izlasku iz Europske unije i dugotrajni pregovori o Brexitu, pandemija bolesti COVID-19 i početak rata u Ukrajini. Za svaki govor znamo tko ga je održao, iz koje je stranke govornik, kojeg je spola i kada je govor održan.
 
 Govore preuzimamo iz zbirke [ParlaMint 5.0](https://clarin.si/repository/xmlui/handle/11356/2004) koja sadrži zapisnike rasprava u 29 europskih parlamenata s podacima o govornicima. Zbirka je objavljena u repozitoriju CLARIN.SI pod licencom CC BY 4.0 koja dopušta upotrebu uz navođenje izvora. Britanski dio zbirke nalazi se u datoteci `ParlaMint-GB.tgz` od oko 520 MB. Preuzimamo je i raspakiravamo u mapu `data`. Budući da je datoteka velika, funkcijom `options()` produljujemo vrijeme koje R čeka na preuzimanje.
@@ -187,14 +186,11 @@ Matrica ima 20.000 dokumenata i 3897 pojmova, a 98,2 % njezinih ćelija jednako 
 Paket `stm` sadrži funkciju `searchK()` koja procjenjuje modele s različitim brojem tema i za svaki računa nekoliko pokazatelja kvalitete. Za razliku od funkcije `stm()`, ona traži dokumente u posebnom formatu paketa `stm` u koji matricu pretvaramo funkcijom `convert()` iz paketa `quanteda`. Najvažnija su četiri pokazatelja:
 
 - **Vjerojatnost izdvojenih dokumenata** (engl. *held-out likelihood*) - slično kao perpleksnost u prethodnom poglavlju, pokazuje koliko dobro model predviđa riječi koje nije vidio, pri čemu je veća vrijednost bolja.
-
 - **Reziduali** (engl. *residuals*) - pokazuju koliko varijabilnosti u podacima model ne objašnjava, pri čemu je manja vrijednost bolja.
-
 - **Semantička koherentnost** (engl. *semantic coherence*) - pokazuje koliko se često najvjerojatnije riječi teme pojavljuju zajedno u istim dokumentima, pri čemu veća vrijednost znači da riječi teme zajedno čine smislenu cjelinu.
-
 - **Isključivost** (engl. *exclusivity*) - pokazuje koliko su najvjerojatnije riječi teme svojstvene samo toj temi, pri čemu veća vrijednost znači da se teme jasnije razlikuju.
 
-Semantička koherentnost i isključivost obično su suprotstavljene. S manje tema svaka tema obuhvaća više riječi koje se često pojavljuju zajedno pa je koherentnost veća, ali su teme općenitije i manje isključive. S više tema vrijedi obrnuto. Zato se traži broj tema pri kojem su oba pokazatelja razmjerno visoka. Funkciji `searchK()` zadajemo isti oblik modela kakav ćemo procijeniti s brojem tema od 10 do 30. Procjena pet modela na svih 20.000 govora trajala bi dugo i zahtijevala mnogo radne memorije. Zato pokazatelje računamo na nasumičnom uzorku od 5000 govora. Funkcijom `dfm_trim()` iz matrice uzorka uklanjamo leme koje se u uzorku ne pojavljuju, a kovarijate uzorka izdvajamo istim rednim brojevima dokumenata. Procjena i dalje traje desetak minuta pa i ovom bloku dodajemo opciju `#| cache: true`.
+Semantička koherentnost i isključivost obično su suprotstavljene. S manje tema svaka tema obuhvaća više riječi koje se često pojavljuju zajedno pa je koherentnost veća, ali su teme općenitije i manje isključive. S više tema vrijedi obrnuto. Zato se traži broj tema pri kojem su oba pokazatelja razmjerno visoka. Funkciji `searchK()` zadajemo isti oblik modela kakav ćemo procijeniti s brojem tema od 10 do 30. Procjena pet modela na svih 20 000 govora trajala bi dugo i zahtijevala mnogo radne memorije. Zato pokazatelje računamo na nasumičnom uzorku od 5000 govora. Funkcijom `dfm_trim()` iz matrice uzorka uklanjamo riječi koje se u uzorku ne pojavljuju, a kovarijate uzorka izdvajamo istim rednim brojevima dokumenata. Procjena i dalje traje desetak minuta pa i ovom bloku dodajemo opciju `#| cache: true`.
 
 ```{r}
 #| cache: true
@@ -235,17 +231,17 @@ speech_k$results |>
     exclus = "Isključivost"
   )) |>
   ggplot(aes(x = K, y = value)) +
-  geom_line() +
-  geom_point() +
+  geom_line(colour = "#E8B4C4", linewidth = 0.9) +
+  geom_point(colour = "#8B475D", size = 2.5) +
   facet_wrap(~measure, scales = "free_y") +
   labs(x = "Broj tema", y = NULL)
 ```
 
-Pokazatelji se s brojem tema mijenjaju u istom smjeru, bez jasnog vrha. Vjerojatnost izdvojenih dokumenata i isključivost s brojem tema stalno rastu, a reziduali stalno padaju pa prema njima više tema uvijek znači bolji model. Semantička koherentnost, naprotiv, s brojem tema pada, isprva sporo, s -74 za deset tema na -81 za dvadeset, a zatim brže, na -88 za 25 i -90 za 30 tema. Takav je rezultat čest. Pokazatelji rijetko daju jedan točan odgovor, nego pokazuju gdje se nalaze kompromisi. Odabiremo 20 tema, jer se do tog broja koherentnost smanjuje razmjerno malo, a nakon njega naglo, dok ostali pokazatelji s dodatnim temama napreduju sve sporije.
+Pokazatelji se s brojem tema mijenjaju u istom smjeru, bez jasnog vrha. Vjerojatnost izdvojenih dokumenata i isključivost s brojem tema stalno rastu, a reziduali stalno padaju pa prema njima više tema uvijek znači bolji model. Semantička koherentnost, naprotiv, s brojem tema pada, isprva sporo, s -74 za deset tema na -81 za dvadeset, a zatim brže, na -88 za 25 i -90 za 30 tema. Takav je rezultat čest. Pokazatelji rijetko daju jedan točan odgovor, nego pokazuju gdje se nalaze kompromisi. Odabiremo 20 tema jer se do tog broja koherentnost smanjuje razmjerno malo, a nakon njega naglo, dok ostali pokazatelji s dodatnim temama napreduju sve sporije.
 
 ## Procjena modela
 
-Model procjenjujemo funkcijom `stm()`. Argumentom `K` zadajemo broj tema, a argumentom `prevalence` formulu koja opisuje o čemu ovisi zastupljenost tema. Formula `~ party * s(time) + gender` znači da zastupljenost tema ovisi o stranci, vremenu i spolu. Funkcija `s()` dopušta da se zastupljenost teme kroz vrijeme mijenja po glatkoj krivulji, a ne samo po pravcu. Znak `*` između stranke i vremena označava **interakciju**, odnosno dopušta da se zastupljenost teme kroz vrijeme mijenja različito u dvjema strankama. Argument `init.type = "Spectral"` određuje način odabira početnih vrijednosti koji uvijek daje isti rezultat. Procjena traje nekoliko minuta.
+Model procjenjujemo funkcijom `stm()`. Argumentom `K` zadajemo broj tema, a argumentom `prevalence` formulu koja opisuje o čemu ovisi zastupljenost tema. Formula `~ party * s(time) + gender` znači da zastupljenost tema ovisi o stranci, vremenu i spolu. Funkcija `s()` dopušta da se zastupljenost teme kroz vrijeme mijenja po glatkoj krivulji, a ne samo po pravcu. Znak `*` između stranke i vremena označava **interakciju**, odnosno dopušta da se zastupljenost teme kroz vrijeme mijenja različito u dvje stranke. Argument `init.type = "Spectral"` određuje način odabira početnih vrijednosti koji uvijek daje isti rezultat. Procjena traje nekoliko minuta.
 
 ```{r}
 #| cache: true
@@ -538,7 +534,12 @@ which(speech_corr$posadj == 1 & upper.tri(speech_corr$posadj), arr.ind = TRUE) |
 
 # Mreža tema
 set.seed(2025)
-plot(speech_corr, vlabels = topic_labels, vertex.color = "#E8DADF", vertex.label.cex = 0.9)
+plot(
+  speech_corr,
+  vlabels = topic_labels,
+  vertex.color = "#E8DADF",
+  vertex.label.cex = 0.9
+)
 ```
 
 Uz prag od 0,1 povezano je 11 parova tema. Najjača je veza između javne potrošnje i gospodarstva i poreza (0,24), a zatim između okoliša i prostora i lokalne uprave (0,22) te vanjske politike i obrane (0,20). Rad i socijalna davanja povezani su s gospodarstvom i porezima te s javnom potrošnjom pa te tri teme zajedno čine skupinu gospodarskih i socijalnih pitanja. Zanimljiva je i veza između osobnih iskustava i teme žena i ravnopravnosti (0,11) jer pokazuje da se o pitanjima ravnopravnosti češće govori kroz osobne priče. Većina tema, međutim, nije ni s jednom drugom povezana iznad praga pa su na grafu prikazane kao zasebni čvorovi.

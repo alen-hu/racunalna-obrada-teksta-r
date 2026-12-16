@@ -17,11 +17,11 @@ library(topicmodels)
 library(httr2)
 ```
 
-U analizi teksta često radimo sa zbirkama dokumenata koje želimo razvrstati u prirodne skupine kako bismo ih lakše razumjeli. U prethodnom smo poglavlju takve skupine tražili grupiranjem, a pri čemu je svaki tekst smješten u točno jednu skupinu. Mnogi tekstovi, međutim, govore o više tema odjednom. Novinski članak o zatvaranju škola zbog pandemije govori i o obrazovanju i o zdravlju, a članak o gospodarskim posljedicama pandemije i o gospodarstvu i o zdravlju. **Tematsko modeliranje** (engl. *topic modeling*) metoda je nenadziranog učenja koja pronalazi skupine riječi koje se pojavljuju zajedno, odnosno teme, iako unaprijed ne znamo koje su to teme i pritom dopušta da se svaki tekst sastoji od više tema.
+U analizi teksta često radimo sa zbirkama dokumenata koje želimo razvrstati u skupine kako bismo ih lakše razumjeli. U prethodnom smo poglavlju takve skupine tražili grupiranjem, a pri čemu je svaki tekst smješten u točno jednu skupinu. Mnogi tekstovi, međutim, govore o više tema odjednom. Novinski članak o zatvaranju škola zbog pandemije govori i o obrazovanju i o zdravlju, a članak o gospodarskim posljedicama pandemije i o gospodarstvu i o zdravlju. **Tematsko modeliranje** (engl. *topic modeling*) metoda je nenadziranog učenja koja pronalazi skupine riječi, odnosno teme, koje se pojavljuju zajedno, iako unaprijed ne znamo koje su to teme i pritom dopušta da se svaki tekst sastoji od više tema.
 
-Najpoznatija metoda tematskog modeliranja je **latentna Dirichletova alokacija** (engl. *latent Dirichlet allocation*, **LDA**). Ona se temelji na dva načela. Prvo, svaki je dokument mješavina tema, odnosno može sadržavati riječi iz više tema u različitim omjerima. U modelu s dvije teme mogli bismo, primjerice, reći da se dokument 1 sastoji 90 % od teme A i 10 % od teme B, a dokument 2 30 % od teme A i 70 % od teme B. Drugo, svaka je tema mješavina riječi. U modelu vijesti s dvije teme, jednom o politici i jednom o zabavi, najčešće riječi u temi o politici mogle bi biti *predsjednik*, *sabor* i *vlada*, a u temi o zabavi *film*, *televizija* i *glumac*. Ista riječ može pripadati i jednoj i drugoj temi. LDA istodobno procjenjuje oboje, koje riječi čine svaku temu i koje teme čine svaki dokument.
+Najpoznatija metoda tematskog modeliranja je **latentna Dirichletova alokacija** (engl. *latent Dirichlet allocation*, **LDA**). Ona se temelji na dva načela. Prvo, svaki je dokument mješavina tema, odnosno može sadržavati riječi iz više tema u različitim omjerima. U modelu s dvije teme mogli bismo, primjerice, reći da se dokument 1 sastoji 90 % od teme A i 10 % od teme B, a dokument 2 30 % od teme A i 70 % od teme B. Drugo, svaka je tema mješavina riječi. U modelu vijesti s dvije teme, o politici i zabavi, najčešće riječi u temi o politici mogle bi biti *predsjednik*, *sabor* i *vlada*, a u temi o zabavi *film*, *televizija* i *glumac*. Ista riječ može pripadati i jednoj i drugoj temi. LDA istodobno procjenjuje i koje riječi čine svaku temu i koje teme čine svaki dokument.
 
-Naziv metode objašnjava kako ona radi. Teme su **latentne**, odnosno skrivene, jer ih ne opažamo izravno, nego samo riječi koje iz njih potječu. LDA zamišlja da je svaki dokument nastao na jednostavan način. Autor najprije odluči u kojem će omjeru pisati o kojoj temi, a zatim za svaku riječ izabere jednu temu prema tim omjerima i iz te teme izabere riječ. Takav način pisanja, naravno, ne odgovara stvarnosti, ali omogućuje da se iz riječi koje vidimo procijeni koje su teme i omjeri tema najvjerojatnije doveli do njih. Omjeri tema u dokumentu opisuju se **Dirichletovom raspodjelom**, odnosno raspodjelom omjera koji se zbrajaju na 1. Njezin parametar **alfa** (α) određuje kakve su mješavine tema vjerojatne. Mala alfa znači da se svaki dokument sastoji uglavnom od jedne ili dviju tema, a velika alfa da su u svakom dokumentu podjednako zastupljene mnoge teme.
+Naziv metode objašnjava kako ona radi. Teme su latentne, odnosno skrivene, jer ih ne opažamo izravno, nego samo riječi koje iz njih potječu. LDA zamišlja da je svaki dokument nastao na jednostavan način. Autor najprije odluči u kojem će omjeru pisati o kojoj temi, a zatim za svaku riječ izabere jednu temu prema tim omjerima i iz te teme izabere riječ. Takav način pisanja, naravno, ne odgovara stvarnosti, ali omogućuje da se iz riječi koje vidimo procijeni koje su teme i omjeri tema najvjerojatnije doveli do njih. Omjeri tema u dokumentu opisuju se **Dirichletovom raspodjelom** (α), odnosno raspodjelom omjera koji se zbrajaju na 1. Parametar alfa određuje kakve su mješavine tema vjerojatne. Mala alfa znači da se svaki dokument sastoji uglavnom od jedne ili dvije teme, a velika alfa da su u svakom dokumentu podjednako zastupljene mnoge teme.
 
 ::: {.callout-tip icon="false" collapse="true" title="Primjer: vijesti iz New York Timesa"}
 Kao primjer koristimo vijesti iz dnevnih novina *The New York Times* objavljene 2020. godine. To je godina u kojoj su se teme u medijima mijenjale kao rijetko kad. Početkom godine pojavila se pandemija bolesti COVID-19, u svibnju i lipnju nakon ubojstva Georgea Floyda uslijedili su prosvjedi protiv rasizma i policijskog nasilja, a na kraju godine predsjednički izbori. Zanima nas hoće li model samo iz teksta vijesti prepoznati te teme i hoće li pokazati kako se njihova zastupljenost mijenjala kroz godinu.
@@ -106,9 +106,6 @@ summary(str_count(nyt$text, "\\S+"))
 ```
 
 Nakon pripreme ostalo je 37.489 članaka. Tekst članka u prosjeku ima 63 riječi, a polovica članaka ima između 47 i 74 riječi.
-:::
-
-## Matrica dokumenata i pojmova
 
 Tekst tokeniziramo, uklanjamo zaustavne riječi i brojeve te lematiziramo riječi funkcijom `lemmatize_words()` iz paketa `textstem`. Kao i kod sažetaka znanstvenih članaka u prethodnom poglavlju, provjeravamo koje se riječi pojavljuju u najviše dokumenata.
 
@@ -143,7 +140,7 @@ nyt_common_lemmas <- nyt_words |>
   filter(n >= 20)
 ```
 
-Funkcija `LDA()` iz paketa `topicmodels` kao ulaz ne prima uredan podatkovni okvir, nego matricu dokumenata i pojmova u formatu paketa `tm`. U njoj su dokumenti u recima, pojmovi u stupcima, a vrijednosti su broj pojavljivanja pojma u dokumentu. Za razliku od grupiranja, u kojem smo koristili tf-idf, LDA kao ulaz traži upravo broj pojavljivanja jer model opisuje kako nastaju riječi u tekstu. Zadržavamo samo riječi koje se pojavljuju u barem 20 članaka, brojimo koliko se puta svaka riječ pojavljuje u svakom članku, a zatim funkcijom `cast_dtm()` uredan podatkovni okvir pretvaramo u matricu. Zadajemo joj stupac s dokumentima, stupac s pojmovima i stupac s brojem pojavljivanja.
+Funkcija `LDA()` iz paketa `topicmodels` koja se koristi za izračun latentne Dirichletove alokacije kao ulaz ne prima uredan podatkovni okvir, nego matricu dokumenata i pojmova u formatu paketa `tm`. U njoj su dokumenti u recima, pojmovi u stupcima, a vrijednosti su broj pojavljivanja pojma u dokumentu. Za razliku od grupiranja, u kojem smo koristili tf-idf, LDA kao ulaz traži upravo broj pojavljivanja jer model opisuje kako nastaju riječi u tekstu. Zadržavamo samo riječi koje se pojavljuju u barem 20 članaka, brojimo koliko se puta svaka riječ pojavljuje u svakom članku, a zatim funkcijom `cast_dtm()` uredan podatkovni okvir pretvaramo u matricu. Zadajemo joj stupac s dokumentima, stupac s pojmovima i stupac s brojem pojavljivanja.
 
 ```{r}
 # Matrica dokumenata (članaka) i pojmova (lema)
@@ -157,22 +154,20 @@ nyt_dtm
 ```
 
 Matrica ima 37.489 dokumenata (članaka) i 6200 pojmova (riječi). Od više od 232 milijuna ćelija samo njih 855.719 sadrži vrijednost veću od nule (`Non-/sparse entries`) pa ispis rijetkost matrice zaokružuje na 100 %. Prosječan članak sadrži tek dvadesetak različitih riječi od njih 6200. Takva je rijetkost uobičajena za tekstne podatke, a kod nas je izraženija zbog kratkoće tekstova.
+:::
 
 ## Procjena modela
 
-Model procjenjujemo funkcijom `LDA()`. Njezini su najvažniji argumenti:
+Model latentne Dirichletove alokacije procjenjujemo funkcijom `LDA()`. Njezini su najvažniji argumenti:
 
 - `x` - matrica dokumenata i pojmova,
-
 - `k` - broj tema koje model treba pronaći,
-
 - `method` - metoda procjene i
-
 - `control` - popis dodatnih postavki.
 
 Zadana metoda procjene je `"VEM"` (varijacijska metoda maksimizacije očekivanja), a druga je mogućnost `"Gibbs"` (Gibbsovo uzorkovanje) koja je sporija, ali katkad daje jasnije teme. Broj tema mora se zadati unaprijed. Za početak zadajemo 20 tema, a kasnije ćemo provjeriti je li to razuman izbor.
 
-Procjena modela uključuje slučajnost pa bi model pri svakom pokretanju mogao dati nešto drugačije rezultate. Zato u argumentu `control` postavljamo **sjeme** (engl. *seed*) generatora slučajnih brojeva kako bismo pri svakom pokretanju dobili iste rezultate. Procjena modela na desecima tisuća članaka traje nekoliko minuta. Zato blokovima koda u kojima se procjenjuju modeli dodajemo opciju `#| cache: true` pa se pri sljedećem renderiranju rezultat učitava iz spremljene kopije, osim ako se kod u bloku promijeni.
+Procjena modela uključuje slučajnost pa bi model pri svakom pokretanju mogao dati nešto drugačije rezultate. Zato u argumentu `control` postavljamo **sjeme** (engl. *seed*) generatora slučajnih brojeva kako bismo pri svakom pokretanju dobili iste rezultate. Procjena modela na desecima tisuća članaka traje nekoliko minuta. Zato blokovima koda u kojima se procjenjuju modeli dodajemo opciju `#| cache: true` pa se pri sljedećem renderiranju rezultat učitava iz spremljene kopije, osim ako se kod promijeni.
 
 Metoda VEM uz zadane postavke procjenjuje i parametar alfa. Pogledajmo najprije što se tada dogodi.
 
@@ -186,7 +181,7 @@ nyt_lda_default <- LDA(
 )
 
 # Procijenjena alfa
-nyt_lda_default@alpha
+nyt_lda_default
 
 # Osam najvjerojatnijih lema u prve tri teme
 tidy(nyt_lda_default, matrix = "beta") |>
@@ -196,7 +191,7 @@ tidy(nyt_lda_default, matrix = "beta") |>
   summarise(terms = paste(term, collapse = ", "))
 ```
 
-Procijenjena alfa iznosi 29,1. To je vrlo velika vrijednost koja znači da model pretpostavlja da su u svakom članku podjednako zastupljene gotovo sve teme. Posljedica se vidi u najvjerojatnijim riječima. Sve tri teme sastoje se gotovo od istih čestih riječi, poput *president*, *coronavirus*, *pandemic* i *city* pa se ne mogu ni razlikovati ni protumačiti. Kod velikog broja kratkih tekstova procjena alfe metodom VEM često završi ovako. Zato alfu ne procjenjujemo, nego je zadajemo sami. Argumentom `estimate.alpha = FALSE` isključujemo procjenu, a argumentom `alpha = 0.1` zadajemo malu alfu. Ona odgovara pretpostavci da se kratki novinski tekst sastoji uglavnom od jedne ili nekoliko tema.
+Procijenjena alfa iznosi 28,04. To je vrlo velika vrijednost koja znači da model pretpostavlja da su u svakom članku podjednako zastupljene gotovo sve teme. Posljedica se vidi u najvjerojatnijim riječima. Sve tri teme sastoje se gotovo od istih čestih riječi, poput *president*, *coronavirus*, *pandemic* i *city* pa se ne mogu ni razlikovati ni protumačiti. Kod velikog broja kratkih tekstova procjena alfe metodom VEM često završi ovako. Zato alfu ne procjenjujemo, nego je zadajemo sami. Argumentom `estimate.alpha = FALSE` isključujemo procjenu, a argumentom `alpha = 0.1` zadajemo malu alfu. Ona odgovara pretpostavci da se kratki novinski tekst sastoji uglavnom od jedne ili nekoliko tema.
 
 ```{r}
 #| cache: true
@@ -244,7 +239,7 @@ nyt_top_terms |>
   facet_wrap(~topic, scales = "free", ncol = 4, labeller = label_both) +
   scale_x_continuous(n.breaks = 3) +
   scale_y_reordered() +
-  labs(x = "β", y = NULL)
+  labs(x = "Vrijednost β", y = NULL)
 ```
 
 Većina tema lako se prepoznaje. Tema 4 govori o zdravlju i virusu (*coronavirus*, *health*, *test*, *virus*, *hospital*), tema 3 o gospodarstvu (*economic*, *economy*, *business*, *billion*), tema 5 o policiji i kriminalu (*police*, *charge*, *kill*, *officer*, *shoot*), tema 6 o predsjedniku i Bijeloj kući (*president*, *trump*, *biden*, *washington*), a tema 8 o izborima (*election*, *vote*, *republican*, *democratic*, *voter*). Tema 9 govori o sportu, tema 11 o hrani i kuhanju, teme 12, 17 i 20 o kulturi (knjige i glazba, film i kazalište, umjetnost i dizajn), tema 15 o New Yorku i stanovanju, a tema 18 o tehnološkim tvrtkama i društvenim mrežama. Tema 13 opisuje svakodnevni život u pandemiji (*mask*, *wear*, *store*, *restaurant*, *distance*), a tema 14 pandemiju u školama i na sveučilištima (*school*, *student*, *university*, *reopen*). Tema 1 spaja prosvjede protiv rasizma u SAD-u (*black*, *protest*, *racial*) s prosvjedima u Hong Kongu i Kinom, a povezuju ih riječi *protest* i *right*. Tema 2 govori o međunarodnoj politici i ratu, a tema 7 o prirodnim katastrofama i požarima, ali i o Afganistanu. Teme 10 i 19 teže je protumačiti pa ćemo se na njih vratiti u nastavku.
@@ -255,16 +250,16 @@ Najvjerojatnije riječi teme nisu uvijek riječi koje je najbolje opisuju. Čest
 
 $\text{relevantnost} = \lambda \cdot \log(\beta) + (1 - \lambda) \cdot \log\left(\frac{\beta}{p}\right)$
 
-U formuli je *p* udio riječi u svim riječima zbirke, a λ (lambda) broj između 0 i 1 koji određuje omjer dvaju dijelova. Kad je λ jednaka 1, relevantnost je jednaka vjerojatnosti riječi u temi, a kad je jednaka 0, ističu se riječi koje su u temi mnogo češće nego u cijeloj zbirci pa i one vrlo rijetke. Obično se uzima vrijednost oko 0,6. Udio svake riječi u zbirci računamo iz matrice dokumenata i pojmova, zbrajanjem stupaca funkcijom `col_sums()` iz paketa `slam`.
+U formuli je *p* udio riječi u svim riječima zbirke, a λ (lambda) broj između 0 i 1 koji određuje omjer dva dijela. Kad je λ 1, relevantnost je jednaka vjerojatnosti riječi u temi, a kad je 0, ističu se riječi koje su u temi mnogo češće nego u cijeloj zbirci pa i one vrlo rijetke. Obično se uzima vrijednost oko 0.6. Udio svake riječi u zbirci računamo iz matrice dokumenata i pojmova, zbrajanjem stupaca funkcijom `col_sums()` iz paketa `slam`.
 
 ```{r}
-# Udio svake leme u svim riječima zbirke
+# Udio svake riječi u svim riječima zbirke
 nyt_term_share <- tibble(
   term = colnames(nyt_dtm),
   p = slam::col_sums(nyt_dtm) / sum(nyt_dtm)
 )
 
-# Osam najrelevantnijih lema u svakoj temi
+# Osam najrelevantnijih riječi u svakoj temi
 nyt_relevant_terms <- nyt_topics |>
   left_join(nyt_term_share, by = "term") |>
   mutate(relevance = 0.6 * log(beta) + 0.4 * log(beta / p)) |>
@@ -378,8 +373,8 @@ nyt_perplexity <- tibble(k = c(5, 10, 15, 20, 30, 40)) |>
 
 # Grafički prikaz
 ggplot(nyt_perplexity, aes(x = k, y = perplexity)) +
-  geom_line() +
-  geom_point() +
+  geom_line(colour = "#E8B4C4", linewidth = 0.9) +
+  geom_point(colour = "#8B475D", size = 2.5) +
   labs(x = "Broj tema", y = "Perpleksnost")
 ```
 
@@ -457,7 +452,7 @@ nyt_monthly |>
     `16` = "16 (cjepivo i znanost)"
   ), topic)) |>
   ggplot(aes(x = month, y = share)) +
-  geom_line(colour = "#8B475D") +
+  geom_line(colour = "#E8B4C4") +
   geom_point(colour = "#8B475D") +
   facet_wrap(~label) +
   scale_x_continuous(breaks = 1:12) +
