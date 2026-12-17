@@ -384,7 +384,7 @@ wiki_word_cors |>
 
 Graf za svaku od četiri odabrane riječi prikazuje osam riječi s kojima je najviše povezana, odnosno s kojima se najčešće pojavljuje u istim odlomcima u odnosu na to koliko se pojavljuju odvojeno. Svaka od četiri riječi okuplja oko sebe prepoznatljiv dio teme svog pokreta. Riječ *women* najviše je povezana s riječima *vote* (0.42), *elections*, *suffrage* i *women's*, a zatim s *granted* i *governing*, koje opisuju dodjeljivanje prava glasa i sudjelovanje u vlasti. Riječ *gay* najviše je povezana s riječju *lesbian* (0.57), a zatim s *queer*, *liberation*, *transgender*, *bisexual* i *stonewall*, odnosno s drugim skupinama unutar pokreta i događajem koji je označio početak njegova radikalnijeg razdoblja. Riječ *disability* najviše je povezana s riječima *disabilities* (0.60) i *disabled*, a zatim s *living*, *employers* i *transportation*, koje opisuju glavne zahtjeve pokreta, samostalan život, zapošljavanje i pristupačan prijevoz. Riječ *police* najviše je povezana s riječju *brutality* (0.45), a zatim s *arrested*, *fire*, *repression* i *demonstrators*, koje opisuju sukobe policije i prosvjednika.
 
-Pri usporedbi grafova treba imati na umu da svaki ima vlastitu skalu na osi x (`scales = "free"`). Najveće korelacije za riječi *gay* i *disability* veće su od 0.55, a za riječi *women* i *police* manje od 0,5. Riječ *women*, dakle, nije ni s jednom riječi povezana tako snažno kao *disability* s riječju *disabilities*, nego je slabije povezana s više riječi. To je i razumljivo jer se žene spominju u svim člancima, a ne samo u onom o pravu glasa.
+Pri usporedbi grafova treba imati na umu da svaki ima vlastitu skalu na osi x (`scales = "free"`). Najveće korelacije za riječi *gay* i *disability* veće su od 0.55, a za riječi *women* i *police* manje od 0.5. Riječ *women*, dakle, nije ni s jednom riječi povezana tako snažno kao *disability* s riječju *disabilities*, nego je slabije povezana s više riječi. To je i razumljivo jer se žene spominju u svim člancima, a ne samo u onom o pravu glasa.
 
 Paket `ggraph` možemo koristiti i za prikaz korelacija u obliku mreže. Kako mreža ne bi bila prenapučena, zadržavamo samo parove s korelacijom većom od 0.6. Za razliku od mreže bigrama, ovdje odnosi nemaju smjer jer je korelacija riječi *X* s riječi *Y* jednaka korelaciji riječi *Y* s riječi *X* pa bridovi nemaju strelice. Argument `repel = TRUE` razmiče natpise kako se ne bi preklapali.
 
@@ -392,7 +392,7 @@ Paket `ggraph` možemo koristiti i za prikaz korelacija u obliku mreže. Kako mr
 # Osiguravanje ponovljivosti rasporeda čvorova
 set.seed(2016)
 
-# Mreža parova riječi s korelacijom većom od 0,6
+# Mreža parova riječi s korelacijom većom od 0.6
 wiki_word_cors |>
   filter(correlation > 0.6) |>
   graph_from_data_frame() |>

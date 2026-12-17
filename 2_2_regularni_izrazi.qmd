@@ -78,7 +78,7 @@ str_view(
 )
 ```
 
-Uzorak je pronašao početak iznosa plaće *3,850* jer je zarez između *3* i *8* jednako dobar znak kao i svaki drugi. Oglas ovdje funkciji `str_view()` predajemo s dvije uglate zagrade (`[["data_analyst"]]`), a ne s jednima. Jednim uglatim zagradama dobili bismo element vektora zajedno s njegovim imenom, a novije inačice paketa `stringr` tada javljaju pogrešku kada se uzorak u tekstu pojavljuje više puta, dok dvjema uglatim zagradama dobivamo samo tekst, bez imena.
+Uzorak je pronašao početak iznosa plaće *3.850* jer je zarez između *3* i *8* jednako dobar znak kao i svaki drugi. Oglas ovdje funkciji `str_view()` predajemo s dvije uglate zagrade (`[["data_analyst"]]`), a ne s jednima. Jednim uglatim zagradama dobili bismo element vektora zajedno s njegovim imenom, a novije inačice paketa `stringr` tada javljaju pogrešku kada se uzorak u tekstu pojavljuje više puta, dok dvjema uglatim zagradama dobivamo samo tekst, bez imena.
 
 Želimo li da metaznak označava sam sebe, ispred njega stavljamo obrnutu kosu crtu (`\`), a takav postupak nazivamo **izbjegavanjem** (engl. *escaping*). Uzorak `\.` tako označava doslovnu točku. Ovdje se, međutim, javlja jedna nezgoda. Obrnuta kosa crta i u R-ovim nizovima ima posebno značenje, kao što smo vidjeli u prethodnom poglavlju, pa ju u nizu moramo zapisati dvaput. Regularni izraz `\.` u R-u se zato zapisuje kao `"\\."`, a regularni izraz `\d` kao `"\\d"`. Prva obrnuta kosa crta pritom R-u govori da je druga dio niza, a druga regularnom izrazu govori da točka nije metaznak. Isto vrijedi i za zagrade pa doslovnu otvorenu zagradu zapisujemo kao `"\\("`, a zatvorenu kao `"\\)"`. Pronađimo tako pozivni broj u zagradama u oglasu za istraživača javnih politika.
 

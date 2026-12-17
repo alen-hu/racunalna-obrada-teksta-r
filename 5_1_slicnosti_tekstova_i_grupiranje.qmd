@@ -207,7 +207,7 @@ dim(abstract_dtm)
 1 - nnzero(abstract_dtm) / length(abstract_dtm)
 ```
 
-Matrica ima 1200 redaka, po jedan za svaki sažetak, i 2440 stupaca, po jedan za svaku lemu. Čak 97,8 % vrijednosti u njoj jednako je nuli jer svaki sažetak sadrži tek mali dio svih lema. Svaki je sažetak, dakle, opisan vektorom od 2440 brojeva od kojih je većina nula.
+Matrica ima 1200 redaka, po jedan za svaki sažetak, i 2440 stupaca, po jedan za svaku lemu. Čak 97.8 % vrijednosti u njoj jednako je nuli jer svaki sažetak sadrži tek mali dio svih lema. Svaki je sažetak, dakle, opisan vektorom od 2440 brojeva od kojih je većina nula.
 :::
 
 ## Mjere sličnosti i udaljenosti
@@ -253,7 +253,7 @@ doc_lemmas |>
   mutate(jaccard = shared / (lemmas_1 + lemmas_2 - shared))
 ```
 
-Ispis za svaki par sažetaka pokazuje broj zajedničkih riječi, broj različitih riječi u svakom sažetku i Jaccardov koeficijent. Svaki od tri sažetaka ima četrdesetak različitih riječi. Dva sažetka o snu imaju 12 zajedničkih riječi, a među kojima su *sleep*, *health*, *marital*, *relationship* i *quality*, pa njihov Jaccardov koeficijent iznosi 0,16. Sažetak o snu i bračnim sukobima i sažetak o religioznosti zajedničke imaju samo dvije riječi, *life* i *low*, pa im je Jaccardov koeficijent 0.02, a drugi sažetak o snu i sažetak o religioznosti imaju četiri zajedničke riječi i koeficijent 0.05. Jaccardov koeficijent, dakle, ispravno pokazuje da su dva sažetka o snu sličnija jedan drugome nego sažetku o religioznosti, iako ni oni nemaju mnogo zajedničkih riječi.
+Ispis za svaki par sažetaka pokazuje broj zajedničkih riječi, broj različitih riječi u svakom sažetku i Jaccardov koeficijent. Svaki od tri sažetaka ima četrdesetak različitih riječi. Dva sažetka o snu imaju 12 zajedničkih riječi, a među kojima su *sleep*, *health*, *marital*, *relationship* i *quality*, pa njihov Jaccardov koeficijent iznosi 0.16. Sažetak o snu i bračnim sukobima i sažetak o religioznosti zajedničke imaju samo dvije riječi, *life* i *low*, pa im je Jaccardov koeficijent 0.02, a drugi sažetak o snu i sažetak o religioznosti imaju četiri zajedničke riječi i koeficijent 0.05. Jaccardov koeficijent, dakle, ispravno pokazuje da su dva sažetka o snu sličnija jedan drugome nego sažetku o religioznosti, iako ni oni nemaju mnogo zajedničkih riječi.
 
 ### Kosinusna sličnost
 
@@ -457,7 +457,7 @@ k_values |>
   labs(x = "Broj skupina", y = NULL)
 ```
 
-Raspršenost unutar skupina s brojem skupina pada gotovo ravnomjerno pa lakat nije jasno vidljiv. To je kod tekstova čest slučaj jer se skupine tekstova preklapaju. Prosječna silueta brzo raste do pet ili šest skupina, a nakon toga se gotovo ne mijenja pa graf upućuje na pet do šest skupina što odgovara broju časopisa. Vrijednosti siluete, međutim, vrlo su niske, oko 0,03. Skupine tekstova, dakle, nisu jasno odvojene, nego se postupno pretapaju jedna u drugu. I to je kod kratkih tekstova očekivano jer su gotovo svi sažeci međusobno vrlo udaljeni.
+Raspršenost unutar skupina s brojem skupina pada gotovo ravnomjerno pa lakat nije jasno vidljiv. To je kod tekstova čest slučaj jer se skupine tekstova preklapaju. Prosječna silueta brzo raste do pet ili šest skupina, a nakon toga se gotovo ne mijenja pa graf upućuje na pet do šest skupina što odgovara broju časopisa. Vrijednosti siluete, međutim, vrlo su niske, oko 0.03. Skupine tekstova, dakle, nisu jasno odvojene, nego se postupno pretapaju jedna u drugu. I to je kod kratkih tekstova očekivano jer su gotovo svi sažeci međusobno vrlo udaljeni.
 
 ### Skupine sažetaka
 

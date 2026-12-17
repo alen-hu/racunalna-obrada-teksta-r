@@ -109,7 +109,7 @@ S gledišta paketa `tidytext` neuredna je svaka struktura u kojoj jedan redak ni
 
 Paket `tidytext` za prelazak između tih struktura i urednog formata ima dvije vrste funkcija. Funkcija `tidy()` neuredni objekt pretvara u uredan podatkovni okvir. To je opća funkcija iz paketa `generics` koju koriste i drugi paketi, a paket `tidytext` dodaje joj metode za matrice dokumenata i pojmova i za korpuse. Funkcije `cast_` rade obrnuto i uredan podatkovni okvir s jednim pojmom po retku pretvaraju u matricu. Za korpuse takve funkcije nema, nego se korpus stvara funkcijama paketa kojem pripada.
 
-U ovom poglavlju koristimo pakete `tm` i `quanteda` zajedno pa treba paziti na funkcije istog imena. Oba paketa imaju funkciju `stopwords()`, a paket `quanteda` ima i funkciju `meta()` istog imena kao funkcija paketa `NLP` koju koristi paket `tm`. Kad je učitano više paketa s funkcijom istog imena, R koristi funkciju iz paketa koji je učitan posljednji. Zato takve funkcije pozivamo zajedno s imenom paketa, primjerice `quanteda::stopwords()` ili `NLP::meta()`.
+U ovom poglavlju koristimo pakete `tm` i `quanteda` zajedno pa treba paziti na funkcije istog imena. Oba paketa imaju funkciju `stopwords()`, a paket `quanteda` ima i funkciju `meta()` istog imena kao funkcija paketa `NLP` koju koristi paket `tm`. Kad je učitano više paketa s funkcijom istog imena, R koristi funkciju iz paketa koji je učitan posljednji. Zato takve funkcije pozivamo zajedno s imenom paketa.
 
 ## Matrica dokumenata i pojmova
 
@@ -132,7 +132,7 @@ fed_dtm <- fed_counts |>
 fed_dtm
 ```
 
-Ispis sažeto opisuje matricu. Oznaka `documents: 85` znači da matrica ima 85 dokumenata, odnosno eseja, a oznaka `terms: 8086` da se u svim esejima zajedno pojavljuje 8086 različitih riječi. Matrica zato ima 85 × 8086 = 687.310 ćelija. Oznaka `Non-/sparse entries: 43363/643947` pokazuje da 43.363 ćelije sadrže vrijednost veću od nule, a 643.947 vrijednost nula. Udio ćelija s nulom je **rijetkost** (engl. *sparsity*) matrice, ovdje 94 %. Oznaka `Maximal term length` daje duljinu najdulje riječi, a oznaka `Weighting: term frequency (tf)` kaže da su vrijednosti u matrici učestalosti, odnosno broj pojavljivanja riječi u eseju.
+Ispis sažeto opisuje matricu. Oznaka `documents: 85` znači da matrica ima 85 dokumenata, odnosno eseja, a oznaka `terms: 8086` da se u svim esejima zajedno pojavljuje 8086 različitih riječi. Matrica zato ima 85 × 8086 = 687 310 ćelija. Oznaka `Non-/sparse entries: 43363/643947` pokazuje da 43 363 ćelije sadrže vrijednost veću od nule, a 643 947 vrijednost nula. Udio ćelija s nulom je **rijetkost** (engl. *sparsity*) matrice, ovdje 94 %. Oznaka `Maximal term length` daje duljinu najdulje riječi, a oznaka `Weighting: term frequency (tf)` kaže da su vrijednosti u matrici učestalosti, odnosno broj pojavljivanja riječi u eseju.
 
 ### Rad s matricom
 
@@ -148,7 +148,7 @@ Docs(fed_dtm)[1:10]
 Terms(fed_dtm)[1:10]
 ```
 
-Dio matrice možemo pogledati tako da izdvojimo retke i stupce kao kod obične matrice, a zatim ih funkcijom `as.matrix()` pretvorimo u običnu matricu. Redoslijed je pritom važan. Kad bismo najprije cijelu matricu pretvorili u običnu u memoriji bi nastala matrica sa 687.310 ćelija od kojih je većina nula.
+Dio matrice možemo pogledati tako da izdvojimo retke i stupce kao kod obične matrice, a zatim ih funkcijom `as.matrix()` pretvorimo u običnu matricu. Redoslijed je pritom važan. Kad bismo najprije cijelu matricu pretvorili u običnu, u memoriji bi nastala matrica sa 687 310 ćelija od kojih je većina nula.
 
 ```{r}
 # Prvih pet eseja i prvih osam riječi
@@ -180,7 +180,7 @@ fed_dtm_tidy
 nrow(fed_dtm_tidy)
 ```
 
-Rezultat je uredan podatkovni okvir s tri stupca, `document`, `term` i `count`. U njemu su samo kombinacije dokumenata i pojmova s vrijednošću većom od nule pa je broj redaka jednak broju ćelija matrice s vrijednošću većom od nule. To je 43.363 retka, isto koliko ih ima tablica riječi `fed_counts`. Podaci su, dakle, ostali isti, ali su se promijenila tri stvari. Funkcija `tidy()` uvijek koristi nazive stupaca `document`, `term` i `count` bez obzira na to kako su se stupci zvali prije pretvorbe. Oznaka dokumenta zapisana je kao znakovni niz, a ne kao broj jer je u matrici bila naziv retka. Retci su složeni redoslijedom kojim su vrijednosti spremljene u matrici, odnosno riječ po riječ.
+Rezultat je uredan podatkovni okvir s tri stupca, `document`, `term` i `count`. U njemu su samo kombinacije dokumenata i pojmova s vrijednošću većom od nule pa je broj redaka jednak broju ćelija matrice s vrijednošću većom od nule. To je 43 363 retka, isto koliko ih ima tablica riječi `fed_counts`. Podaci su, dakle, ostali isti, ali su se promijenila tri stvari. Funkcija `tidy()` uvijek koristi nazive stupaca `document`, `term` i `count` bez obzira na to kako su se stupci zvali prije pretvorbe. Oznaka dokumenta zapisana je kao znakovni niz, a ne kao broj jer je u matrici bila naziv retka. Retci su složeni redoslijedom kojim su vrijednosti spremljene u matrici, odnosno riječ po riječ.
 
 Metapodataka o esejima nema jer matrica za njih nema mjesta. Vraćamo ih spajanjem s tablicom dokumenata. Funkcijom `rename()` najprije vraćamo izvorne nazive stupaca, a funkcijom `as.integer()` oznaku dokumenta pretvaramo u broj kako bi bila iste vrste kao stupac `essay` u tablici dokumenata. Funkcija `left_join()` zatim uz svaki redak dodaje autora i naslov eseja.
 
@@ -238,8 +238,10 @@ Ispis sada završava oznakom `and 2 docvars` jer matrica uz svaki dokument čuva
 Funkcije `ndoc()` i `nfeat()` vraćaju broj dokumenata i značajki, a funkcije `docnames()` i `featnames()` njihove nazive. Funkcija `docvars()` bez drugog argumenta vraća sve varijable dokumenata kao podatkovni okvir.
 
 ```{r}
-# Broj dokumenata i značajki
+# Broj dokumenata
 ndoc(fed_dfm)
+
+# Broj značajki
 nfeat(fed_dfm)
 
 # Nazivi prvih deset značajki
@@ -291,7 +293,7 @@ Umjesto tablice dokumenata mogli bismo koristiti i varijable dokumenata iz same 
 
 ## Rijetka matrica
 
-Budući da se većina pojmova ne pojavljuje u većini dokumenata, većina vrijednosti u matrici dokumenata i pojmova jednaka je nuli. Zato se takve matrice pohranjuju kao **rijetke matrice** (engl. *sparse matrix*). S njima se može raditi kao s običnim matricama, ali se čuvaju samo vrijednosti koje nisu nula, zajedno s podatkom o tome u kojem su retku i stupcu. Matrice paketa `tm` i `quanteda` i same su rijetke matrice. Osim njih postoji i opća rijetka matrica iz paketa `Matrix` (objekti klase `dgCMatrix`) koja nije vezana uz analizu teksta. Nju koriste mnogi alati koji ne poznaju klase paketa `tm` ili `quanteda`, a osobito alati za strojno učenje.
+Budući da se većina pojmova ne pojavljuje u većini dokumenata, većina vrijednosti u matrici dokumenata i pojmova jednaka je nuli. Zato se takve matrice pohranjuju kao **rijetke matrice** (engl. *sparse matrix*). S njima se može raditi kao s običnim matricama, ali se čuvaju samo vrijednosti koje nisu nula, zajedno s podatkom o tome u kojem su retku i stupcu. Matrice paketa `tm` i `quanteda` i same su rijetke matrice. Osim njih postoji i opća rijetka matrica iz paketa `Matrix` (objekti klase `dgCMatrix`) koja nije vezana uz analizu teksta. Nju koriste mnogi alati koji ne poznaju klase paketa `tm` ili `quanteda`.
 
 ### Iz urednog formata u rijetku matricu
 
@@ -363,7 +365,7 @@ fed_sparse_tidy |>
   left_join(federalist |> select(essay, author, title), by = "essay")
 ```
 
-Dobili smo 43.363 retka, isto koliko ih ima tablica riječi `fed_counts` od koje smo matricu stvorili. Pretvorba u rijetku matricu i natrag, dakle, ne mijenja podatke, a metapodatke vraćamo iz tablice dokumenata.
+Dobili smo 43 363 retka, isto koliko ih ima tablica riječi `fed_counts` od koje smo matricu stvorili. Pretvorba u rijetku matricu i natrag, dakle, ne mijenja podatke, a metapodatke vraćamo iz tablice dokumenata.
 
 ## Korpus
 
@@ -377,10 +379,12 @@ U paketu `tm` korpus stvara funkcija `VCorpus()` iz izvora zadanog posebnom funk
 
 ```{r}
 # Korpus paketa tm
-fed_corpus_tm <- VCorpus(DataframeSource(
-  federalist |>
-    transmute(doc_id = as.character(essay), text, author, title)
-))
+fed_corpus_tm <- VCorpus(
+  DataframeSource(
+    federalist |>
+      transmute(doc_id = as.character(essay), text, author, title)
+  )
+)
 
 # Pregled
 fed_corpus_tm
@@ -390,7 +394,11 @@ U paketu `quanteda` korpus stvara funkcija `corpus()`. Argumentom `docid_field` 
 
 ```{r}
 # Korpus paketa quanteda
-fed_corpus_q <- corpus(federalist, docid_field = "essay", text_field = "text")
+fed_corpus_q <- corpus(
+  federalist,
+  docid_field = "essay",
+  text_field = "text"
+)
 
 fed_corpus_q
 ```

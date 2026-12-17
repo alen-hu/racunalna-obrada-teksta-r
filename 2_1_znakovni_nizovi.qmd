@@ -147,7 +147,7 @@ format(x = number, digits = 3)
 formatC(x = number, digits = 5)
 ```
 
-Funkcije `format()` i `formatC()` mogu broj zapisati u fiksnom ili znanstvenom formatu. U fiksnom formatu broj se zapisuje uobičajeno, s određenim brojem znamenki iza decimalne točke (npr. `13.65238`). U znanstvenom formatu broj se zapisuje kao umnožak broja s jednom znamenkom ispred decimalne točke i potencije broja 10. Pritom se znak množenja izostavlja, a slovo *e* znači „puta deset na potenciju” (npr. `1.365238e+01` znači 1,365238 × 10¹). U funkciji `format()` format se određuje argumentom `scientific` kojemu se zadaje vrijednost `TRUE` ili `FALSE`. U funkciji `formatC()` koristi se argument `format` kojemu se zadaje `"f"` za fiksni format, `"e"` za znanstveni format ili `"g"` za kraći. Kod `"f"` i `"e"` argument `digits` označava broj decimalnih mjesta, a kod `"g"` broj značajnih znamenki.
+Funkcije `format()` i `formatC()` mogu broj zapisati u fiksnom ili znanstvenom formatu. U fiksnom formatu broj se zapisuje uobičajeno, s određenim brojem znamenki iza decimalne točke (npr. `13.65238`). U znanstvenom formatu broj se zapisuje kao umnožak broja s jednom znamenkom ispred decimalne točke i potencije broja 10. Pritom se znak množenja izostavlja, a slovo *e* znači „puta deset na potenciju” (npr. `1.365238e+01` znači 1.365238 × 10¹). U funkciji `format()` format se određuje argumentom `scientific` kojemu se zadaje vrijednost `TRUE` ili `FALSE`. U funkciji `formatC()` koristi se argument `format` kojemu se zadaje `"f"` za fiksni format, `"e"` za znanstveni format ili `"g"` za kraći. Kod `"f"` i `"e"` argument `digits` označava broj decimalnih mjesta, a kod `"g"` broj značajnih znamenki.
 
 ```{r}
 # Znanstveni i fiksni format funkcijom format()
