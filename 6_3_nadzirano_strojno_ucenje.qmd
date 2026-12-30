@@ -308,7 +308,7 @@ null_results <- fit_resamples(null_workflow, department_folds)
 collect_metrics(null_results)
 ```
 
-Nulti model točno razvrstava 17,6 % peticija, odnosno upravo onoliko koliko je peticija iz najveće kategorije, Ministarstva zdravstva. Vrijednost ROC AUC od 0,5 pokazuje da model ne razlikuje kategorije. Svaki model koji nešto nauči iz teksta trebao bi biti znatno bolji od toga.
+Nulti model točno razvrstava 17.6 % peticija, odnosno upravo onoliko koliko je peticija iz najveće kategorije, Ministarstva zdravstva. Vrijednost ROC AUC od 0.5 pokazuje da model ne razlikuje kategorije. Svaki model koji nešto nauči iz teksta trebao bi biti znatno bolji od toga.
 
 ### Naivni Bayes
 
@@ -332,13 +332,13 @@ nb_results <- fit_resamples(nb_workflow, department_folds)
 collect_metrics(nb_results)
 ```
 
-Naivni Bayes točno razvrstava 75,2 % peticija, više nego četiri puta više od nultog modela. Uz točnost funkcija `fit_resamples()` računa i ROC AUC, o kojem više govorimo u drugom zadatku. Za klasifikaciju u više kategorija ta se mjera računa kao prosjek usporedbi svakog para kategorija, a vrijednost od 0,954 pokazuje da model vrlo dobro razlikuje ministarstva.
+Naivni Bayes točno razvrstava 75.2 % peticija, više nego četiri puta više od nultog modela. Uz točnost funkcija `fit_resamples()` računa i ROC AUC, o kojem više govorimo u drugom zadatku. Za klasifikaciju u više kategorija ta se mjera računa kao prosjek usporedbi svakog para kategorija, a vrijednost od 0.954 pokazuje da model vrlo dobro razlikuje ministarstva.
 
 ### Logistička regresija s regularizacijom
 
 **Logistička regresija** modelira vjerojatnost da tekst pripada nekoj kategoriji, a kad kategorija ima više od dvije, koristi se **multinomna logistička regresija**. S 2000 značajki obična bi logistička regresija lako postala prenaučena. Zato koristimo **lasso** (engl. *least absolute shrinkage and selection operator*), regresiju s **regularizacijom** koja koeficijente sužava prema nuli, a mnoge postavlja točno na nulu. Lasso tako sam odabire značajke pa je dobiveni model i lakše tumačiti. Jačinu regularizacije određuje parametar `penalty`. Što je on veći, to je više koeficijenata jednako nuli.
 
-Vrijednost parametra `penalty` ne možemo procijeniti iz podataka kao koeficijente, nego je moramo odabrati. Takvi se parametri nazivaju **hiperparametri** (engl. *hyperparameters*), a njihov se odabir naziva **podešavanje** (engl. *tuning*). Najbolju vrijednost biramo unakrsnom validacijom. U specifikaciji modela umjesto vrijednosti pišemo `tune()`, funkcijom `grid_regular()` zadajemo deset vrijednosti između 0,0001 i 0,1, a funkcija `tune_grid()` za svaku od njih provodi unakrsnu validaciju. Argument `mixture = 1` označava lasso. Funkcija `autoplot()` prikazuje rezultate podešavanja, a funkcija `show_best()` ispisuje vrijednosti parametra s najboljim rezultatom.
+Vrijednost parametra `penalty` ne možemo procijeniti iz podataka kao koeficijente, nego je moramo odabrati. Takvi se parametri nazivaju **hiperparametri** (engl. *hyperparameters*), a njihov se odabir naziva **podešavanje** (engl. *tuning*). Najbolju vrijednost biramo unakrsnom validacijom. U specifikaciji modela umjesto vrijednosti pišemo `tune()`, funkcijom `grid_regular()` zadajemo deset vrijednosti između 0.0001 i 0.1, a funkcija `tune_grid()` za svaku od njih provodi unakrsnu validaciju. Argument `mixture = 1` označava lasso. Funkcija `autoplot()` prikazuje rezultate podešavanja, a funkcija `show_best()` ispisuje vrijednosti parametra s najboljim rezultatom.
 
 Lasso iz paketa `glmnet` mnogo brže radi sa značajkama zapisanima kao **rijetka matrica** (engl. *sparse matrix*) u kojoj se pamte samo vrijednosti različite od nule. Budući da je većina vrijednosti tf-idf jednaka nuli, recept dodajemo s nacrtom koji podatke predaje u tom obliku.
 
@@ -363,7 +363,7 @@ autoplot(lasso_results)
 show_best(lasso_results, metric = "accuracy", n = 3)
 ```
 
-Graf pokazuje kako uspješnost modela ovisi o jačini regularizacije. Uz vrlo slabu regularizaciju model koristi gotovo sve riječi i postaje pomalo prenaučen pa je točnost oko 70 %. Kako regularizacija jača, točnost raste jer model zanemaruje riječi koje su slučajno povezane s nekim ministarstvom. Najveća je uz vrijednost parametra `penalty` od oko 0,005, kad iznosi 75,8 %. Uz još jaču regularizaciju model odbacuje i korisne riječi pa točnost naglo pada. Takav oblik krivulje tipičan je za podešavanje i pokazuje zašto hiperparametar ne treba odabrati napamet.
+Graf pokazuje kako uspješnost modela ovisi o jačini regularizacije. Uz vrlo slabu regularizaciju model koristi gotovo sve riječi i postaje pomalo prenaučen pa je točnost oko 70 %. Kako regularizacija jača, točnost raste jer model zanemaruje riječi koje su slučajno povezane s nekim ministarstvom. Najveća je uz vrijednost parametra `penalty` od oko 0.005, kad iznosi 75.8 %. Uz još jaču regularizaciju model odbacuje i korisne riječi pa točnost naglo pada. Takav oblik krivulje tipičan je za podešavanje i pokazuje zašto hiperparametar ne treba odabrati napamet.
 
 ### Stroj s potpornim vektorima
 
@@ -381,7 +381,7 @@ svm_results <- fit_resamples(svm_workflow, department_folds, metrics = metric_se
 collect_metrics(svm_results)
 ```
 
-Linearni SVM točno razvrstava 76,8 % peticija, a izračun traje samo nekoliko sekundi.
+Linearni SVM točno razvrstava 76.8 % peticija, a izračun traje samo nekoliko sekundi.
 
 ```{r}
 # Usporedba točnosti u unakrsnoj validaciji
@@ -413,7 +413,7 @@ department_final <- finalize_workflow(lasso_workflow, best_penalty) |>
 collect_metrics(department_final)
 ```
 
-Na skupu za testiranje model točno razvrstava 76,5 % peticija, gotovo jednako kao u unakrsnoj validaciji. To je dobar znak. Unakrsna validacija dala je realnu procjenu uspješnosti, a model nije prenaučen na skup za učenje.
+Na skupu za testiranje model točno razvrstava 76.5 % peticija, gotovo jednako kao u unakrsnoj validaciji. To je dobar znak. Unakrsna validacija dala je realnu procjenu uspješnosti, a model nije prenaučen na skup za učenje.
 
 Funkcija `collect_predictions()` vraća predviđanja za skup za testiranje. Za svaku peticiju sadrži stvarno ministarstvo (`department`), predviđeno ministarstvo (`.pred_class`) i vjerojatnost svakog ministarstva (`.pred_CO`, `.pred_DEFRA` i tako dalje). Predviđeno je ono ministarstvo kojem model pridaje najveću vjerojatnost.
 
@@ -441,7 +441,7 @@ department_predictions |>
   labs(x = "Predviđeno ministarstvo", y = "Stvarno ministarstvo", fill = "Broj peticija")
 ```
 
-U matrici zabune stupci su stvarna ministarstva, a retci ministarstva koja je predvidio model. Brojevi na dijagonali su ispravno razvrstane peticije. Uspješnost se znatno razlikuje između ministarstava. Model najbolje prepoznaje peticije Ministarstva obrazovanja (88,4 %) i Ministarstva okoliša (87,2 %), a najlošije peticije Ministarstva pravosuđa (60,1 %) i Ministarstva unutarnjih poslova (65,6 %). Pogreške nisu raspoređene slučajno. Najčešće se miješaju Ministarstvo unutarnjih poslova i Ministarstvo pravosuđa pa je 29 peticija prvoga svrstano u drugo, a 26 peticija drugoga u prvo. Često se miješaju i Ministarstvo rada i mirovina i Ministarstvo financija te Ured vlade i Ministarstvo zdravstva.
+U matrici zabune stupci su stvarna ministarstva, a retci ministarstva koja je predvidio model. Brojevi na dijagonali su ispravno razvrstane peticije. Uspješnost se znatno razlikuje između ministarstava. Model najbolje prepoznaje peticije Ministarstva obrazovanja (88.4 %) i Ministarstva okoliša (87.2 %), a najlošije peticije Ministarstva pravosuđa (60.1 %) i Ministarstva unutarnjih poslova (65.6 %). Pogreške nisu raspoređene slučajno. Najčešće se miješaju Ministarstvo unutarnjih poslova i Ministarstvo pravosuđa pa je 29 peticija prvoga svrstano u drugo, a 26 peticija drugoga u prvo. Često se miješaju i Ministarstvo rada i mirovina i Ministarstvo financija te Ured vlade i Ministarstvo zdravstva.
 
 ## Što je model naučio?
 
@@ -522,7 +522,7 @@ department_new |>
   arrange(recall)
 ```
 
-Na 6125 peticija iz sadašnjeg saziva model točno razvrstava 77,0 % peticija, jednako kao na skupu za testiranje iz razdoblja iz kojeg je učio. Redoslijed ministarstava prema uspješnosti također je gotovo isti, s Ministarstvom pravosuđa na dnu (59,6 %) i Ministarstvom obrazovanja na vrhu (87,3 %). Promjena vlade i tema dakle nije bitno utjecala na model. Razlog je vjerojatno u tome što su nadležnosti ministarstava stabilne, a riječi poput *school*, *nhs* ili *visa* upućuju na isto ministarstvo bez obzira na to tko je na vlasti. Za zadatke u kojima se jezik brže mijenja, primjerice kod objava na društvenim mrežama, takav rezultat ne bismo smjeli očekivati bez provjere.
+Na 6125 peticija iz sadašnjeg saziva model točno razvrstava 77.0 % peticija, jednako kao na skupu za testiranje iz razdoblja iz kojeg je učio. Redoslijed ministarstava prema uspješnosti također je gotovo isti, s Ministarstvom pravosuđa na dnu (59.6 %) i Ministarstvom obrazovanja na vrhu (87.3 %). Promjena vlade i tema dakle nije bitno utjecala na model. Razlog je vjerojatno u tome što su nadležnosti ministarstava stabilne, a riječi poput *school*, *nhs* ili *visa* upućuju na isto ministarstvo bez obzira na to tko je na vlasti. Za zadatke u kojima se jezik brže mijenja, primjerice kod objava na društvenim mrežama, takav rezultat ne bismo smjeli očekivati bez provjere.
 
 Drugi zadatak sociološki je zanimljiviji, ali i teži. Pitamo možemo li iz teksta peticije predvidjeti hoće li skupiti 10 000 potpisa, odnosno hoće li vlada morati na nju odgovoriti. Uspjeh peticije nije svojstvo samog teksta, nego ishod kolektivnog djelovanja koji ovisi o tome tko je peticiju pokrenuo, kako se širila i koliko se o temi u tom trenutku javno raspravljalo. Zanima nas koliko od toga ipak možemo vidjeti u tekstu.
 
@@ -535,9 +535,9 @@ count(success_2019, success) |>
   mutate(share = n / sum(n))
 ```
 
-Od 13 751 objavljene peticije samo je 1021, odnosno 7,4 %, skupilo 10 000 potpisa. Ishod je dakle izrazito neuravnotežen. Pri izradi ishoda kategoriju `yes` namjerno stavljamo na prvo mjesto. Paket `yardstick` prvu kategoriju smatra onom koju želimo prepoznati pa se osjetljivost i krivulja ROC računaju za uspješne peticije.
+Od 13 751 objavljene peticije samo je 1021, odnosno 7.4 %, skupilo 10 000 potpisa. Ishod je dakle izrazito neuravnotežen. Pri izradi ishoda kategoriju `yes` namjerno stavljamo na prvo mjesto. Paket `yardstick` prvu kategoriju smatra onom koju želimo prepoznati pa se osjetljivost i krivulja ROC računaju za uspješne peticije.
 
-Kad je jedna kategorija tako rijetka, točnost je loša mjera. Model koji za svaku peticiju predvidi neuspjeh bio bi točan u više od 92 % slučajeva, a ne bi prepoznao nijednu uspješnu peticiju. Zato gledamo i **osjetljivost** (engl. *sensitivity*), udio uspješnih peticija koje je model prepoznao, i **specifičnost** (engl. *specificity*), udio neuspješnih peticija koje je model ispravno označio kao neuspješne. Te dvije mjere ovise o pragu vjerojatnosti iznad kojeg peticiju proglašavamo uspješnom. Krivulja ROC prikazuje ih za sve moguće pragove, a površina ispod nje (engl. *area under the curve*, AUC) sažima uspješnost modela u jedan broj. AUC jednak 1 označava savršen model, a AUC jednak 0,5 model koji nije bolji od slučajnog pogađanja.
+Kad je jedna kategorija tako rijetka, točnost je loša mjera. Model koji za svaku peticiju predvidi neuspjeh bio bi točan u više od 92 % slučajeva, a ne bi prepoznao nijednu uspješnu peticiju. Zato gledamo i **osjetljivost** (engl. *sensitivity*), udio uspješnih peticija koje je model prepoznao, i **specifičnost** (engl. *specificity*), udio neuspješnih peticija koje je model ispravno označio kao neuspješne. Te dvije mjere ovise o pragu vjerojatnosti iznad kojeg peticiju proglašavamo uspješnom. Krivulja ROC prikazuje ih za sve moguće pragove, a površina ispod nje (engl. *area under the curve*, AUC) sažima uspješnost modela u jedan broj. AUC jednak 1 označava savršen model, a AUC jednak 0.5 model koji nije bolji od slučajnog pogađanja.
 
 Model učimo kao i prije, na tri četvrtine peticija, s lasso logističkom regresijom i unakrsnom validacijom s pet dijelova. Funkcijom `metric_set()` zadajemo mjere koje želimo izračunati.
 
@@ -574,7 +574,7 @@ collect_metrics(success_results) |>
   pivot_wider(names_from = .metric, values_from = mean)
 ```
 
-Rezultati pokazuju problem neuravnoteženih kategorija. Uz jaču regularizaciju točnost raste do 92,8 %, ali osjetljivost pada na nulu. Model tada za svaku peticiju predviđa neuspjeh i ne prepoznaje nijednu uspješnu peticiju, a točnost je visoka samo zato što je neuspjeh čest. Najveći ROC AUC, 0,610, model postiže uz slabu regularizaciju, ali i tada prepoznaje samo 1,3 % uspješnih peticija jer im rijetko pridaje vjerojatnost veću od 0,5.
+Rezultati pokazuju problem neuravnoteženih kategorija. Uz jaču regularizaciju točnost raste do 92.8 %, ali osjetljivost pada na nulu. Model tada za svaku peticiju predviđa neuspjeh i ne prepoznaje nijednu uspješnu peticiju, a točnost je visoka samo zato što je neuspjeh čest. Najveći ROC AUC, 0.610, model postiže uz slabu regularizaciju, ali i tada prepoznaje samo 1.3 % uspješnih peticija jer im rijetko pridaje vjerojatnost veću od 0.5.
 
 Jedan od načina na koji se modelu može pomoći s neuravnoteženim kategorijama je **poduzorkovanje** (engl. *downsampling*). Pri učenju se iz češće kategorije nasumično uklanja dio tekstova tako da obje kategorije budu jednako zastupljene. Funkcija `step_downsample()` iz paketa `themis` to radi kao posljednji korak recepta pa se značajke i dalje određuju na svim tekstovima, a poduzorkovanje utječe samo na učenje modela. Poduzorkovanje se primjenjuje samo na skup za učenje, a ne na tekstove za koje model predviđa. Budući da se tekstovi uklanjaju nasumično, argumentom `seed` zadajemo početnu vrijednost generatora slučajnih brojeva kako bi rezultat bio ponovljiv.
 
@@ -599,7 +599,7 @@ collect_metrics(success_results_down) |>
   pivot_wider(names_from = .metric, values_from = mean)
 ```
 
-S poduzorkovanjem model uspješnim i neuspješnim peticijama pridaje podjednaku važnost. Osjetljivost i specifičnost sada su uravnotežene, a obje se kreću između 0,53 i 0,60. Točnost je zato pala na 54 do 59 %. ROC AUC se pritom gotovo nije promijenio i najveći je, 0,598, uz vrijednost parametra `penalty` od oko 0,02. Poduzorkovanje dakle nije poboljšalo sposobnost modela da razlikuje uspješne i neuspješne peticije, nego je pomaknulo granicu odluke tako da model češće predviđa uspjeh.
+S poduzorkovanjem model uspješnim i neuspješnim peticijama pridaje podjednaku važnost. Osjetljivost i specifičnost sada su uravnotežene, a obje se kreću između 0.53 i 0.60. Točnost je zato pala na 54 do 59 %. ROC AUC se pritom gotovo nije promijenio i najveći je, 0.598, uz vrijednost parametra `penalty` od oko 0.02. Poduzorkovanje dakle nije poboljšalo sposobnost modela da razlikuje uspješne i neuspješne peticije, nego je pomaknulo granicu odluke tako da model češće predviđa uspjeh.
 
 Konačni model biramo prema najvećem ROC AUC i procjenjujemo ga na skupu za testiranje. Krivulju ROC crtamo iz vjerojatnosti uspjeha koje se nalaze u stupcu `.pred_yes`.
 
@@ -622,7 +622,7 @@ collect_predictions(success_final) |>
   labs(x = "1 - specifičnost", y = "Osjetljivost")
 ```
 
-Na skupu za testiranje ROC AUC iznosi 0,613. Model prepoznaje 56,4 % uspješnih i 59,9 % neuspješnih peticija. Krivulja ROC samo je malo iznad dijagonale koja označava slučajno pogađanje. Iz teksta peticije uspjeh se dakle može predvidjeti tek nešto bolje od slučajnog.
+Na skupu za testiranje ROC AUC iznosi 0.613. Model prepoznaje 56.4 % uspješnih i 59.9 % neuspješnih peticija. Krivulja ROC samo je malo iznad dijagonale koja označava slučajno pogađanje. Iz teksta peticije uspjeh se dakle može predvidjeti tek nešto bolje od slučajnog.
 
 Takav rezultat nije neuspjeh analize. On govori da uspjeh peticije ne ovisi mnogo o tome što u njoj piše. Peticije o istoj temi, napisane na sličan način, mogu skupiti nekoliko desetaka ili nekoliko stotina tisuća potpisa, ovisno o tome tko ih je pokrenuo, je li ih podijelila neka poznata osoba ili organizacija i je li tema u tom trenutku u medijima. Da bismo uspjeh bolje predvidjeli, trebali bismo podatke o tim društvenim procesima, a ne samo tekst. Za sociologiju je i to vrijedan nalaz jer pokazuje gdje su granice onoga što tekst može reći o društvenoj pojavi.
 
