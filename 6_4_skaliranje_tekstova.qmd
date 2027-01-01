@@ -20,12 +20,10 @@ U prethodnim poglavljima tekstove smo razvrstavali u kategorije, tražili u njim
 Skaliranje se razvilo u političkoj znanosti, gdje su položaji stranaka i drugih aktera dugo mjereni ručnim kodiranjem programa i anketama među stručnjacima. Pritom se riječi u tekstu tretiraju kao podaci iz kojih se položaj autora može procijeniti računalno. Polazna je pretpostavka jednostavna. Akteri na različitim položajima sustavno koriste različite riječi pa se iz učestalosti riječi može zaključiti o položaju. Metode skaliranja razlikuju se po tome koliko o položajima znamo unaprijed. U ovom poglavlju obrađujemo tri metode:
 
 1. **Wordscores** je nadzirana metoda. Za neke tekstove unaprijed znamo položaje, a metoda iz njih računa položaj svake riječi i zatim procjenjuje položaje ostalih tekstova.
-
 2. **Wordfish** je nenadzirana metoda. Položaje ne zadajemo, nego ih statistički model sam procjenjuje iz razlika u učestalosti riječi.
-
 3. **Korespondencijska analiza** (engl. *correspondence analysis*) također je nenadzirana, ali odjednom pronalazi više dimenzija pa pokazuje i ima li u tekstovima više od jedne važne razlike.
 
-Za rad koristimo paket `quanteda` za pripremu teksta, paket `quanteda.textmodels` za modele skaliranja i paket `quanteda.textplots` za neke grafove. Paket `dataverse` koristimo samo za preuzimanje podataka, pa ga ne moramo učitavati, ali mora biti instaliran.
+Za rad koristimo paket `quanteda` za pripremu teksta, paket `quanteda.textmodels` za modele skaliranja i paket `quanteda.textplots` za neke grafove. Paket `dataverse` koristimo samo za preuzimanje podataka pa ga ne moramo učitavati, ali mora biti instaliran.
 
 ::: {.callout-tip icon="false" collapse="true" title="Primjer: govori u Općoj skupštini Ujedinjenih naroda"}
 Na početku svakog zasjedanja Opće skupštine Ujedinjenih naroda, obično u rujnu, održava se Opća rasprava u kojoj svaka država članica drži govor. Govor obično drži šef države ili vlade, ministar vanjskih poslova ili veleposlanik pri UN-u. Država u govoru sama bira o čemu će govoriti i koliko će pažnje posvetiti pojedinim temama. Zato govori pokazuju i stavove država o svjetskoj politici i važnost koju pojedinim pitanjima pridaju.
@@ -140,14 +138,11 @@ Matrica ima 2891 govor i 11 916 različitih riječi. Pojedinačni govori su razm
 
 ## Wordscores
 
-Wordscores polazi od dvije vrste tekstova. **Referentni tekstovi** (engl. *reference texts*) su tekstovi čije položaje unaprijed znamo ili ih možemo pouzdano pretpostaviti. **Virgin tekstovi** (engl. *virgin texts*) su tekstovi čije položaje želimo procijeniti, a o njima znamo samo koje riječi sadrže. Postupak ima tri koraka, uz jedan neobavezni:
+Wordscores polazi od dvije vrste tekstova. **Referentni tekstovi** (engl. *reference texts*) su tekstovi čije položaje unaprijed znamo ili ih možemo pouzdano pretpostaviti, a **virgin tekstovi** (engl. *virgin texts*) su tekstovi čije položaje želimo procijeniti, a o njima znamo samo koje riječi sadrže. Postupak ima tri koraka, uz jedan neobavezni:
 
 1. Odaberemo referentne tekstove i zadamo im položaje.
-
-2. Za svaku riječ iz referentnih tekstova izračunamo **rezultat riječi** (engl. *word score*). To je prosjek položaja referentnih tekstova, ponderiran time koliko je riječ relativno česta u kojem tekstu. Riječ koja se pojavljuje gotovo samo u tekstu s položajem +1 dobiva rezultat blizu +1, a riječ koja je podjednako česta u svim tekstovima dobiva rezultat blizu sredine.
-
-3. Položaj svakog virgin teksta izračunamo kao prosjek rezultata njegovih riječi, ponderiran njihovom relativnom učestalošću u tom tekstu.
-
+2. Za svaku riječ iz referentnih tekstova izračunamo **rezultat riječi** (engl. *word score*). To je prosjek položaja referentnih tekstova ponderiran time koliko je riječ relativno česta u kojem tekstu. Riječ koja se pojavljuje gotovo samo u tekstu s položajem +1 dobiva rezultat blizu +1, a riječ koja je podjednako česta u svim tekstovima dobiva rezultat blizu sredine.
+3. Položaj svakog virgin teksta izračunamo kao prosjek rezultata njegovih riječi ponderiran njihovom relativnom učestalošću u tom tekstu.
 4. Procijenjene položaje po potrebi preračunamo na ljestvicu referentnih tekstova.
 
 Metoda je razvijena na izbornim programima, a referentnim tekstovima zadani su položaji stranaka iz stručnih procjena za prethodne izbore. Mi postupamo slično. Kao referentne tekstove koristimo govore iz 2022. godine, a njihove položaje preuzimamo iz glasanja u 2022. godini. Govore iz 2023. godine tretiramo kao virgin tekstove i procjenjujemo njihove položaje samo iz riječi. Na kraju procjene uspoređujemo s položajima iz glasanja u 2023. koje model nije vidio. To je sličan postupak kao u nadziranom strojnom učenju gdje model provjeravamo na podacima iz kojih nije učio.
@@ -179,7 +174,11 @@ Položaje virgin tekstova računa funkcija `predict()`. Argumentom `rescaling` z
 
 ```{r}
 # Položaji govora iz 2023. bez preračunavanja
-wordscores_raw <- predict(wordscores_model, newdata = virgin_dfm, rescaling = "none")
+wordscores_raw <- predict(
+  wordscores_model,
+  newdata = virgin_dfm,
+  rescaling = "none"
+)
 summary(wordscores_raw)
 
 # Položaji referentnih tekstova
@@ -190,7 +189,7 @@ Funkcija `predict()` javlja upozorenje da se 1881 riječ iz govora iz 2023. ne p
 
 Procijenjeni položaji govora iz 2023. kreću se od -0,13 do 0,14, dok se položaji referentnih tekstova kreću od -1,92 do 2,24.
 
-Procijenjeni položaji su sabijeni u uskom rasponu oko sredine. To je poznato svojstvo metode. Većina riječi pojavljuje se u svim tekstovima, pa njihovi rezultati leže blizu sredine i povlače položaj svakog teksta prema sredini. Zato su procijenjeni položaji na mnogo užoj ljestvici od referentnih. Zato je poželjno preračunavanje kojim se položaji virgin tekstova rastegnu tako da imaju jednako raspršenje kao položaji referentnih tekstova, a pritom zadrže svoju sredinu. To preračunavanje nazivamo LBG i zadajemo ga argumentom `rescaling = "lbg"`.
+Procijenjeni položaji su sabijeni u uskom rasponu oko sredine. To je poznato svojstvo metode. Većina riječi pojavljuje se u svim tekstovima pa njihovi rezultati leže blizu sredine i povlače položaj svakog teksta prema sredini. Zato su procijenjeni položaji na mnogo užoj ljestvici od referentnih. Zato je poželjno preračunavanje kojim se položaji virgin tekstova rastegnu tako da imaju jednako raspršenje kao položaji referentnih tekstova, a pritom zadrže svoju sredinu. To preračunavanje nazivamo LBG i zadajemo ga argumentom `rescaling = "lbg"`.
 
 ```{r}
 # Položaji govora iz 2023. s preračunavanjem LBG
@@ -237,13 +236,13 @@ Wordscores ovisi o referentnim tekstovima. Istraživači se mogu razilaziti oko 
 
 Wordfish pretpostavlja da broj pojavljivanja svake riječi u svakom tekstu slijedi Poissonovu raspodjelu. Očekivani broj pojavljivanja riječi *j* u tekstu *i* ovisi o četiri parametra.
 
-$\lambda_{ij} = \exp(\alpha_i + \psi_j + \beta_j \theta_i)$
+$$\lambda_{ij} = \exp(\alpha_i + \psi_j + \beta_j \theta_i)$$
 
 Parametar $\alpha_i$ je **fiksni učinak teksta** koji uzima u obzir da su neki tekstovi jednostavno dulji od drugih. Parametar $\psi_j$ je **fiksni učinak riječi** koji uzima u obzir da su neke riječi općenito češće od drugih. Parametar $\theta_i$ je **položaj teksta** koji nas zanima. Parametar $\beta_j$ je **težina riječi** koja pokazuje koliko riječ razlikuje tekstove na različitim položajima. Riječ s pozitivnom težinom češća je u tekstovima s višim položajem, a riječ s negativnom težinom u tekstovima s nižim položajem. Model sve parametre procjenjuje istodobno tražeći dimenziju koja najbolje objašnjava razlike u učestalosti riječi među tekstovima.
 
-Takav model ne zna ništa o tome što dimenzija znači. Zato je ljestvica određena samo do na sredinu, raspršenje i smjer. Wordfish zato položaje tekstova postavlja tako da im je prosjek 0, a standardna devijacija 1. Smjer ljestvice moramo odrediti sami. Pritom se dimenzija dobivena isključivo iz podataka ne može protumačiti bez neke pretpostavke o tome što ona predstavlja.
+Takav model ne zna ništa o tome što dimenzija znači. Iz podataka zato ne možemo saznati gdje je sredina ljestvice, koliko je široka ni u kojem smjeru ide. Wordfish te nedoumice rješava tako da položaje tekstova postavi na prosjek 0 i standardnu devijaciju 1. Smjer ljestvice moramo odrediti sami. Pritom se dimenzija dobivena isključivo iz podataka ne može protumačiti bez neke pretpostavke o tome što ona predstavlja.
 
-Ključna je pretpostavka modela da se tekstovi razlikuju prvenstveno po položaju na dimenziji koja nas zanima. Ta je pretpostavka opravdana kad su tekstovi sveobuhvatne izjave o stavovima, kakvi su izborni programi, a za uže dimenzije je potrebno analizirati samo dijelove tekstova o određenoj temi. I Wordscores i Wordfish ovise o pretpostavci da ideologija prevladava u jeziku teksta. Kad akteri ne izražavaju svoje stavove nego govore o nečem drugom, metode ih smještaju na neku drugu, neideološku dimenziju.
+Ključna je pretpostavka modela da se tekstovi razlikuju prvenstveno po položaju na dimenziji koja nas zanima. Ta je pretpostavka opravdana kad su tekstovi sveobuhvatne izjave o stavovima, kakvi su izborni programi, a za uže dimenzije je potrebno analizirati samo dijelove tekstova o određenoj temi. I Wordscores i Wordfish ovise o pretpostavci da ideologija prevladava u jeziku teksta. Kad akteri ne izražavaju svoje stavove, nego govore o nečem drugom, metode ih smještaju na neku drugu, neideološku dimenziju.
 
 Wordfish primjenjujemo na govore iz 2023. godine. Dodatno uklanjamo riječi koje se pojavljuju u manje od deset posto tih govora. Wordfish je vrlo osjetljiv na rijetke riječi jer riječ koju koristi samo jedna ili dvije države može dobiti vrlo veliku težinu i jako utjecati na njihov položaj. Argumentom `dir` određujemo smjer ljestvice. Zadajemo dva dokumenta, a model ljestvicu okreće tako da prvi ima niži položaj od drugog. Zasad smo odabrali SAD i Kubu, tako da bi viši položaj, ako dimenzija odgovara glasanju, značio položaj bliži Sjedinjenim Državama.
 
@@ -272,7 +271,7 @@ wordfish_2023 |> slice_max(wordfish, n = 8)
 
 Rezultat nije ono što smo očekivali. Na jednom kraju ljestvice su male otočne države Tihog i Indijskog oceana, poput Fidžija, Sejšela, Tonge i Vanuatua, a na drugom Izrael, Salvador, Mađarska, Ukrajina, Palestina, Iran, Estonija i Nikaragva. Na istom kraju ljestvice tako su se našle države koje u glasanju zauzimaju suprotne položaje. Standardne pogreške su male, oko 0,1, pa razlike među državama nisu slučajne. Model je pronašao neku stvarnu i jasnu dimenziju, ali očito ne odnos prema Zapadu.
 
-Što ta dimenzija mjeri najbolje pokazuju težine riječi. Za to je najbolje koristiti graf na kojem je za svaku riječ na vodoravnoj osi težina, a na okomitoj osi fiksni učinak. Takav graf obično ima oblik Eiffelova tornja. Česte riječi, s velikim fiksnim učinkom, nalaze se pri vrhu i imaju težinu blizu nule jer ih koriste svi. Rjeđe riječi nalaze se pri dnu i imaju veće pozitivne ili negativne težine jer ih koriste samo neki. Graf crta funkcija `textplot_scale1d()` s argumentom `margin = "features"`, a argumentom `highlighted` ističemo odabrane riječi.
+Što ta dimenzija mjeri najbolje pokazuju težine riječi. Za to je najbolje koristiti graf na kojem je za svaku riječ na vodoravnoj osi težina, a na okomitoj osi fiksni učinak. Takav graf obično ima oblik Eiffelova tornja. Česte riječi s velikim fiksnim učinkom nalaze se pri vrhu i imaju težinu blizu nule jer ih koriste svi. Rjeđe riječi nalaze se pri dnu i imaju veće pozitivne ili negativne težine jer ih koriste samo neki. Graf crta funkcija `textplot_scale1d()` s argumentom `margin = "features"`, a argumentom `highlighted` ističemo odabrane riječi.
 
 ```{r}
 #| fig-height: 6
@@ -280,10 +279,8 @@ Rezultat nije ono što smo očekivali. Na jednom kraju ljestvice su male otočne
 textplot_scale1d(
   wordfish_model,
   margin = "features",
-  highlighted = c(
-    "russia", "aggression", "war", "stop", "people", "israel",
-    "sdgs", "implementation", "ocean", "climate", "financing", "resilience"
-  )
+  highlighted = c("russia", "aggression", "war", "stop", "people", "israel", "sdgs", "implementation", "ocean", "climate", "financing", "resilience"),
+  highlighted_color = "#8B475D"
 )
 
 # Riječi s najmanjom i najvećom težinom
@@ -336,7 +333,7 @@ comparison_2023 |>
   )))
 ```
 
-Prva dimenzija korespondencijske analize gotovo je ista kao Wordfish, s korelacijom od -0,996 (predznak je proizvoljan). Obje metode dakle pronalaze istu najveću razliku među govorima. Druga dimenzija, međutim, s položajima iz glasanja korelira 0,59, mnogo više od prve. Razlika koju smo tražili postoji u govorima, ali nije najveća razlika, nego tek druga po veličini.
+Prva dimenzija korespondencijske analize gotovo je ista kao Wordfish s korelacijom od -0,996 (predznak je proizvoljan). Obje metode dakle pronalaze istu najveću razliku među govorima. Druga dimenzija, međutim, s položajima iz glasanja korelira 0,59, mnogo više od prve. Razlika koju smo tražili postoji u govorima, ali nije najveća razlika, nego tek druga po veličini.
 
 ```{r}
 # Riječi na krajevima druge dimenzije
@@ -372,25 +369,27 @@ Graf sažima glavni nalaz poglavlja. Wordscores, kojem smo referentnim položaji
 
 ## Promjene kroz vrijeme
 
-Položaje država možemo pratiti i kroz vrijeme. Kako Wordscores nije prikladan za izravne usporedbe kroz dulje razdoblje, postupak iz prethodnih odjeljaka ponavljamo za svaku godinu posebno. Za svaku godinu od 2010. do 2023. kao referentne tekstove koristimo govore iz prethodne godine s položajima iz glasanja te godine, a procjenjujemo govore iz te godine. Tako referentni tekstovi uvijek potječu iz bliskog razdoblja. Postupak zapisujemo kao funkciju i primjenjujemo je na svaku godinu funkcijom `map()`.
+Položaje država možemo pratiti i kroz vrijeme. Kako Wordscores nije prikladan za izravne usporedbe kroz dulje razdoblje, postupak iz prethodnih odjeljaka ponavljamo za svaku godinu posebno. Za svaku godinu od 2010. do 2023. kao referentne tekstove koristimo govore iz prethodne godine s položajima iz glasanja te godine, a procjenjujemo govore iz te godine. Tako referentni tekstovi uvijek potječu iz bliskog razdoblja. Postupak ponavljamo za svaku godinu od 2010. do 2023. pomoću petlje for koja redom prolazi kroz godine, procjenjuje model na govorima iz prethodne godine i rezultat dodaje u tablicu.
 
 ```{r}
 #| cache: true
-# Wordscores za jednu godinu s referentnim tekstovima iz prethodne godine
-wordscores_year <- function(y) {
+# Wordscores za svaku godinu s referentnim tekstovima iz prethodne godine
+wordscores_time <- tibble()
+
+for (y in 2010:2023) {
   reference <- dfm_subset(un_dfm, year == y - 1 & !is.na(ideal))
   virgin <- dfm_subset(un_dfm, year == y)
   model <- textmodel_wordscores(reference, y = docvars(reference, "ideal"))
-  tibble(
-    year = y,
-    iso3c = docvars(virgin, "iso3c"),
-    wordscores = as.numeric(suppressWarnings(predict(model, newdata = virgin, rescaling = "lbg"))),
-    ideal = docvars(virgin, "ideal")
+  wordscores_time <- bind_rows(
+    wordscores_time,
+    tibble(
+      year = y,
+      iso3c = docvars(virgin, "iso3c"),
+      wordscores = as.numeric(suppressWarnings(predict(model, newdata = virgin, rescaling = "lbg"))),
+      ideal = docvars(virgin, "ideal")
+    )
   )
 }
-
-wordscores_time <- map(2010:2023, wordscores_year) |>
-  list_rbind()
 
 # Korelacija s položajima iz glasanja po godinama
 wordscores_time |>
@@ -430,17 +429,3 @@ Druga je pretpostavka da riječi imaju isto značenje u svim tekstovima i kroz c
 Treće, skaliranje vreću riječi tretira kao jedini izvor informacija. Redoslijed riječi, negacija i ironija se gube, a država koja osuđuje agresiju i država koja agresiju opravdava mogu koristiti iste riječi.
 
 Na kraju, i vanjska mjera kojom smo provjeravali rezultate nije savršena. Glasanje i govor dva su različita oblika ponašanja pa razlike među njima ne znače nužno da je skaliranje pogriješilo. Za sociologiju upravo te razlike mogu biti zanimljive jer pokazuju kad države jedno govore, a drugo rade.
-
-## Literatura {.unnumbered}
-
-Bailey, M. A., Strezhnev, A. i Voeten, E. (2017). Estimating dynamic state preferences from United Nations voting data. *Journal of Conflict Resolution, 61*(2), 430–456.
-
-Baturo, A., Dasandi, N. i Mikhaylov, S. J. (2017). Understanding state preferences with text as data: Introducing the UN General Debate corpus. *Research & Politics, 4*(2).
-
-Grimmer, J. i Stewart, B. M. (2013). Text as data: The promise and pitfalls of automatic content analysis methods for political texts. *Political Analysis, 21*(3), 267–297.
-
-Jankin, S., Baturo, A. i Dasandi, N. (2025). Words to unite nations: The complete United Nations General Debate Corpus, 1946–present. *Journal of Peace Research, 62*(4), 1339–1351.
-
-Laver, M., Benoit, K. i Garry, J. (2003). Extracting policy positions from political texts using words as data. *American Political Science Review, 97*(2), 311–331.
-
-Slapin, J. B. i Proksch, S.-O. (2008). A scaling model for estimating time-series party positions from texts. *American Journal of Political Science, 52*(3), 705–722.

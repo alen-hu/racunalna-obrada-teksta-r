@@ -23,14 +23,12 @@ U prethodna dva poglavlja vidjeli smo da vektorske reprezentacije rješavaju upr
 BERTopic radi u tri koraka:
 
 1. Najprije svaki dokument jezičnim modelom pretvara u vektor.
-
 2. Zatim smanjuje broj dimenzija tih vektora i grupira ih tako da svaka skupina bude jedna tema.
-
 3. Na kraju za svaku skupinu računa koje je riječi najbolje razlikuju od ostalih.
 
 Koraci su međusobno neovisni pa se svaki može izvesti drugom metodom. Zato BERTopic nije toliko jedan model koliko postupak sastavljen od nekoliko alata.
 
-U ovom poglavlju taj postupak gradimo korak po korak u R-u s alatima koje uglavnom već poznajemo. Vektore računamo lokalnim modelom `nomic-embed-text`, kao u prethodnom poglavlju, dimenzije smanjujemo metodom UMAP, grupiramo metodom HDBSCAN, a riječi koje opisuju teme tražimo inačicom tf-idf-a. Kao dodatni korak, lokalni jezični model `qwen2.5:7b` predlaže nazive tema. Na kraju provjeravamo koliko su teme stabilne i uspoređujemo ih s temama LDA-a.
+U ovom poglavlju taj postupak gradimo korak po korak s alatima koje uglavnom već poznajemo. Vektore računamo lokalnim modelom `nomic-embed-text`, kao u prethodnom poglavlju, dimenzije smanjujemo metodom UMAP, grupiramo metodom HDBSCAN, a riječi koje opisuju teme tražimo inačicom tf-idf-a. Kao dodatni korak, lokalni jezični model `qwen2.5:7b` predlaže nazive tema. Na kraju provjeravamo koliko su teme stabilne i uspoređujemo ih s temama LDA-a.
 
 ::: {.callout-tip icon="false" collapse="true" title="Primjer: Obzor 2020"}
 Obzor 2020 bio je okvirni program Europske unije za istraživanje i inovacije od 2014. do 2020. godine. Podaci o svim projektima objavljeni su u bazi CORDIS, a za svaki projekt postoje naslov, ciljevi projekta, ključne riječi, datumi, iznosi i shema financiranja. Ciljevi projekta su zapravo sažetak u kojem istraživači opisuju što žele istražiti i zašto. Takvi tekstovi dobro odgovaraju tematskom modeliranju. Pisani su jednakim stilom, približno su jednako dugi, a pokrivaju vrlo različita područja.
